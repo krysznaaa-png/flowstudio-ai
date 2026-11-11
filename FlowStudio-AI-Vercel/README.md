@@ -63,3 +63,5 @@ Na potrzeby testów przeglądarkowych w odizolowanym środowisku użyto symulacj
 - Formularz Kontakt nadal jest **demonstracyjny** i nie wysyła wiadomości. To osobny etap.
 - Model generuje wstępne propozycje. Nie sprawdzono rzeczywistej dostępności integracji, kosztów i skuteczności. TO-BE wymaga weryfikacji przez przedsiębiorcę.
 - Nie przeprowadzono testu połączenia z **rzeczywistym** OpenAI API: w środowisku budowania nie było klucza API ani dostępu do konta rozliczeniowego. Testy serwera i UI wykorzystują mocki.
+
+- Pierwsze wdrożenie FlowStudio AI
