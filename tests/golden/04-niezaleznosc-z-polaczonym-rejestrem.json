@@ -1,0 +1,72 @@
+{
+  "answers": {
+    "team": "2-5",
+    "industry": "services",
+    "workload": "50",
+    "channels": [
+      "email",
+      "excel"
+    ],
+    "absence": "stops",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "",
+    "problems": [
+      "copying",
+      "inquiries"
+    ],
+    "scales": {
+      "copying": {
+        "frequency": "daily",
+        "duration": "15",
+        "error": "complaint"
+      },
+      "inquiries": {
+        "frequency": "weekly",
+        "duration": "15",
+        "error": "lost"
+      }
+    }
+  },
+  "rate": "150,50",
+  "expected": {
+    "totalHours": 48,
+    "rate": 150.5,
+    "top": [
+      "independence",
+      "copying",
+      "inquiries"
+    ],
+    "costRangePLN": [
+      5418,
+      9030
+    ],
+    "items": [
+      {
+        "id": "independence",
+        "hours": null,
+        "score": null,
+        "costRangePLN": null
+      },
+      {
+        "id": "copying",
+        "hours": 40,
+        "score": 65,
+        "costRangePLN": [
+          4515,
+          7525
+        ]
+      },
+      {
+        "id": "inquiries",
+        "hours": 8,
+        "score": 48,
+        "costRangePLN": [
+          903,
+          1505
+        ]
+      }
+    ]
+  }
+}

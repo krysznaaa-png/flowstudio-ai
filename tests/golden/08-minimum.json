@@ -1,0 +1,42 @@
+{
+  "answers": {
+    "team": "solo",
+    "industry": "services",
+    "workload": "25",
+    "channels": [
+      "phone"
+    ],
+    "absence": "works",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "",
+    "problems": [
+      "status"
+    ],
+    "scales": {
+      "status": {
+        "frequency": "weekly",
+        "duration": "5",
+        "error": "none"
+      }
+    }
+  },
+  "rate": null,
+  "expected": {
+    "totalHours": 2.4,
+    "rate": null,
+    "top": [
+      "status"
+    ],
+    "costRangePLN": null,
+    "items": [
+      {
+        "id": "status",
+        "hours": 2.4,
+        "score": 2.4,
+        "costRangePLN": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "answers": {
+    "team": "2-5",
+    "industry": "services",
+    "workload": "50",
+    "channels": [
+      "phone"
+    ],
+    "absence": "works",
+    "tools": "nobody",
+    "history": "no",
+    "barrier": "knowledge",
+    "note": "",
+    "problems": [
+      "status",
+      "roles",
+      "visibility"
+    ],
+    "scales": {
+      "status": {
+        "frequency": "weekly-several",
+        "duration": "5",
+        "error": "complaint"
+      },
+      "roles": {
+        "frequency": "daily"
+      },
+      "visibility": {
+        "frequency": "weekly"
+      }
+    }
+  },
+  "rate": 100,
+  "expected": {
+    "totalHours": 7.2,
+    "rate": 100,
+    "top": [
+      "roles",
+      "status",
+      "visibility"
+    ],
+    "costRangePLN": [
+      540,
+      900
+    ],
+    "items": [
+      {
+        "id": "roles",
+        "hours": null,
+        "score": 30,
+        "costRangePLN": null
+      },
+      {
+        "id": "status",
+        "hours": 7.2,
+        "score": 16.1,
+        "costRangePLN": [
+          540,
+          900
+        ]
+      },
+      {
+        "id": "visibility",
+        "hours": null,
+        "score": 7.5,
+        "costRangePLN": null
+      }
+    ]
+  }
+}

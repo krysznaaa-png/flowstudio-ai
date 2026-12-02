@@ -1,0 +1,48 @@
+{
+  "answers": {
+    "team": "2-5",
+    "industry": "services",
+    "workload": "50",
+    "channels": [
+      "phone"
+    ],
+    "absence": "works",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "",
+    "problems": [
+      "copying"
+    ],
+    "scales": {
+      "copying": {
+        "frequency": "daily",
+        "duration": "60",
+        "error": "none"
+      }
+    }
+  },
+  "rate": "10000",
+  "expected": {
+    "totalHours": 140,
+    "rate": 10000,
+    "top": [
+      "copying"
+    ],
+    "costRangePLN": [
+      1050000,
+      1750000
+    ],
+    "items": [
+      {
+        "id": "copying",
+        "hours": 140,
+        "score": 140,
+        "costRangePLN": [
+          1050000,
+          1750000
+        ]
+      }
+    ]
+  }
+}

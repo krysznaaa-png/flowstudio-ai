@@ -1,0 +1,66 @@
+{
+  "answers": {
+    "team": "solo",
+    "industry": "services",
+    "workload": "50",
+    "channels": [
+      "phone"
+    ],
+    "absence": "unknown",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "",
+    "problems": [
+      "owner",
+      "status"
+    ],
+    "scales": {
+      "owner": {
+        "frequency": "weekly-several"
+      },
+      "status": {
+        "frequency": "daily",
+        "duration": "15",
+        "error": "none"
+      }
+    }
+  },
+  "rate": 100,
+  "expected": {
+    "totalHours": 40,
+    "rate": 100,
+    "top": [
+      "independence",
+      "status",
+      "owner"
+    ],
+    "costRangePLN": [
+      3000,
+      5000
+    ],
+    "items": [
+      {
+        "id": "independence",
+        "hours": null,
+        "score": null,
+        "costRangePLN": null
+      },
+      {
+        "id": "status",
+        "hours": 40,
+        "score": 40,
+        "costRangePLN": [
+          3000,
+          5000
+        ]
+      },
+      {
+        "id": "owner",
+        "hours": null,
+        "score": 35,
+        "costRangePLN": null
+      }
+    ]
+  }
+}

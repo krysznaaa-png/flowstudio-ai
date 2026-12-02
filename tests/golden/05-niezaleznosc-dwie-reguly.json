@@ -1,0 +1,93 @@
+{
+  "answers": {
+    "team": "2-5",
+    "industry": "services",
+    "workload": "50",
+    "channels": [
+      "email",
+      "excel"
+    ],
+    "absence": "stops",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "",
+    "problems": [
+      "inquiries",
+      "invoices",
+      "schedule"
+    ],
+    "scales": {
+      "inquiries": {
+        "frequency": "daily",
+        "duration": "5",
+        "error": "lost"
+      },
+      "invoices": {
+        "frequency": "daily",
+        "duration": "15",
+        "error": "payment"
+      },
+      "schedule": {
+        "frequency": "weekly",
+        "duration": "60",
+        "error": "none"
+      }
+    }
+  },
+  "rate": 100,
+  "expected": {
+    "totalHours": 80,
+    "rate": 100,
+    "top": [
+      "independence",
+      "invoices",
+      "inquiries"
+    ],
+    "costRangePLN": [
+      6000,
+      10000
+    ],
+    "items": [
+      {
+        "id": "independence",
+        "hours": null,
+        "score": null,
+        "costRangePLN": null
+      },
+      {
+        "id": "invoices",
+        "hours": 40,
+        "score": 55,
+        "costRangePLN": [
+          3000,
+          5000
+        ]
+      },
+      {
+        "id": "inquiries",
+        "hours": 12,
+        "score": 52,
+        "costRangePLN": [
+          900,
+          1500
+        ]
+      },
+      {
+        "id": "schedule",
+        "hours": 28,
+        "score": 28,
+        "costRangePLN": [
+          2100,
+          3500
+        ]
+      },
+      {
+        "id": "source-order",
+        "hours": null,
+        "score": null,
+        "costRangePLN": null
+      }
+    ]
+  }
+}

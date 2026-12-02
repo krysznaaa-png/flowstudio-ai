@@ -1,0 +1,64 @@
+{
+  "answers": {
+    "team": "solo",
+    "industry": "services",
+    "workload": "25",
+    "channels": [
+      "phone"
+    ],
+    "absence": "works",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "",
+    "problems": [
+      "status",
+      "inquiries"
+    ],
+    "scales": {
+      "status": {
+        "frequency": "weekly",
+        "duration": "5",
+        "error": "none"
+      },
+      "inquiries": {
+        "frequency": "weekly",
+        "duration": "15",
+        "error": "none"
+      }
+    }
+  },
+  "rate": "1",
+  "expected": {
+    "totalHours": 10.4,
+    "rate": 1,
+    "top": [
+      "inquiries",
+      "status"
+    ],
+    "costRangePLN": [
+      8,
+      13
+    ],
+    "items": [
+      {
+        "id": "inquiries",
+        "hours": 8,
+        "score": 8,
+        "costRangePLN": [
+          6,
+          10
+        ]
+      },
+      {
+        "id": "status",
+        "hours": 2.4,
+        "score": 2.4,
+        "costRangePLN": [
+          2,
+          3
+        ]
+      }
+    ]
+  }
+}

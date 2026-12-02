@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import {
+  buildReport,
+  hoursText,
+  makeExample,
+  moneyText,
+  normalizeAnswers,
+  normalizeRate,
+} from '../FlowStudio-AI-Vercel/lib/diagnosis.mjs';
+
+const goldenDirectory = new URL('./golden/', import.meta.url);
+const fixtures = readdirSync(goldenDirectory)
+  .filter(name => name.endsWith('.json'))
+  .sort()
+  .map(name => ({ name, ...JSON.parse(readFileSync(new URL(name, goldenDirectory), 'utf8')) }));
+
+const qualitativeIds = new Set(['roles', 'visibility', 'owner']);
+
+function readRange(text, suffix) {
+  assert.ok(text.endsWith(suffix), `Oczekiwano jednostki ${suffix}: ${text}`);
+  const bounds = text.slice(0, -suffix.length).split('–')
+    .map(value => Number(value.replace(/\s/gu, '').replace(',', '.')));
+  assert.ok(bounds.every(Number.isFinite), `Nieprawidłowy przedział: ${text}`);
+  return [bounds[0], bounds.at(-1)];
+}
+
+function costRange(hours, rate) {
+  const amount = moneyText(hours, rate);
+  return amount === null ? null : readRange(amount, ' zł');
+}
+
+test('zbiór golden zawiera 12 przypadków', () => {
+  assert.equal(fixtures.length, 12);
+});
+
+for (const { name, answers, rate, expected } of fixtures) {
+  test(`golden: ${name}`, () => {
+    const report = buildReport(answers, rate);
+    assert.deepEqual({
+      totalHours: report.totalHours,
+      rate: report.rate,
+      top: report.top.map(item => item.id),
+      costRangePLN: costRange(report.totalHours, report.rate),
+      items: report.items.map(item => ({
+        id: item.id,
+        hours: item.hours,
+        score: item.score ?? null,
+        costRangePLN: costRange(item.hours, report.rate),
+      })),
+    }, expected);
+  });
+}
+
+test('fikcyjny przykład z aplikacji odpowiada zapisanemu wejściu', () => {
+  const example = fixtures.find(fixture => fixture.name === '01-przyklad-fikcyjny.json');
+  assert.deepEqual(makeExample(), example.answers);
+});
+
+test('suma godzin uwzględnia wszystkie mierzalne pozycje, również poza top', () => {
+  for (const { name, answers, rate } of fixtures) {
+    const report = buildReport(answers, rate);
+    const measured = report.items.filter(item => item.hours !== null);
+    const sum = measured.length ? measured.reduce((total, item) => total + item.hours, 0) : null;
+    assert.equal(report.totalHours, sum, name);
+  }
+});
+
+test('przedział godzin wynosi ±25% po zaokrągleniu do 0,1 godz.', () => {
+  for (const { name, answers, rate } of fixtures) {
+    const { totalHours } = buildReport(answers, rate);
+    if (totalHours === null) continue;
+    const expected = [0.75, 1.25].map(multiplier => Math.round(totalHours * multiplier * 10) / 10);
+    assert.deepEqual(readRange(hoursText(totalHours), ' godz.'), expected, name);
+  }
+});
+
+test('normalizeRate odrzuca błędne stawki i akceptuje wartości od 1 do 10000', () => {
+  for (const input of ['0', '0,5', 'abc', '10001']) assert.equal(normalizeRate(input), null, input);
+  for (const [input, expected] of [['1', 1], ['80', 80], ['150,50', 150.5], ['10000', 10000]]) {
+    assert.equal(normalizeRate(input), expected, input);
+  }
+});
+
+test('ranking jest deterministyczny dla tego samego wejścia', () => {
+  for (const { name, answers, rate } of fixtures) {
+    const before = buildReport(answers, rate);
+    const after = buildReport(structuredClone(answers), rate);
+    assert.deepEqual(after.top.map(item => item.id), before.top.map(item => item.id), name);
+  }
+});
+
+test('problemy jakościowe mają godziny null i nie zwiększają sumy', () => {
+  let comparedMixedReport = false;
+  for (const { name, answers, rate } of fixtures) {
+    const report = buildReport(answers, rate);
+    const qualitative = report.items.filter(item => qualitativeIds.has(item.id));
+    if (qualitative.length === 0) continue;
+    for (const item of qualitative) assert.equal(item.hours, null, `${name}: ${item.id}`);
+
+    const measuredProblems = report.answers.problems.filter(id => !qualitativeIds.has(id));
+    if (measuredProblems.length === 0) {
+      assert.equal(report.totalHours, null, name);
+      continue;
+    }
+    const measuredOnly = buildReport({ ...report.answers, problems: measuredProblems }, rate);
+    assert.equal(report.totalHours, measuredOnly.totalHours, name);
+    comparedMixedReport = true;
+  }
+  assert.ok(comparedMixedReport);
+});
+
+test('raport solo pomija problem „Nie wiem, kto za co odpowiada”', () => {
+  const solo = fixtures.find(fixture => fixture.answers.team === 'solo' && fixture.answers.problems.includes('roles'));
+  assert.ok(solo, 'Zestaw solo powinien zawierać roles w surowych odpowiedziach');
+  const report = buildReport(solo.answers, solo.rate);
+  assert.ok(report.items.length > 0);
+  assert.ok(!report.answers.problems.includes('roles'));
+  assert.ok(report.items.every(item => item.id !== 'roles'));
+});
+
+test('top zawiera najwyżej jedną pozycję z reguły dodatkowej', () => {
+  for (const { name, answers, rate } of fixtures) {
+    const report = buildReport(answers, rate);
+    const additional = report.top.filter(item => !report.answers.problems.includes(item.id));
+    assert.ok(additional.length <= 1, name);
+  }
+});
+
+test('surowe i znormalizowane odpowiedzi dają identyczny raport', () => {
+  for (const { name, answers, rate } of fixtures) {
+    assert.deepEqual(buildReport(answers, rate), buildReport(normalizeAnswers(answers), rate), name);
+  }
+});
+
+test.todo('effort dzieli wszystkie wyniki przez tę samą wartość, więc kolejność się nie zmienia. Przykład: 12-mieszane-effort, tools=nobody i barrier=knowledge.');
+test.todo('Reguła nieobecności może wyprzeć wybrany problem z top. Przykład: 05-niezaleznosc-dwie-reguly, absence=stops i trzy zgłoszone problemy.');
+test.todo('Ranking dodaje punkty skutku do godzin. Przykład: 03-zespol-trzy-mierzalne, status ma 2,4 godz. i 40 punktów za utratę klienta.');

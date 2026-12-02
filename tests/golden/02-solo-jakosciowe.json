@@ -1,0 +1,58 @@
+{
+  "answers": {
+    "team": "solo",
+    "industry": "services",
+    "workload": "50",
+    "channels": [
+      "phone",
+      "phone",
+      "nieznany-kanal"
+    ],
+    "absence": "works",
+    "tools": "me",
+    "history": "no",
+    "barrier": "time",
+    "note": "  Brak osobnego pomiaru.  ",
+    "problems": [
+      "roles",
+      "owner",
+      "visibility",
+      "owner"
+    ],
+    "scales": {
+      "roles": {
+        "frequency": "daily"
+      },
+      "owner": {
+        "frequency": "daily"
+      },
+      "visibility": {
+        "frequency": "weekly"
+      }
+    }
+  },
+  "rate": 100,
+  "expected": {
+    "totalHours": null,
+    "rate": 100,
+    "top": [
+      "owner",
+      "visibility"
+    ],
+    "costRangePLN": null,
+    "items": [
+      {
+        "id": "owner",
+        "hours": null,
+        "score": 60,
+        "costRangePLN": null
+      },
+      {
+        "id": "visibility",
+        "hours": null,
+        "score": 15,
+        "costRangePLN": null
+      }
+    ]
+  }
+}
