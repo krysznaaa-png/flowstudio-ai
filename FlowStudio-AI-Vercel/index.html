@@ -356,6 +356,7 @@ let mailStatus = null;
 let mailStatusRequest = null;
 let emailRequest = { advisor:null,self:null };
 let sent = { advisor:false,self:false };
+let aiEnabled = false;
 let ai = { busy:false, suggestions:[], error:'' };
 let showSelf = false;
 let pdfDownload = null;
@@ -490,6 +491,19 @@ function aiPanel() {
     (empty?statusPanel('empty',ai.error):'')+
     (ai.suggestions.length?'<h3 style="margin-top:14px">Dodatkowe propozycje AI</h3><ul>'+ai.suggestions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</aside>';
 }
+function syncAiPanel() {
+  const slot=document.getElementById('ai-panel-slot');
+  if(slot)slot.innerHTML=aiEnabled?aiPanel():'';
+}
+async function checkAiAvailability() {
+  try{
+    const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+    if(!response.ok)return;
+    const status=await response.json();
+    aiEnabled=status?.enabled===true;
+    syncAiPanel();
+  }catch{}
+}
 function dependencePanel(answer) {
   const {level,label,marker,text}=ownerDependence(answer);
   return '<section class="card dependence"><div class="dependence-head"><h2>Zależność firmy od właściciela</h2>'+
@@ -572,7 +586,7 @@ function reportScreen(result) {
     '<section class="recommendations card"><div class="rec-intro"><h2>Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions)).join('')+'</div>'+
-    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div>'+aiPanel()+
+    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div><div id="ai-panel-slot"></div>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions)).join('')+'</div></details>':'')+'</section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
     priorityPicker(result)+contactCard(result);
@@ -585,9 +599,10 @@ function availability(action) {
 function privacyNotice(action) {
   const controller='Administratorem danych jest Krystyna Kułakowska, kontakt: '+publicAdvisorContact.email+'. ';
   const rights='Możesz w każdej chwili wycofać zgodę, zażądać dostępu do danych, ich poprawienia lub usunięcia, pisząc na powyższy adres. Przysługuje Ci skarga do Prezesa UODO.';
+  const aiRecipient=' Jeśli korzystasz z opcji AI, odbiorcą danych przekazanych do analizy jest również OpenAI.';
   const details=action==='advisor'
-    ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend). Dane przechowuję do 12 miesięcy albo do wycofania zgody. '+rights
-    : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend. Dane przechowuję do 12 miesięcy albo do wycofania zgody. Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
+    ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' Dane przechowuję do 12 miesięcy albo do wycofania zgody. '+rights
+    : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' Dane przechowuję do 12 miesięcy albo do wycofania zgody. Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
   return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details)+'</div></details>';
 }
 function selfForm() {
@@ -746,6 +761,7 @@ function render(focus=false,{report,html,animate=false}={}) {
   else if(state.stage==='report'){
     report??=currentReport();
     root.innerHTML=html??reportScreen(report);
+    syncAiPanel();
     updateMoney(report);
     if(animate)revealResult(report);
     checkMail();
@@ -792,15 +808,28 @@ async function requestPdf() {
 function openAi() {
   const input=aiInput(currentReport());
   dialog.innerHTML='<form id="ai-form"><h2 id="ai-title">Pozwól AI przygotować dodatkowe wskazówki</h2>'+
-    '<p>Po Twojej zgodzie nasz serwer przekaże do AI poniższe odpowiedzi. Raport i jego obliczenia są gotowe.</p>'+
+    '<p>Po Twojej zgodzie nasz serwer przekaże do OpenAI poniższe odpowiedzi. Raport i jego obliczenia są gotowe.</p>'+
     '<div class="preview"><h3>Jakie dane wyślemy?</h3><dl><dt>Rodzaj pracy</dt><dd>'+esc(input.process)+'</dd><dt>Czynności</dt><dd>'+esc(input.steps.map(s=>s.name).join(', '))+'</dd>'+
     '<dt>Gdzie są informacje</dt><dd>'+esc(input.tools.join(', '))+'</dd><dt>Zgłoszone problemy</dt><dd>'+esc(input.problems)+'</dd><dt>Informacje o firmie</dt><dd>'+esc(input.context)+'</dd></dl></div>'+
     '<label class="consent"><input name="ai-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do analizy AI.</label>'+
     '<div class="actions"><button type="button" class="btn" data-action="close-ai">Anuluj</button><button type="submit" class="btn primary">Wyślij do analizy AI</button></div></form>';
   dialog.showModal();
 }
+function formatAiSuggestion(finding) {
+  const clean=text=>{
+    const value=typeof text==='string'?text.trim().replace(/^Usprawnij:\s*/i,''):'';
+    return /^dodaj czynność (przed|po) tym krokiem[.!]?$/i.test(value)?'':value;
+  };
+  const title=clean(finding.recommendationTitle), step=clean(finding.proposedStep);
+  if(!title||!step||title===step)return step||title;
+  const words=text=>text.toLocaleLowerCase('pl').match(/[\p{L}\p{N}]+/gu)||[];
+  const titleWords=words(title), stepWords=words(step);
+  const sameStart=titleWords.length>=3&&titleWords.slice(0,3).join(' ')===stepWords.slice(0,3).join(' ');
+  const containsTitle=titleWords.length>0&&(' '+stepWords.join(' ')+' ').includes(' '+titleWords.join(' ')+' ');
+  return sameStart||containsTitle?step:title+' — '+step;
+}
 async function requestAi(form) {
-  if(!form.elements.namedItem('ai-consent').checked || ai.busy)return;
+  if(!aiEnabled || !form.elements.namedItem('ai-consent').checked || ai.busy)return;
   const flight={busy:true,suggestions:[],error:''};
   ai=flight;
   const input=aiInput(currentReport());
@@ -815,11 +844,7 @@ async function requestAi(form) {
     const result=await response.json();
     if(!Array.isArray(result.plan?.findings))throw new Error();
     const suggestions=result.plan.findings.filter(x=>typeof x.recommendationTitle==='string' && x.recommendationTitle.trim())
-      .slice(0,3).map(x=>{
-       const clear=text=>typeof text==='string'?text.trim().replace(/^Usprawnij:\s*/i,''):'';
-       return [...new Set([clear(x.recommendationTitle),clear(x.proposedStep)])]
-         .filter(text=>text&&!/^dodaj czynność (przed|po) tym krokiem[.!]?$/i.test(text)&&!/^dodaj czynność po tym kroku[.!]?$/i.test(text)).join(' — ');
-      }).filter(Boolean);
+      .slice(0,3).map(formatAiSuggestion).filter(Boolean);
     if(ai===flight)ai={busy:false,suggestions,error:suggestions.length?'':'AI nie dodało nowych propozycji.'};
   }catch{
     if(ai===flight)ai={busy:false,suggestions:[],error:'Nie udało się przygotować dodatkowych wskazówek. Twój raport jest dostępny.'};
@@ -952,12 +977,13 @@ document.addEventListener('click',event=>{
   if(action==='contact-back'||action==='return-report')go('report');
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
   if(action==='download-pdf')requestPdf();
-  if(action==='open-ai')openAi();
+  if(action==='open-ai'&&aiEnabled)openAi();
   if(action==='retry-mail')event.target.closest('form')?.requestSubmit();
 });
 const fromContactLink=location.hash==='#kontakt';
 if(fromContactLink&&saved?.stage==='report'&&answeredAll(saved.answers))state=structuredClone(saved);
 render();
+checkAiAvailability();
 if(fromContactLink)requestAnimationFrame(()=>document.getElementById('kontakt')?.scrollIntoView());
 </script>
 </body>
