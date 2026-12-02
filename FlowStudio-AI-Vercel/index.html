@@ -515,7 +515,7 @@ function dependencePanel(answer,team) {
     '<div class="dependence-zones '+level+'" aria-hidden="true"><span class="dependence-zone"></span><span class="dependence-zone"></span><span class="dependence-zone"></span>'+
     (marker===null?'':'<span class="dependence-marker" style="--marker:'+marker+'%"></span>')+'</div>'+
     '<div class="dependence-scale" aria-hidden="true"><span>Niska</span><span>Średnia</span><span>Wysoka</span></div>'+
-    '<p class="quiet">'+esc(nb(text))+'</p><p class="quiet">'+esc(nb(context))+'</p></section>';
+    '<p class="quiet">'+esc(nb(text))+'</p>'+(context?'<p class="quiet">'+esc(nb(context))+'</p>':'')+'</section>';
 }
 function hoursBreakdown(result) {
   if(!result.rest.some(item=>Number.isFinite(item.hours)))return '';

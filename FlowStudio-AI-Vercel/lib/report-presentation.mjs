@@ -61,14 +61,16 @@ const dependence = {
   works: { level: 'low', label: 'Niska', marker: 100 / 6, text: 'Firma działa samodzielnie przez dwa tygodnie.' },
   issues: { level: 'medium', label: 'Średnia', marker: 50, text: 'Firma działa, ale bez Twojej pomocy część spraw może się opóźniać.' },
   stops: { level: 'high', label: 'Wysoka', marker: 500 / 6, text: 'Podczas Twojej nieobecności firma przestaje działać.' },
-  unknown: { level: 'unknown', label: 'Do sprawdzenia', marker: null, text: 'Brakuje informacji, by ustalić, jak firma poradzi sobie bez Ciebie.' },
+  unknown: { level: 'unknown', label: 'Do sprawdzenia', marker: null, text: unknownAbsenceNote },
 };
 
 export function ownerDependence(answer, team) {
+  const result = dependence[answer] ?? dependence.unknown;
+  if (result.level === 'unknown' || result.level === 'low') return { ...result, context: '' };
   const context = team === 'solo'
     ? 'Przy jednoosobowej działalności to naturalne. Warto zapisać kilka najważniejszych spraw, aby ktoś mógł je przejąć.'
     : 'To typowe w małych firmach.';
-  return { ...(dependence[answer] ?? dependence.unknown), context };
+  return { ...result, context };
 }
 
 export const defaultHourlyRate = 100;
@@ -173,7 +175,7 @@ function pdfDependence(answer, team) {
     columns: [
       { width: '*', stack: [
         { text: [{ text: 'Zależność firmy od właściciela  ', bold: true }, { text: label, color: level === 'unknown' ? muted : markerColor, bold: true }], fontSize: 13 },
-        { text: (level === 'unknown' ? unknownAbsenceNote : text) + ' ' + context, fontSize: 10, color: muted, margin: [0, 3, 0, 0] },
+        { text: context ? text + ' ' + context : text, fontSize: 10, color: muted, margin: [0, 3, 0, 0] },
       ] },
       { width: 144, stack: [
         { canvas: [
@@ -188,7 +190,7 @@ function pdfDependence(answer, team) {
   };
 }
 
-function pdfDiagram(item) {
+function pdfDiagram(item, priorityIndex) {
   const { green, muted, light } = pdfPalette;
   const { today, after } = describeSteps(item);
   function column(heading, steps) {
@@ -205,7 +207,7 @@ function pdfDiagram(item) {
   }
   return {
     stack: [
-      { text: 'Punkt 1 · Dziś i po zmianie', fontSize: 14, bold: true, margin: [0, 0, 0, 4] },
+      { text: `Punkt ${priorityIndex + 1} · Dziś i po zmianie`, fontSize: 14, bold: true, margin: [0, 0, 0, 4] },
       { columns: [column('Dziś', today), { svg: icon('move-right', green), width: 15, height: 15 }, column('Po zmianie', after)], columnGap: 10 },
       { text: 'Przekreślone: znika.   Żółte tło: zmienia się.   [nowy]: dodany krok.', color: muted, fontSize: 9, margin: [0, 4, 0, 0] },
     ],
@@ -280,7 +282,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         ],
       })),
       ...(conditions.length ? [{ text: conditions.join(' '), fontSize: 9, color: muted, margin: [0, 1, 0, 0] }] : []),
-      pdfDiagram(report.top[0]),
+      pdfDiagram(report.top[priorityIndex], priorityIndex),
       { text: [{ text: 'Jak liczymy? ', bold: true }, calculationExplanation], fontSize: 8.5, color: muted, margin: [0, 6, 0, 0] },
     ],
   };

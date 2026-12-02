@@ -79,7 +79,7 @@ export const PROBLEMS = {
 const independence = {
   id: 'independence', label: 'Ryzyko zatrzymania firmy podczas nieobecności', title: 'Uniezależnienie firmy od Ciebie',
   first: 'Wybierz sprawę, którą obsługujesz najczęściej. Wskaż osobę zastępującą, zapisz kolejność i przejdźcie razem jeden przypadek.',
-  tip: 'Wybierz sprawę, której zatrzymanie kosztuje najwięcej – zwykle obsługę klienta albo płatności.',
+  tip: 'Zacznij od sprawy, którą obsługujesz najczęściej – zwykle obsługa klienta albo płatności.',
   time: '60–90 min', measure: 'Sprawdź, czy druga osoba potrafi przeprowadzić tę sprawę samodzielnie.',
   reason: 'Twoja odpowiedź pokazuje, że nieobecność właściciela grozi zatrzymaniem pracy.',
   today: ['Sprawa trafia do Ciebie', 'Przy nieobecności zespół odkłada decyzję', 'Sprawa czeka na Twój powrót'],
@@ -89,7 +89,6 @@ const soloContinuity = {
   title: 'Zapisz, jak prowadzisz kluczową sprawę',
   first: 'Wybierz sprawę, którą obsługujesz najczęściej. Zapisz jej kroki, terminy i dostępy w jednym miejscu, tak by w razie nieobecności zaufana osoba z zewnątrz (np. księgowa, współpracownik) mogła ją dokończyć.',
   measure: 'Sprawdź, czy ktoś inny potrafi dokończyć tę sprawę na podstawie Twoich notatek.',
-  tip: 'Zacznij od sprawy, której zatrzymanie kosztuje najwięcej – zwykle płatności albo obsługa klienta.',
   today: ['Sprawa trafia do Ciebie', 'Kroki i terminy znasz tylko Ty', 'Sprawa czeka na Twój powrót'],
   after: ['Sprawa trafia do Ciebie', 'Kroki, terminy i informacje o dostępach są w jednym miejscu', 'Zaufana osoba z zewnątrz może dokończyć sprawę z notatek'],
   pairs: [0, 1, 2]
@@ -109,6 +108,7 @@ export const unknownAbsenceNote = 'Nie wiesz, co by się działo bez Ciebie. Spr
 const unknownAbsence = {
   label: 'Sprawdź, czy firma działa bez Ciebie',
   title: 'Przetestuj jedną sprawę podczas nieobecności',
+  tip: 'Wybierz sprawę, którą obsługujesz najczęściej, i sprawdź, czy ktoś potrafiłby ją dokończyć.',
   reason: 'Próba pokaże, które kroki można wykonać samodzielnie i gdzie potrzebne są dodatkowe wskazówki.',
   today: ['Sprawa trafia do Ciebie', 'Prowadzisz ją na co dzień', 'Nie wiesz, jak przebiegłaby bez Ciebie'],
 };
@@ -287,7 +287,10 @@ export function buildReport(input, inputRate = null) {
     const item = {
       ...recommendation,
       ...(soloVariant ? (recommendation.id === 'owner' ? soloOwner : soloContinuity) : {}),
-      ...(recommendation.id === 'independence' && answers.absence === 'unknown' ? unknownAbsence : {}),
+      ...(recommendation.id === 'independence' && answers.absence === 'unknown' ? {
+        ...unknownAbsence,
+        title: soloVariant ? 'Zapisz jedną sprawę tak, by ktoś mógł ją przejąć' : unknownAbsence.title,
+      } : {}),
     };
     let first = item.first;
     if (requiresOwner && item.id !== 'source-order') {
@@ -297,7 +300,7 @@ export function buildReport(input, inputRate = null) {
         .replace('Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół.', 'Wybierz istniejący grafik, który widzi cały zespół, i uzupełnij zlecenia z najbliższego tygodnia.');
     }
     const conditions = [requiresOwner ? 'Uwaga: Wdrożenie wymaga osoby odpowiedzialnej, bo wcześniejsza próba wróciła do starego sposobu. Próbę przeprowadź z użyciem tego, czego już używacie.' : '',
-      mergeSourceOrder && item.id === 'copying' ? 'Dodatkowy krok: ' + sourceOrder.first : ''].filter(Boolean);
+      mergeSourceOrder && item.id === 'copying' ? 'Dodatkowy krok: ustal jeden wspólny rejestr i kto sprawdza duplikaty.' : ''].filter(Boolean);
     return { ...item, first, conditions, condition: conditions.join(' ') };
   });
   return { answers, rate, totalHours, items, top: items.slice(0,priorityCount), rest: items.slice(priorityCount), effort };
@@ -318,8 +321,7 @@ export function answerRows(answers) {
   });
 }
 export function reportSummary(report) {
-  const summary = 'Zacznij od: ' + report.top[0].title + '.';
-  return report.answers.absence === 'unknown' ? summary + ' ' + unknownAbsenceNote : summary;
+  return 'Pierwszy krok: ' + report.top[0].title + '.';
 }
 
 export function makeExample() {

@@ -61,14 +61,17 @@ function readContact(input) {
   return contact.name && contact.email && (!contact.phone || /^[+0-9 ()-]{6,30}$/.test(contact.phone)) ? contact : null;
 }
 
-function buildPdf(report, logic, example, requestTime) {
+async function buildPdf(report, logic, example, requestTime) {
   const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
     isLowTimeCost, lowTimeCostNote, calculationExplanation } = logic;
+  const { ownerDependence } = await import('../lib/report-presentation.mjs');
   const fonts = fontBundle.pdfMake?.vfs || fontBundle;
   const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
   const bold = Buffer.from(fonts['Roboto-Medium.ttf'],'base64');
   const printer = new PdfPrinter({ Roboto:{ normal:regular,bold,italics:regular,bolditalics:bold } });
   const metric = moneyText(report.totalHours,report.rate);
+  const dependence = ownerDependence(report.answers.absence,report.answers.team);
+  const conditions = [...new Set(report.top.flatMap(item => item.conditions))];
   const content = [
     { text:'FlowStudio AI',style:'brand' },
     { text:'Twoja diagnoza firmy',style:'title' },
@@ -78,7 +81,9 @@ function buildPdf(report, logic, example, requestTime) {
       : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric||'po podaniu stawki'],style:'lead' },
     ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
     { text:reportSummary(report),style:'lead' },
-    { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' }
+    { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' },
+    { text:'Zależność firmy od właściciela: '+dependence.label,bold:true },
+    { text:dependence.context ? dependence.text+' '+dependence.context : dependence.text,style:'muted' }
   ];
   report.top.forEach((item,index) => {
     const value = moneyText(item.hours,report.rate);
@@ -89,10 +94,10 @@ function buildPdf(report, logic, example, requestTime) {
       { text:'Przewidywany nakład: '+item.time },
       { text:'Jak zmierzyć efekt: '+item.measure },
       { text:'Uzasadnienie: '+item.reason },
-      ...(item.condition?[{text:item.condition}]:[]),
       { text:'Dziś: '+item.today.join(' → ') },
       { text:'Po zmianie: '+item.after.join(' → ') });
   });
+  for (const condition of conditions) content.push({ text:condition,style:'muted' });
   content.push({ text:'Twoje odpowiedzi',style:'heading' });
   for (const [question,value] of answerRows(report.answers)) content.push({ text:[{text:question+' ',bold:true},value] });
   if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,8,0,0] });
