@@ -235,8 +235,9 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await page.getByText(aiErrorMessage,{exact:true}).waitFor();
       choice='Spróbuj ponownie';
     }
+    assert.equal(await page.getByRole('button',{name:/^Punkt 1:/,pressed:true}).count(),1);
     await page.getByRole('button',{name:/^Punkt 2:/}).click();
-    await button('Umów rozmowę o punkcie 2').first().click();
+    await button('Poproś o rozmowę o punkcie 2').first().click();
     await page.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     const notice=await page.locator('#advisor-form details').filter({hasText:'Jak przetwarzam Twoje dane'}).innerText();
     for(const provider of ['Vercel','Resend','OpenAI'])assert.match(notice,new RegExp(provider));
@@ -248,6 +249,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal((await response).status(),200);
     await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
     assert.equal(sentMail.length,1);
+    assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
     assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
     await page.close();

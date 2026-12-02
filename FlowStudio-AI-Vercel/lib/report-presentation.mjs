@@ -69,6 +69,9 @@ export function ownerDependence(answer) {
 
 export const defaultHourlyRate = 100;
 export const contactPromise = 'Odezwę się w 2 dni robocze, bez zobowiązań.';
+export function contactLabel(index) {
+  return 'Poproś o rozmowę o punkcie ' + (index + 1);
+}
 export const publicAdvisorContact = {
   email: 'krysznaaa@gmail.com',
   linkedIn: 'https://www.linkedin.com/in/krystyna-ku%C5%82akowska?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
@@ -207,9 +210,9 @@ function pdfDiagram(item) {
   };
 }
 
-export function reportPdf(report, example, now = new Date()) {
+export function reportPdf(report, example, now = new Date(), priorityIndex = 0) {
   const { green, dark, muted, loss, lossBg, line } = pdfPalette;
-  const mailto = advisorMailto('Diagnoza FlowStudio – punkt 1');
+  const mailto = advisorMailto('Diagnoza FlowStudio – punkt ' + (priorityIndex + 1));
   const costRange = moneyText(report.totalHours, report.rate);
   const range = hoursText(report.totalHours) + (costRange ? ', ' + costRange : '');
   const conditions = [...new Set(report.top.flatMap(item => item.condition.match(/[^.]+\./g)?.map(sentence => sentence.trim()) ?? []))];
@@ -229,7 +232,7 @@ export function reportPdf(report, example, now = new Date()) {
             { text: contactPromise, color: muted, fontSize: 10, margin: [0, 3, 0, 0] },
           ] },
           { width: 'auto', alignment: 'right', stack: [
-            { text: 'Umów rozmowę o punkcie 1', link: mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
+            { text: contactLabel(priorityIndex), link: mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
             { text: publicAdvisorContact.email, link: mailto, color: muted, fontSize: 8, margin: [0, 3, 0, 0] },
           ], margin: [0, 2, 0, 0] },
         ], columnGap: 10 },
@@ -289,7 +292,7 @@ function loadScript(path) {
 }
 
 let pdfReady;
-export async function downloadReport(report, example) {
+export async function downloadReport(report, example, priorityIndex = 0) {
   pdfReady ??= (async () => {
     if (!window.pdfMake) await loadScript('../assets/pdfmake.min.js');
     await loadScript('../assets/vfs_fonts.js');
@@ -302,7 +305,7 @@ export async function downloadReport(report, example) {
   const regular = 'Roboto-Regular.ttf';
   const medium = 'Roboto-Medium.ttf';
   const fonts = { Roboto: { normal: regular, bold: medium, italics: regular, bolditalics: medium } };
-  const doc = window.pdfMake.createPdf(reportPdf(report, example), null, fonts);
+  const doc = window.pdfMake.createPdf(reportPdf(report, example, undefined, priorityIndex), null, fonts);
   const stream = doc.getStream();
   const blob = await new Promise((resolve, reject) => {
     const chunks = [];

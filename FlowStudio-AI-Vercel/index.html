@@ -336,7 +336,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 <footer>FlowStudio AI, Krystyna Kułakowska, Senior System Analyst</footer>
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, normalizeRate, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, timedItems, describeSteps, defaultHourlyRate, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, timedItems, describeSteps, defaultHourlyRate, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -444,7 +444,7 @@ function start() {
     button('Zobacz fikcyjny przykład','example')+
     (saved?.stage==='report'?button('Wróć do zapisanej diagnozy','resume'):'')+
     '</div><p class="hero-author"><img src="assets/krystyna.jpg" width="40" height="40" alt=""><span>Diagnozę przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>'+
-    (location.hash==='#kontakt'?'<p class="contact-promise">Jeśli chcesz omówić wynik, na końcu raportu znajdziesz przycisk do umówienia rozmowy.</p>':'')+'<p class="small local-note">'+esc(localHint())+'</p></section>';
+    (location.hash==='#kontakt'?'<p class="contact-promise">Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.</p>':'')+'<p class="small local-note">'+esc(localHint())+'</p></section>';
 }
 function survey() {
   const path=questionSequence(state.answers);
@@ -526,13 +526,11 @@ function downloadStatus() {
 function priorityIndex(report) {
   return Math.max(0,report.top.findIndex(item=>item.id===state.priority));
 }
-function contactLabel(index) {
-  return 'Umów rozmowę o punkcie '+(index+1);
-}
 function priorityPicker(report) {
+  const selectedIndex=priorityIndex(report);
   return '<section class="card help no-print"><h2>Który punkt zrobisz jako pierwszy?</h2>'+
     '<div class="first-step-picker" role="group" aria-label="Wybór pierwszego kroku">'+report.top.map((item,index)=>
-      '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(state.priority===item.id)+'">'+
+      '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(index===selectedIndex)+'">'+
       'Punkt '+(index+1)+': '+esc(item.title)+'</button>').join('')+'</div>'+
     button('Dodaj do kalendarza','calendar')+'<p class="quiet contact-promise">Wpis całodniowy za trzy dni.</p></section>';
 }
@@ -676,7 +674,7 @@ function updatePreview(form,action) {
   const estimate=result.totalHours===null?noTimeEstimate:hoursText(result.totalHours)+' rocznie'+(cost?' · '+cost:'');
   target.innerHTML='<h4>Odpowiedzi i dane wysyłane</h4><dl>'+rows.map(([key,value])=>'<dt>'+esc(key)+'</dt><dd>'+esc(value||'Pole puste')+'</dd>').join('')+
     '</dl><h4>Raport w załączniku</h4><p>'+esc(estimate)+'</p>'+
-    '<ol>'+result.items.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+' '+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
+    '<ol>'+result.top.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+' '+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
     (item.condition?'<p>'+esc(item.condition)+'</p>':'')+'<p>Dziś — '+esc(item.today.join(' → '))+'</p><p>Po zmianie — '+esc(item.after.join(' → '))+'</p></li>').join('')+'</ol>';
 }
 function syncFormAvailability() {
@@ -797,7 +795,7 @@ async function requestPdf() {
   pdfDownload=flight;
   syncDownloadStatus();
   try {
-    await downloadReport(report,state.example);
+    await downloadReport(report,state.example,priorityIndex(report));
   } catch {
     flight.error='Nie udało się przygotować PDF-u. Raport jest nadal dostępny na ekranie.';
   } finally {

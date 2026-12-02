@@ -78,7 +78,7 @@ function buildPdf(report, logic, example, requestTime) {
     { text:reportSummary(report),style:'lead' },
     { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' }
   ];
-  report.items.forEach((item,index) => {
+  report.top.forEach((item,index) => {
     const value = moneyText(item.hours,report.rate);
     content.push({ text:(index+1)+'. '+item.title,style:'heading' },
       { text:hoursText(item.hours)+(value?' · '+value:''),style:'muted' },
@@ -117,7 +117,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
   const hasEstimate = report.totalHours !== null;
   const workload = hasEstimate?'~'+Math.round(report.totalHours)+' godz./rok':'Brak oszacowania czasu';
   const subjectDetails = [contact.company?'Firma '+contact.company:'',industry,team+' osób',workload].filter(Boolean).join(', ');
-  const subject = '['+leadRating(preference,report.totalHours)+'] '+subjectDetails;
+  const subject = (example?'[PRZYKŁAD] ':'')+'['+leadRating(preference,report.totalHours)+'] '+subjectDetails;
   const lines = [
     ...(example?['Przykład fikcyjny.','']:[]),
     'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+team,
