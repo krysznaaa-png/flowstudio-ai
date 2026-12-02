@@ -228,7 +228,7 @@ export function normalizeRate(value) {
   const raw = String(value).trim().replace(',','.');
   if (!/^\d{1,5}(?:\.\d{1,2})?$/.test(raw)) return null;
   const rate = Number(raw);
-  return rate > 0 && rate <= 10000 ? rate : null;
+  return rate >= 1 && rate <= 10000 ? rate : null;
 }
 
 const range = amount => [amount * .75, amount * 1.25];

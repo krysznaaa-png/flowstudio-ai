@@ -347,6 +347,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const nb = value => String(value ?? '').replace(/(^|[\s(„])([aiouwzAIOUWZ])\s+/g,'$1$2\u00a0');
 const esc = value => String(value ?? '').replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const localNote = 'Odpowiedzi są zapisane tylko w tej przeglądarce na tym urządzeniu.';
+const rateErrorMessage = 'Podaj kwotę od 1 do 10 000 zł. Maksymalnie dwa miejsca po przecinku.';
 const fresh = () => ({ answers:normalizeAnswers(), rate:String(defaultHourlyRate), preference:normalizePreference(), priority:'', step:0, surveyRevision, stage:'start', example:false });
 let state = fresh();
 let saved = null;
@@ -370,8 +371,11 @@ try {
     const migrated=legacy||removedRoles?migrateSurveyStep(answers,oldStep,{previous,legacy}):oldStep;
     const firstUnanswered=questionSequence(answers).findIndex(step=>!hasAnswer(answers,step));
     const step=Math.max(0,firstUnanswered===-1?migrated:Math.min(migrated,firstUnanswered));
+    // Zachowaj błąd odrzuconej stawki podczas wznowienia, mimo pustego pola.
+    const storedRate=item.rate===null?null:String(item.rate??defaultHourlyRate);
+    const rate=storedRate?.trim()&&normalizeRate(storedRate)===null?null:storedRate;
     saved = {
-      ...fresh(), answers, rate:normalizeRate(item.rate) === null ? String(defaultHourlyRate) : String(item.rate),
+      ...fresh(), answers, rate,
       preference:normalizePreference(item.preference), priority:typeof item.priority==='string'?item.priority:'', step,
       stage:item.stage==='report'?'report':'survey'
     };
@@ -388,7 +392,7 @@ function save() {
 const localHint = () => storageAvailable ? localNote : 'Ta przeglądarka nie pozwala zapisać odpowiedzi. Pozostaną dostępne do zamknięcia karty.';
 const button = (label, action, primary=false, extra='') => '<button class="btn'+(primary?' primary':'')+'" type="button" data-action="'+action+'" '+extra+'>'+label+'</button>';
 const chosen = (step,value) => Array.isArray(value)?value.includes(step):value===step;
-const currentReport = () => buildReport(state.answers,state.rate.trim() || defaultHourlyRate);
+const currentReport = () => buildReport(state.answers,state.rate?.trim()==='' ? defaultHourlyRate : state.rate);
 const errorLine = id => '<div class="status" id="'+id+'" role="status" aria-live="polite"></div>';
 const readValue = (form,name) => String(form.elements.namedItem(name)?.value??'').trim();
 const setStatus = (id,message,error=false) => {
@@ -631,7 +635,7 @@ function updateMoney(result=currentReport()) {
     el.textContent=value?', '+value:'';
   });
   root.querySelector('.report-download > button').disabled=rate===null||Boolean(pdfDownload?.busy);
-  setStatus('rate-error',rate===null?'Podaj kwotę od 1 do 10 000 zł. Maksymalnie dwa miejsca po przecinku.':'',true);
+  setStatus('rate-error',rate===null?rateErrorMessage:'',true);
 }
 function payloadFor(form,action,result=currentReport()) {
   const data={ action, answers:result.answers, rate:result.rate, example:state.example };
@@ -763,16 +767,16 @@ function resetTransient() {
   sent={advisor:false,self:false};emailRequest={advisor:null,self:null};
   ai={busy:false,suggestions:[],error:''};showSelf=false;pdfDownload=null;
 }
-const canDownloadReport = report => report.totalHours===null||report.rate!==null;
+const canPrepareReportPdf = report => report.totalHours===null||report.rate!==null;
 function syncDownloadStatus() {
   const status=document.getElementById('pdf-status');
   if(!status)return;
   status.innerHTML=downloadStatus();
-  root.querySelector('.report-download > button').disabled=!canDownloadReport(currentReport())||Boolean(pdfDownload?.busy);
+  root.querySelector('.report-download > button').disabled=!canPrepareReportPdf(currentReport())||Boolean(pdfDownload?.busy);
 }
 async function requestPdf() {
   const report=currentReport();
-  if(pdfDownload?.busy||!canDownloadReport(report))return;
+  if(pdfDownload?.busy||!canPrepareReportPdf(report))return;
   const flight={busy:true,error:''};
   pdfDownload=flight;
   syncDownloadStatus();
@@ -824,7 +828,13 @@ async function requestAi(form) {
 }
 async function sendMail(form,action) {
   if(!form.elements.namedItem('mail-consent').checked || form.dataset.busy || mailStatus?.[action]===false)return;
-  const data=payloadFor(form,action), snapshot=JSON.stringify(data);
+  const result=currentReport();
+  const status=document.getElementById(action+'-status');
+  if(!canPrepareReportPdf(result)){
+    status.innerHTML=statusPanel('error',rateErrorMessage);
+    return;
+  }
+  const data=payloadFor(form,action,result), snapshot=JSON.stringify(data);
   const request=emailRequest[action];
   if(!request || request.snapshot!==snapshot)emailRequest[action]={snapshot,id:crypto.randomUUID(),time:Date.now()};
   const button=form.querySelector('[type="submit"]');
@@ -832,7 +842,6 @@ async function sendMail(form,action) {
   const initial=button.textContent;
   const flight=emailRequest[action];
   button.textContent='Wysyłam…';
-  const status=document.getElementById(action+'-status');
   status.innerHTML=statusPanel('loading','Wysyłamy wiadomość z Twoim raportem.');
   try{
     const response=await fetch('/api/send-report',{
