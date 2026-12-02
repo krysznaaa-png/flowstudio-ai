@@ -67,8 +67,11 @@ const dependence = {
 export function ownerDependence(answer, team) {
   const result = dependence[answer] ?? dependence.unknown;
   if (result.level === 'unknown' || result.level === 'low') return { ...result, context: '' };
+  const soloIntroduction = result.level === 'high'
+    ? 'To częste przy jednoosobowej działalności.'
+    : 'Przy jednoosobowej działalności to naturalne.';
   const context = team === 'solo'
-    ? 'Przy jednoosobowej działalności to naturalne. Warto zapisać kilka najważniejszych spraw, aby ktoś mógł je przejąć.'
+    ? soloIntroduction + ' Warto zapisać kilka najważniejszych spraw, aby ktoś mógł je przejąć.'
     : 'To typowe w małych firmach.';
   return { ...result, context };
 }
@@ -106,6 +109,11 @@ export function annualHeadline(report, amountSpace = ' ') {
   if (report.totalHours === null) return noTimeEstimate;
   if (report.rate === null) return 'Wpisz prawidłową stawkę';
   return ['≈', moneyFormat.format(report.totalHours * report.rate), 'zł'].join(amountSpace) + ' rocznie';
+}
+
+export function isNeutralAnnualCost(report) {
+  const { totalHours, rate } = report;
+  return isLowTimeCost(report) || (totalHours !== null && rate !== null && totalHours * rate < 2000);
 }
 
 export function annualHoursHeadline(hours) {
@@ -263,7 +271,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         { text: 'Przedział szacunku: ' + range + (report.rate === null ? '' : ', stawka ' + report.rate.toLocaleString('pl-PL') + ' zł/godz.'), fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
         { text: 'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
         ...(lowCost ? [{ text: lowTimeCostNote, color: dark, fontSize: 9, margin: [0, 3, 0, 0] }] : []),
-      ], lowCost ? undefined : lossBg, 7),
+      ], isNeutralAnnualCost(report) ? undefined : lossBg, 7),
       pdfDependence(report.answers.absence, report.answers.team),
       { text: 'Priorytety na pierwszy tydzień', fontSize: 17, bold: true, margin: [0, 0, 0, 3] },
       { text: 'To propozycje, nie wdrożenia.', fontSize: 10, color: muted, margin: [0, 0, 0, 6] },

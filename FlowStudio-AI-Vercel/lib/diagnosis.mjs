@@ -87,7 +87,7 @@ const independence = {
 };
 const soloContinuity = {
   title: 'Zapisz, jak prowadzisz kluczową sprawę',
-  first: 'Wybierz sprawę, którą obsługujesz najczęściej. Zapisz jej kroki, terminy i dostępy w jednym miejscu, tak by w razie nieobecności zaufana osoba z zewnątrz (np. księgowa, współpracownik) mogła ją dokończyć.',
+  first: 'Wybierz sprawę, którą obsługujesz najczęściej. Spisz jej kroki, terminy i dostępy w jednym miejscu, tak by w razie nieobecności zaufana osoba z zewnątrz (np. księgowa, współpracownik) mogła ją dokończyć.',
   measure: 'Sprawdź, czy ktoś inny potrafi dokończyć tę sprawę na podstawie Twoich notatek.',
   today: ['Sprawa trafia do Ciebie', 'Kroki i terminy znasz tylko Ty', 'Sprawa czeka na Twój powrót'],
   after: ['Sprawa trafia do Ciebie', 'Kroki, terminy i informacje o dostępach są w jednym miejscu', 'Zaufana osoba z zewnątrz może dokończyć sprawę z notatek'],
@@ -254,8 +254,8 @@ export const annualCostLabel = 'Wartość czasu poświęcanego na zgłoszone pro
 export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
 export const calculationExplanation = 'Czas = częstotliwość × czas jednej czynności × 48 tygodni w roku. Koszt = czas × stawka godzinowa. To szacunek na podstawie Twoich odpowiedzi, nie pomiar ani wycena księgowa. Nie wliczamy utraconych klientów ani opóźnionych płatności.';
 
-export function isLowTimeCost({ totalHours, rate }) {
-  return totalHours !== null && (totalHours < 20 || (rate !== null && totalHours * rate < 2000));
+export function isLowTimeCost({ totalHours }) {
+  return totalHours !== null && totalHours < 20;
 }
 
 export function buildReport(input, inputRate = null) {

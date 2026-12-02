@@ -340,7 +340,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, normalizeRate, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, isLowTimeCost } from './lib/diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, timedItems, describeSteps, defaultHourlyRate, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, isNeutralAnnualCost, timedItems, describeSteps, defaultHourlyRate, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -649,10 +649,9 @@ function updateMoney(result=currentReport()) {
   if(!value)return;
   value.textContent=moneyText(result.totalHours,rate)||'Kwota po wpisaniu prawidłowej stawki';
   const headline=document.getElementById('annual-value');
-  const lowCost=isLowTimeCost(result);
   headline.textContent=annualHeadline(result,'\u00a0');
-  headline.classList.toggle('annual-value-neutral',lowCost);
-  document.getElementById('annual-low-note').hidden=!lowCost;
+  headline.classList.toggle('annual-value-neutral',isNeutralAnnualCost(result));
+  document.getElementById('annual-low-note').hidden=!isLowTimeCost(result);
   document.querySelectorAll('.item-money').forEach(el=>{
     const value=moneyText(Number(el.dataset.hours),rate);
     el.textContent=value?', '+value:'';
@@ -684,6 +683,7 @@ function updatePreview(form,action) {
   const estimate=result.totalHours===null?noTimeEstimate:hoursText(result.totalHours)+' rocznie'+(cost?' · '+cost:'');
   target.innerHTML='<h4>Odpowiedzi i dane wysyłane</h4><dl>'+rows.map(([key,value])=>'<dt>'+esc(key)+'</dt><dd>'+esc(value||'Pole puste')+'</dd>').join('')+
     '</dl><h4>Raport w załączniku</h4><p>'+esc(estimate)+'</p>'+
+    (isLowTimeCost(result)?'<p>'+esc(lowTimeCostNote)+'</p>':'')+
     '<ol>'+result.top.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+' '+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
     (item.condition?'<p>'+esc(item.condition)+'</p>':'')+'<p>Dziś — '+esc(item.today.join(' → '))+'</p><p>Po zmianie — '+esc(item.after.join(' → '))+'</p></li>').join('')+'</ol>';
 }
