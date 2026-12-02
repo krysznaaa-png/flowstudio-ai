@@ -1,0 +1,382 @@
+import { answerLabel, hoursText, moneyText, pointHoursText, noTimeEstimate } from './diagnosis.mjs';
+
+/*
+Lucide icon license
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2023 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2025.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+const iconPaths = {
+  'workflow': '<rect width="8" height="8" x="3" y="3" rx="2" /> <path d="M7 11v4a2 2 0 0 0 2 2h4" /> <rect width="8" height="8" x="13" y="13" rx="2" />',
+  'arrow-left': '<path d="m12 19-7-7 7-7" /> <path d="M19 12H5" />',
+  'move-right': '<path d="M18 8L22 12L18 16" /> <path d="M2 12H22" />',
+  'download': '<path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" />',
+  'loader-circle': '<path d="M21 12a9 9 0 1 1-6.219-8.56" />',
+  'circle-alert': '<circle cx="12" cy="12" r="10" /> <line x1="12" x2="12" y1="8" y2="12" /> <line x1="12" x2="12.01" y1="16" y2="16" />',
+  'inbox': '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /> <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />',
+};
+
+export function icon(name, color = 'currentColor') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]}</svg>`;
+}
+
+const dependence = {
+  works: { level: 'low', label: 'Niska', marker: 100 / 6, text: 'Firma działa samodzielnie przez dwa tygodnie.' },
+  issues: { level: 'medium', label: 'Średnia', marker: 50, text: 'Firma działa, ale bez Twojej pomocy część spraw może się opóźniać.' },
+  stops: { level: 'high', label: 'Wysoka', marker: 500 / 6, text: 'Podczas Twojej nieobecności firma przestaje działać.' },
+  unknown: { level: 'unknown', label: 'Do sprawdzenia', marker: null, text: 'Brakuje informacji, by ustalić, jak firma poradzi sobie bez Ciebie.' },
+};
+
+export function ownerDependence(answer) {
+  return dependence[answer] ?? dependence.unknown;
+}
+
+export const defaultHourlyRate = 100;
+export const contactPromise = 'Odezwę się w 2 dni robocze, bez zobowiązań.';
+export const publicAdvisorContact = {
+  email: 'krysznaaa@gmail.com',
+  linkedIn: 'https://www.linkedin.com/in/krystyna-ku%C5%82akowska?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
+};
+
+export function advisorMailto(subject) {
+  return 'mailto:' + publicAdvisorContact.email + '?subject=' + encodeURIComponent(subject);
+}
+
+const moneyFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
+const industryNames = {
+  services: 'Firma usługowa',
+  trade: 'Firma handlowa',
+  production: 'Firma produkcyjna',
+  ecommerce: 'Sklep internetowy',
+  other: 'Twoja firma',
+};
+
+export function reportContext(answers) {
+  const industry = industryNames[answers.industry];
+  const team = answers.team === 'solo' ? 'Jednoosobowa działalność' : answerLabel('team', answers.team) + ' osób';
+  return industry + ', ' + team;
+}
+
+export function annualHeadline(report, amountSpace = ' ') {
+  if (report.totalHours === null) return noTimeEstimate;
+  if (report.rate === null) return 'Wpisz prawidłową stawkę';
+  return ['≈', moneyFormat.format(report.totalHours * report.rate), 'zł'].join(amountSpace) + ' rocznie';
+}
+
+export function annualHoursHeadline(hours) {
+  return pointHoursText(hours) + ' godz. rocznie';
+}
+
+export function timedItems(report) {
+  return report.items.filter(item => Number.isFinite(item.hours));
+}
+
+export function recoveryHeadline(report) {
+  if (report.totalHours === null) return '';
+  const hours = timedItems(report).reduce((sum, item) => sum + item.hours, 0);
+  return 'Jeśli zmiany skrócą tę pracę o połowę, odzyskasz ok. ' + pointHoursText(hours / 2) + ' godz. rocznie';
+}
+
+// Each after-step points to the today-step it replaces. Unpaired steps
+// have been removed or added. The step texts still come from the report.
+const counterparts = {
+  inquiries: [0, 2],
+  copying: [0, 1, null],
+  roles: [0, 1, 2],
+  invoices: [1, 2],
+  schedule: [0, 2],
+  visibility: [null, 2],
+  status: [0, 2],
+  owner: [0, null, 2],
+  independence: [0, 1, 2],
+  'source-order': [0, 1],
+};
+
+export function describeSteps(item) {
+  const replacements = new Map();
+  const after = item.after.map((text, index) => {
+    const before = (item.pairs ?? counterparts[item.id])?.[index] ?? item.today.indexOf(text);
+    if (before === -1) return { text, kind: 'new' };
+    const kind = item.today[before] === text ? 'same' : 'changed';
+    replacements.set(before, kind);
+    return { text, kind };
+  });
+  const today = item.today.map((text, index) => ({ text, kind: replacements.get(index) ?? 'removed' }));
+  return { today, after };
+}
+
+const pdfPalette = {
+  green: '#2E5B45', dark: '#15302A', muted: '#55695F', loss: '#15302A',
+  lossBg: '#FFF5BF', light: '#FFF5BF', line: '#D3DDD7',
+  low: '#DCE9E1', medium: '#B7D1C1', high: '#EDB7AB',
+};
+
+function pdfBox(stack, fillColor, padding) {
+  return {
+    table: { widths: ['*'], body: [[{ stack, fillColor }]] },
+    layout: {
+      hLineWidth: () => 0, vLineWidth: () => 0,
+      paddingLeft: () => padding, paddingRight: () => padding,
+      paddingTop: () => padding, paddingBottom: () => padding,
+    },
+  };
+}
+
+function pdfDependence(answer) {
+  const { green, muted, loss, low, medium, high } = pdfPalette;
+  const { level, label, marker, text } = ownerDependence(answer);
+  const markerColor = level === 'high' ? '#BF3F2B' : green;
+  return {
+    columns: [
+      { width: '*', stack: [
+        { text: [{ text: 'Zależność firmy od właściciela  ', bold: true }, { text: label, color: level === 'unknown' ? muted : markerColor, bold: true }], fontSize: 13 },
+        { text, fontSize: 10, color: muted, margin: [0, 3, 0, 0] },
+      ] },
+      { width: 144, stack: [
+        { canvas: [
+          ...[low, medium, high].map((color, i) => ({ type: 'rect', x: i * 49, y: 1, w: 46, h: 8, r: 2, color })),
+          ...(marker === null ? [] : [{ type: 'ellipse', x: 144 * marker / 100, y: 5, r1: 5, r2: 5, color: markerColor, lineColor: '#ffffff', lineWidth: 1 }]),
+        ] },
+        { columns: ['Niska', 'Średnia', 'Wysoka'].map(text => ({ width: '*', text, alignment: 'center', color: muted, fontSize: 8 })), margin: [0, 3, 0, 0] },
+      ], margin: [0, 2, 0, 0] },
+    ],
+    columnGap: 10,
+    margin: [0, 11, 0, 11],
+  };
+}
+
+function pdfDiagram(item) {
+  const { green, muted, light } = pdfPalette;
+  const { today, after } = describeSteps(item);
+  function column(heading, steps) {
+    return { width: '*', stack: [
+      { text: heading, bold: true, fontSize: 11, margin: [0, 0, 0, 2] },
+      ...steps.map(({ text, kind }, index) => {
+        const label = { text: (index + 1) + '. ' + text, decoration: kind === 'removed' ? 'lineThrough' : undefined,
+          color: kind === 'removed' ? muted : kind === 'changed' ? green : undefined, bold: kind === 'changed' };
+        const row = { text: kind === 'new' ? [label, { text: '  [nowy]', color: green, bold: true, fontSize: 9 }] : [label],
+          fontSize: 10, margin: [0, 0, 0, 1] };
+        return kind === 'changed' ? { ...pdfBox([row], light, 2), margin: [0, 0, 0, 2] } : row;
+      }),
+    ] };
+  }
+  return {
+    stack: [
+      { text: 'Punkt 1 · Dziś i po zmianie', fontSize: 14, bold: true, margin: [0, 0, 0, 4] },
+      { columns: [column('Dziś', today), { svg: icon('move-right', green), width: 15, height: 15 }, column('Po zmianie', after)], columnGap: 10 },
+      { text: 'Przekreślone: znika.   Żółte tło: zmienia się.   [nowy]: dodany krok.', color: muted, fontSize: 9, margin: [0, 4, 0, 0] },
+    ],
+    unbreakable: true,
+    margin: [0, 8, 0, 0],
+  };
+}
+
+export function reportPdf(report, example, now = new Date()) {
+  const { green, dark, muted, loss, lossBg, line } = pdfPalette;
+  const mailto = advisorMailto('Diagnoza FlowStudio – punkt 1');
+  const costRange = moneyText(report.totalHours, report.rate);
+  const range = hoursText(report.totalHours) + (costRange ? ', ' + costRange : '');
+  const conditions = [...new Set(report.top.flatMap(item => item.condition.match(/[^.]+\./g)?.map(sentence => sentence.trim()) ?? []))];
+  const date = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+  return {
+    pageSize: 'A4',
+    pageMargins: [28, 27, 28, 60],
+    defaultStyle: { fontSize: 11, color: dark, lineHeight: 1.08 },
+    info: { title: 'Diagnoza firmy | FlowStudio AI' },
+    footer: {
+      margin: [28, 0, 28, 0],
+      stack: [
+        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 539, y2: 0, lineWidth: 1, lineColor: line }], margin: [0, 0, 0, 10] },
+        { columns: [
+          { width: '*', stack: [
+            { text: 'Krystyna Kułakowska', color: green, bold: true, fontSize: 13 },
+            { text: contactPromise, color: muted, fontSize: 10, margin: [0, 3, 0, 0] },
+          ] },
+          { width: 'auto', alignment: 'right', stack: [
+            { text: 'Umów rozmowę o punkcie 1', link: mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
+            { text: publicAdvisorContact.email, link: mailto, color: muted, fontSize: 8, margin: [0, 3, 0, 0] },
+          ], margin: [0, 2, 0, 0] },
+        ], columnGap: 10 },
+      ],
+    },
+    content: [
+      {
+        columns: [
+          { svg: icon('workflow', green), width: 23, height: 23 },
+          { text: 'FlowStudio AI', color: green, fontSize: 15, bold: true, margin: [7, 2, 0, 0] },
+          { text: date, alignment: 'right', color: muted, fontSize: 11, margin: [0, 4, 0, 0] },
+        ],
+        margin: [0, 0, 0, 10],
+      },
+      ...(example ? [{ text: 'Przykład fikcyjny', color: green, bold: true, margin: [0, 0, 0, 3] }] : []),
+      { text: 'Twoja diagnoza firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 7] },
+      report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
+        { text: annualHeadline(report), color: loss, fontSize: 34, bold: true, margin: [0, 0, 0, 4] },
+        { text: recoveryHeadline(report), color: green, fontSize: 12, bold: true },
+        { text: 'Przedział szacunku: ' + range + (report.rate === null ? '' : ', stawka ' + report.rate.toLocaleString('pl-PL') + ' zł/godz.'), fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
+        { text: 'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
+      ], lossBg, 10),
+      pdfDependence(report.answers.absence),
+      { text: 'Priorytety na pierwszy tydzień', fontSize: 17, bold: true, margin: [0, 0, 0, 3] },
+      { text: 'To propozycje, nie wdrożenia.', fontSize: 10, color: muted, margin: [0, 0, 0, 6] },
+      ...report.top.map((item, index) => ({
+        unbreakable: true,
+        margin: [0, 0, 0, 6],
+        stack: [
+          { text: (index + 1) + '. ' + item.label, bold: true, fontSize: 12 },
+          { text: [{ text: item.title + '. ', bold: true }, item.first], fontSize: 10.5, margin: [0, 2, 0, 0] },
+          ...(item.tip ? [{ text: [{ text: 'Wskazówka: ', bold: true }, item.tip], fontSize: 9.5, color: muted, margin: [0, 2, 0, 0] }] : []),
+          { text: [{ text: 'Czas na pierwszy krok  ' + item.time, color: muted },
+            ...(item.hours === null ? [] : [{ text: ',   ' + hoursText(item.hours) + ' rocznie', color: loss }])],
+          fontSize: 9, margin: [0, 2, 0, 0] },
+          ...(index === 0 || report.top.length < 3 ? [{ text: [{ text: 'Jak zmierzysz efekt? ', bold: true }, item.measure], fontSize: 10, color: muted, margin: [0, 3, 0, 0] }] : []),
+          ...(report.top.length === 1 ? [{ text: item.reason, fontSize: 10, color: muted, margin: [0, 3, 0, 0] }] : []),
+        ],
+      })),
+      ...(conditions.length ? [{ text: conditions.join(' '), fontSize: 9, color: muted, margin: [0, 1, 0, 0] }] : []),
+      pdfDiagram(report.top[0]),
+    ],
+  };
+}
+
+function loadScript(path) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL(path, import.meta.url).href;
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Nie udało się wczytać narzędzia do zapisu PDF.'));
+    };
+    document.head.append(script);
+  });
+}
+
+let pdfReady;
+export async function downloadReport(report, example) {
+  pdfReady ??= (async () => {
+    if (!window.pdfMake) await loadScript('../assets/pdfmake.min.js');
+    await loadScript('../assets/vfs_fonts.js');
+  })().catch(error => {
+    pdfReady = null;
+    throw error;
+  });
+  await pdfReady;
+
+  const regular = 'Roboto-Regular.ttf';
+  const medium = 'Roboto-Medium.ttf';
+  const fonts = { Roboto: { normal: regular, bold: medium, italics: regular, bolditalics: medium } };
+  const doc = window.pdfMake.createPdf(reportPdf(report, example), null, fonts);
+  const stream = doc.getStream();
+  const blob = await new Promise((resolve, reject) => {
+    const chunks = [];
+    stream.on('data', chunk => chunks.push(chunk));
+    stream.on('end', () => resolve(new Blob(chunks, { type: 'application/pdf' })));
+    stream.on('error', reject);
+    stream.end();
+  });
+  downloadBlob(blob, 'FlowStudio-raport.pdf');
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function localCalendarDate(date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('');
+}
+
+function calendarText(value) {
+  return value.replace(/[\\;,\r\n]/g, character => ({
+    '\\': '\\\\', ';': '\\;', ',': '\\,', '\r': '', '\n': '\\n',
+  })[character]);
+}
+
+function foldCalendarLine(line) {
+  const encoder = new TextEncoder();
+  let bytes = 0;
+  let folded = '';
+  for (const character of line) {
+    const size = encoder.encode(character).length;
+    if (bytes + size > 75) {
+      folded += '\r\n ';
+      bytes = 1;
+    }
+    folded += character;
+    bytes += size;
+  }
+  return folded;
+}
+
+export function calendarEvent(item, now = new Date(), uid = crypto.randomUUID()) {
+  const day = new Date(now);
+  day.setDate(day.getDate() + 3);
+  const start = localCalendarDate(day);
+  day.setDate(day.getDate() + 1);
+  const end = localCalendarDate(day);
+  const timestamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//FlowStudio AI//Pierwszy krok//PL',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    'UID:' + uid + '@flowstudio-ai-navy.vercel.app',
+    'DTSTAMP:' + timestamp,
+    'DTSTART;VALUE=DATE:' + start,
+    'DTEND;VALUE=DATE:' + end,
+    'SUMMARY:' + calendarText(item.title),
+    'DESCRIPTION:' + calendarText(item.first),
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].map(foldCalendarLine).join('\r\n') + '\r\n';
+}
+
+export function downloadCalendarEvent(item) {
+  const file = new Blob([calendarEvent(item)], { type: 'text/calendar;charset=utf-8' });
+  downloadBlob(file, 'FlowStudio-pierwszy-krok.ics');
+}

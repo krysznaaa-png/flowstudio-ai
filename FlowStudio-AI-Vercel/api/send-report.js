@@ -1,0 +1,199 @@
+const crypto = require('node:crypto');
+const PdfPrinter = require('pdfmake');
+const fontBundle = require('pdfmake/build/vfs_fonts');
+
+const emailPattern = /^[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[^\s@<>(),;:]+$/;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const attempts = new Map();
+const windowMs = 15 * 60 * 1000;
+
+function field(value, max) {
+  return typeof value === 'string' ? value.trim().replace(/[\x00-\x1f\x7f]/g,' ').slice(0,max) : '';
+}
+
+function email(value) {
+  const clean = field(value,254);
+  return emailPattern.test(clean) ? clean : '';
+}
+
+function config() {
+  const key = process.env.RESEND_API_KEY || '';
+  const from = field(process.env.FLOWSTUDIO_MAIL_FROM,254);
+  const to = email(process.env.FLOWSTUDIO_ADVISOR_EMAIL);
+  const available = Boolean(key && from);
+  return { key, from, to, self:available, advisor:available && Boolean(to) };
+}
+
+function allowedOrigin(req) {
+  try {
+    const origin = new URL(req.headers.origin);
+    return origin.host === req.headers.host && ['https:','http:'].includes(origin.protocol) &&
+      req.headers['sec-fetch-site'] !== 'cross-site';
+  } catch {
+    return false;
+  }
+}
+
+function limitRequests(keys, now = Date.now()) {
+  if (attempts.size > 2000) {
+    for (const [key, entry] of attempts) {
+      if (entry.until <= now) attempts.delete(key);
+    }
+    if (attempts.size > 2500) return false;
+  }
+  for (const key of keys) {
+    const entry = attempts.get(key);
+    if (entry?.until > now && entry.count >= 5) return false;
+  }
+  for (const key of keys) {
+    const previous = attempts.get(key);
+    attempts.set(key, previous?.until > now ? { ...previous, count:previous.count+1 } : { count:1, until:now+windowMs });
+  }
+  return true;
+}
+
+function readContact(input) {
+  const company = field(input?.company,120);
+  const contact = {
+    name:field(input?.name,90), email:email(input?.email),
+    company:company==='Nie podano'?'':company, phone:field(input?.phone,30)
+  };
+  return contact.name && contact.email && (!contact.phone || /^[+0-9 ()-]{6,30}$/.test(contact.phone)) ? contact : null;
+}
+
+function buildPdf(report, logic, example, requestTime) {
+  const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate } = logic;
+  const fonts = fontBundle.pdfMake?.vfs || fontBundle;
+  const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
+  const bold = Buffer.from(fonts['Roboto-Medium.ttf'],'base64');
+  const printer = new PdfPrinter({ Roboto:{ normal:regular,bold,italics:regular,bolditalics:bold } });
+  const metric = moneyText(report.totalHours,report.rate);
+  const content = [
+    { text:'FlowStudio AI',style:'brand' },
+    { text:'Twoja diagnoza firmy',style:'title' },
+    ...(example ? [{text:'Przykład fikcyjny',bold:true}] : []),
+    report.totalHours===null
+      ? { text:noTimeEstimate,fontSize:15,margin:[0,3,0,5] }
+      : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),metric?' · '+metric:' · koszt po podaniu stawki'],style:'lead' },
+    { text:reportSummary(report),style:'lead' },
+    { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' }
+  ];
+  report.items.forEach((item,index) => {
+    const value = moneyText(item.hours,report.rate);
+    content.push({ text:(index+1)+'. '+item.title,style:'heading' },
+      { text:hoursText(item.hours)+(value?' · '+value:''),style:'muted' },
+      { text:'Sposób wykonania w pierwszym tygodniu',bold:true,margin:[0,5,0,2] },
+      { text:item.first },
+      { text:'Przewidywany nakład: '+item.time },
+      { text:'Jak zmierzyć efekt: '+item.measure },
+      { text:'Uzasadnienie: '+item.reason },
+      ...(item.condition?[{text:item.condition}]:[]),
+      { text:'Dziś: '+item.today.join(' → ') },
+      { text:'Po zmianie: '+item.after.join(' → ') });
+  });
+  content.push({ text:'Twoje odpowiedzi',style:'heading' });
+  for (const [question,value] of answerRows(report.answers)) content.push({ text:[{text:question+' ',bold:true},value] });
+  if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,8,0,0] });
+  const pdf = printer.createPdfKitDocument({
+    content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageMargins:[44,45,44,45], defaultStyle:{ font:'Roboto',fontSize:10,lineHeight:1.16,color:'#263b31' },
+    styles:{
+      brand:{ fontSize:14,bold:true,color:'#245b46' },title:{ fontSize:25,bold:true,margin:[0,8,0,10] },
+      lead:{ fontSize:12,bold:true,margin:[0,3,0,5] },muted:{ color:'#53655c',margin:[0,3,0,5] },
+      heading:{ fontSize:15,bold:true,margin:[0,16,0,4],color:'#214e3f' }
+    }
+  });
+  return new Promise((resolve,reject) => {
+    const chunks = [];
+    pdf.on('data',chunk => chunks.push(chunk)); pdf.on('error',reject); pdf.on('end',() => resolve(Buffer.concat(chunks))); pdf.end();
+  });
+}
+
+function leadMessage(report, contact, preference, example, logic, priority) {
+  const { answerLabel, hoursText, leadRating, pointHoursText, moneyText, noTimeEstimate } = logic;
+  const selectedIndex = Math.max(0,report.top.findIndex(item => item.id === priority));
+  const a = report.answers;
+  const industry = answerLabel('industry',a.industry);
+  const team = answerLabel('team',a.team);
+  const hasEstimate = report.totalHours !== null;
+  const workload = hasEstimate?'~'+Math.round(report.totalHours)+' godz./rok':'Brak oszacowania czasu';
+  const subjectDetails = [contact.company?'Firma '+contact.company:'',industry,team+' osób',workload].filter(Boolean).join(', ');
+  const subject = '['+leadRating(preference,report.totalHours)+'] '+subjectDetails;
+  const lines = [
+    ...(example?['Przykład fikcyjny.','']:[]),
+    'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+team,
+    ...(hasEstimate ? [
+      'Nakład: ~'+pointHoursText(report.totalHours)+' godz./rok ('+hoursText(report.totalHours)+')',
+      'Koszt rocznie: '+(moneyText(report.totalHours,report.rate)||'Stawka nie została podana.'),
+    ] : [noTimeEstimate]),
+    '', 'Zacznij od tego:',
+    ...report.top.map((item,i) => (i+1)+'. '+item.title+' — '+hoursText(item.hours)),
+    'Wybrany punkt do rozmowy: '+(selectedIndex+1)+'. '+report.top[selectedIndex].title,
+    '', 'Dwa tygodnie nieobecności: '+answerLabel('absence',a.absence),
+    'Dotychczasowe próby: '+answerLabel('history',a.history), 'Przeszkoda: '+answerLabel('barrier',a.barrier),
+    'Oczekiwania: '+answerLabel('expectations',preference.expectations), 'Termin: '+answerLabel('timing',preference.timing),
+    '', 'Kontakt: '+contact.name+' · '+contact.email+(contact.phone?' · '+contact.phone:''), 'Pełny raport jest w załączniku.'
+  ];
+  return { subject,text:lines.join('\n'),reply_to:contact.email };
+}
+
+module.exports = async function handler(req,res) {
+  res.setHeader('Cache-Control','no-store');
+  const settings = config();
+  if (req.method === 'GET') return res.status(200).json({ advisor:settings.advisor,self:settings.self });
+  if (req.method !== 'POST') {
+    res.setHeader('Allow','GET, POST');
+    return res.status(405).json({ error:'Ta metoda jest niedostępna.' });
+  }
+  if (!allowedOrigin(req) || req.headers['x-flowstudio-request'] !== '1' || !/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||'')) {
+    return res.status(403).json({ error:'Otwórz formularz bezpośrednio w aplikacji.' });
+  }
+  if (Number(req.headers['content-length']||0) > 16000) return res.status(413).json({ error:'Formularz jest za długi.' });
+  let input;
+  try {
+    input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    if (!input || Array.isArray(input) || Buffer.byteLength(JSON.stringify(input)) > 16000) throw new Error();
+  } catch {
+    return res.status(400).json({ error:'Sprawdź dane w formularzu.' });
+  }
+  const action = input.action;
+  if (!['advisor','self'].includes(action) || input.consent !== true || !uuidPattern.test(input.requestId||'') ||
+      !Number.isInteger(input.requestTime) || Math.abs(Date.now()-input.requestTime)>24*60*60*1000) {
+    return res.status(400).json({ error:'Potwierdź zgodę na tę konkretną wysyłkę.' });
+  }
+  if (!settings[action]) return res.status(503).json({ error:'Wysyłka e-mail jest chwilowo niedostępna. Możesz wydrukować raport lub zapisać go jako PDF.' });
+  const logic = await import('../lib/diagnosis.mjs');
+  const answers = logic.normalizeAnswers(input.answers);
+  if (!logic.answeredAll(answers)) return res.status(422).json({ error:'Dokończ ankietę przed wysyłką.' });
+  if (input.rate !== null && input.rate !== '' && logic.normalizeRate(input.rate) === null) {
+    return res.status(422).json({ error:'Sprawdź stawkę godzinową.' });
+  }
+  const preference = logic.normalizePreference(input.preference);
+  const contact = action === 'advisor' ? readContact(input.contact) : null;
+  const recipient = action === 'advisor' ? settings.to : email(input.email);
+  if (!recipient || (action === 'advisor' && (!contact || !preference.expectations || !preference.timing))) {
+    return res.status(422).json({ error:'Sprawdź dane kontaktowe i wymagane odpowiedzi.' });
+  }
+  const ip = field(String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown'),100);
+  const destination = contact?.email || recipient;
+  if (!limitRequests(['ip:'+ip,'email:'+destination.toLowerCase()])) {
+    return res.status(429).json({ error:'Za dużo prób wysyłki. Spróbuj ponownie za kwadrans.' });
+  }
+  try {
+    const report = logic.buildReport(answers,input.rate);
+    const example = input.example === true;
+    const pdf = await buildPdf(report,logic,example,input.requestTime);
+    const message = action === 'advisor' ? leadMessage(report,contact,preference,example,logic,input.priority) : {
+      subject:'Twój raport FlowStudio AI',text:'Twój raport jest w załączniku. Wynik nie jest pomiarem po wdrożeniu.'
+    };
+    const idempotency = 'flowstudio/'+crypto.createHash('sha256').update(action+'|'+recipient+'|'+input.requestId).digest('hex');
+    const sent = await fetch('https://api.resend.com/emails',{
+      method:'POST', signal:AbortSignal.timeout(12000),
+      headers:{ Authorization:'Bearer '+settings.key,'Content-Type':'application/json','Idempotency-Key':idempotency },
+      body:JSON.stringify({ ...message,from:settings.from,to:[recipient],attachments:[{ filename:'FlowStudio-raport.pdf',content:pdf.toString('base64') }] })
+    });
+    if (!sent.ok) throw new Error('mail provider failure');
+    return res.status(200).json({ sent:true });
+  } catch {
+    return res.status(502).json({ error:'Nie udało się potwierdzić wysyłki. Spróbuj ponownie za chwilę.' });
+  }
+};

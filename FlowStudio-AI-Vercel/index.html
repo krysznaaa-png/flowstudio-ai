@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F5F0">
+<title>Diagnoza firmy – sprawdź, gdzie tracisz czas | FlowStudio AI</title>
+<meta name="description" content="Sprawdź, co zabiera czas w Twojej firmie i jaki jest koszt tej pracy. Odpowiedz na pytania, poznaj priorytety zmian i pobierz diagnozę z planem na pierwszy tydzień.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232E5B45'/%3E%3Cg fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.5' y='6.5' width='8' height='8' rx='2'/%3E%3Cpath d='M10.5 14.5v4a2 2 0 0 0 2 2h4'/%3E%3Crect x='16.5' y='16.5' width='8' height='8' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://flowstudio-ai-navy.vercel.app/">
+<meta property="og:title" content="Sprawdź, co zabiera czas w Twojej firmie | FlowStudio AI">
+<meta property="og:description" content="Diagnoza w ok. 5 minut: ile kosztują Cię powtarzalne problemy i od czego zacząć w pierwszym tygodniu.">
+<meta property="og:image" content="https://flowstudio-ai-navy.vercel.app/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pl_PL">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url("assets/fonts/bricolage-bold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("assets/fonts/instrument-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("assets/fonts/instrument-bold.woff") format("woff");font-weight:600 700;font-style:normal;font-display:swap}
+:root{
+  color-scheme:light;
+  /* Arkusz analityka: kratka, atrament, zakreślacz, czerwony długopis */
+  --paper:#EEF2EF;--grid:#E1E8E3;--sheet:#FFFFFF;
+  --ink:#15302A;--green:#2E5B45;--hover:#22463A;--muted:#55695F;
+  --rule:#D3DDD7;--control:#8A9A92;--tint:#E6EFE9;
+  --marker:#FFE45C;--marker-soft:#FFF5BF;--marker-edge:#E8CF4A;--pen:#BF3F2B;
+  --focus:#2E5B45;--r-sheet:14px;--r-ctl:10px;--r-node:6px;
+  --edge:0 3px 0 #D9E1DC;
+  --display:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;
+  --text:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  /* zgodność ze starszymi nazwami */
+  --dark:var(--ink);--line:var(--rule);--light:var(--tint);--paper-white:var(--sheet);--loss:var(--pen);--radius:var(--r-ctl)
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;font:16px/1.55 var(--text);font-feature-settings:"lnum","tnum" 0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+a{color:var(--green);text-underline-offset:3px}
+a,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:3px}
+:focus-visible{outline:2px solid var(--focus)}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Nagłówek */
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--rule);background:var(--sheet);min-height:60px}
+.header-inner{width:min(1020px,100%);margin:auto;display:flex;justify-content:space-between;align-items:center}
+.brand{font:700 18px/1 var(--display);letter-spacing:-.01em;display:inline-flex;gap:10px;align-items:center;color:var(--ink);background:none;border:0;padding:5px 0;min-height:42px}
+.brand-icon{background:var(--green);color:#fff;width:32px;height:32px;border-radius:9px;display:grid;place-items:center}
+.brand-icon svg{width:18px;height:18px}
+
+/* Układ */
+main{width:min(calc(100% - 32px),976px);margin:32px auto max(40px,env(safe-area-inset-bottom,0px))}
+main:focus{outline:none}
+.narrow{width:min(100%,660px);margin-inline:auto}
+.card,.question,.hero{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r-sheet);padding:24px;box-shadow:var(--edge)}
+.card+.card,.card+.recommendations,.recommendations+.card{margin-top:20px}
+
+/* Typografia: skala 1.25 */
+h1,h2,h3,h4{font-family:var(--display);font-weight:700;line-height:1.15;color:var(--ink);letter-spacing:-.015em;overflow-wrap:break-word;text-wrap:balance}
+h1{font-size:clamp(31px,5.4vw,49px);line-height:1.06;letter-spacing:-.025em;margin:0 0 16px}
+h2{font-size:clamp(21px,3vw,25px);margin:0 0 10px}
+h3{font-size:20px;margin:0 0 8px}
+h4{font-size:16px;margin:0 0 6px}
+p{margin:0 0 16px;text-wrap:pretty}
+.lead{font-size:clamp(17px,2.2vw,20px);line-height:1.5;color:var(--muted);max-width:62ch}
+.quiet,.hint,.small{color:var(--muted);font-size:15px}
+.small{font-size:14px}
+strong{font-weight:700}
+
+/* Strona startowa */
+.hero{width:min(100%,720px);margin-inline:auto;padding:24px}
+.hero.narrow{width:min(100%,720px)}
+@media (prefers-reduced-motion:no-preference){
+          }
+.hero h1{max-width:14ch}
+.hero-meta{color:var(--ink);font-weight:700;margin:0 0 12px}
+.hero-benefits{list-style:none;padding:0;margin:0 0 4px;display:grid;gap:8px}
+.hero-benefits li{position:relative;padding-left:26px}
+.hero-benefits li::before{content:"";position:absolute;left:3px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--tint)}
+.hero-author{display:flex;align-items:center;gap:12px;margin:20px 0 4px;font-size:15px;color:var(--muted)}
+.hero-author img{width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--rule)}
+.hero-author strong{color:var(--ink);font-weight:700}
+.resume-banner{margin-top:20px;padding:16px;border:1px dashed var(--control);background:var(--tint);border-radius:var(--r-ctl)}
+.resume-banner .actions{margin:0}
+
+/* Przyciski */
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border:1.5px solid var(--ink);border-radius:var(--r-ctl);background:var(--sheet);color:var(--ink);font-weight:700;line-height:1.25;text-decoration:none;transition:background-color .15s,border-color .15s}
+.btn:hover{background:var(--tint)}
+.btn.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.primary:hover:not(:disabled){background:var(--hover);border-color:var(--hover)}
+.btn:disabled,.btn.primary:disabled{color:var(--muted);background:#F1F4F2;border-color:var(--rule);cursor:default}
+.text-link{border:0;background:transparent;color:var(--green);text-decoration:underline;padding:7px 0;min-height:36px;font-weight:700}
+
+/* Postęp ankiety: 4 części */
+.progress{margin:0 0 16px}
+.progress-label{font:700 15px/1.3 var(--text);margin:0 0 10px;color:var(--ink)}
+.progress-parts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.progress-parts li{display:grid;gap:6px;font-size:13px;color:var(--muted);min-width:0}
+.progress-parts .bar{height:8px;border-radius:4px;background:#DCE4DF;overflow:hidden}
+.progress-parts .bar i{display:block;height:100%;width:calc(var(--fill) * 100%);background:var(--green);transition:width .3s ease-out}
+.progress-parts .name{display:none}
+.progress-parts li.current .name{color:var(--ink);font-weight:700}
+.progress-estimate{margin:10px 0 0;font-size:14px;color:var(--muted)}
+
+/* Pytanie */
+.question{animation:question-in .2s ease-out}
+@keyframes question-in{from{opacity:.6;translate:0 6px}to{opacity:1;translate:0 0}}
+.question h1{font-size:clamp(25px,4.6vw,33px);line-height:1.15;margin-bottom:16px}
+fieldset{border:0;margin:0;min-width:0;padding:0}
+.choices{display:grid;gap:8px;margin:16px 0 0}
+.choices label{display:flex;gap:12px;align-items:center;min-height:50px;padding:10px 16px;border:1.5px solid var(--rule);border-radius:var(--r-ctl);background:var(--sheet);line-height:1.3;cursor:pointer;transition:border-color .12s,background-color .12s}
+.choices label:hover{border-color:var(--control)}
+.choices label:has(input:checked){background:var(--tint);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);font-weight:700;animation:selection-in .18s ease-out}
+@keyframes selection-in{from{transform:scale(.985)}to{transform:scale(1)}}
+.choices label:has(input:disabled){color:var(--muted);background:#F4F6F5;border-style:dashed;cursor:default}
+.choices input,.consent input{accent-color:var(--green);width:19px;height:19px;margin:0;flex:none}
+.question-buttons{position:sticky;bottom:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;background:var(--sheet);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule)}
+.question-buttons .primary{width:100%}
+.question-buttons .btn:not(.primary){border-color:transparent;padding-inline:4px;color:var(--green)}
+.question-buttons .btn:not(.primary):hover{background:none;text-decoration:underline}
+.local-note{margin-top:16px;text-align:center}
+
+/* Raport: podsumowanie */
+.report-head{margin-bottom:20px}
+.report-head .lead{margin-bottom:0}
+.tag{display:inline-block;border:1.5px dashed var(--muted);color:var(--muted);padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px;margin:0 0 10px}
+.report-context{font:700 15px/1.4 var(--text);color:var(--muted);margin:0 0 14px;letter-spacing:0}
+.annual{padding:0}
+.annual-label{display:block;color:var(--muted);font-size:15px;margin-bottom:6px}
+#annual-cost{margin:0 0 6px}
+.annual-value{font:700 clamp(36px,7.4vw,58px)/1.12 var(--display);letter-spacing:-.03em;color:var(--ink);padding:0 .08em;background-image:linear-gradient(transparent 52%,var(--marker) 52%,var(--marker) 90%,transparent 90%);background-repeat:no-repeat;background-size:100% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.metric-revealed .annual-value{animation:marker-swipe .65s .1s ease-out both}
+@keyframes marker-swipe{from{background-size:0% 100%}to{background-size:100% 100%}}
+.annual-hours{display:block;color:var(--ink);font:700 20px/1.4 var(--text);font-variant-numeric:tabular-nums;margin:4px 0 4px}
+.annual-range{margin:0;color:var(--muted);font-size:14px}
+#annual-cost.reveal-pending ~ .annual-range{visibility:hidden}
+.annual-note{margin:0;color:var(--ink);font:700 clamp(20px,3.4vw,24px)/1.35 var(--display)}
+.recovery-line{margin:22px 0 4px;color:var(--green);font:700 clamp(18px,3vw,21px)/1.3 var(--display)}
+.recovery-hint{margin-bottom:8px}
+.rate{display:grid;gap:8px;align-items:end;margin-top:18px}
+.rate p{margin:0}
+.breakdown{margin-top:18px;border-top:1.5px solid var(--ink);padding-top:12px}
+.breakdown h3{margin:0 0 4px;font-size:17px}
+.breakdown p{margin:0 0 6px}
+.breakdown ul{list-style:none;padding:0;margin:0;font-size:15px}
+.breakdown li{display:flex;justify-content:space-between;gap:8px 14px;align-items:baseline;padding:6px 0;border-bottom:1px dotted var(--control)}
+.breakdown li:last-child{border-bottom:0;font-weight:700}
+.breakdown li>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.report-download{margin-top:20px}
+
+/* Zależność od właściciela */
+.dependence-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
+.dependence-head h2{margin-bottom:4px}
+.dependence-score{font:700 17px/1.3 var(--display);color:var(--green)}
+.dependence-score.high{color:var(--pen)}
+.dependence-score.unknown{color:var(--muted)}
+.dependence-zones{--marker-color:var(--green);position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:14px 0 6px}
+.dependence-zones.high{--marker-color:var(--pen)}
+.dependence-zone{height:10px;border-radius:3px;background:#DCE9E1}
+.dependence-zone:nth-child(2){background:#B7D1C1}
+.dependence-zone:nth-child(3){background:#EDB7AB}
+.dependence-marker{position:absolute;top:50%;left:var(--marker);width:20px;height:20px;transform:translate(-50%,-50%);border:3px solid var(--sheet);border-radius:50%;background:var(--marker-color);box-shadow:0 0 0 1.5px var(--marker-color)}
+.dependence-scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;color:var(--muted)}
+.dependence p{margin:10px 0 0}
+
+/* Raport: priorytety jako przebieg */
+.recommendations{margin-top:20px}
+.recommendations > .rec-intro{margin-bottom:8px}
+.recommendations > .rec-intro h2{margin-bottom:6px}
+.problem-quote{font:400 15px/1.45 var(--text);color:var(--muted);margin:0 0 6px;letter-spacing:0}
+.priority-flow{position:relative;margin-top:22px}
+.rec{position:relative;padding:0 0 28px 54px}
+.priority-flow > .rec:not(:last-child)::before{content:"";position:absolute;left:17px;top:40px;bottom:4px;width:2px;background:repeating-linear-gradient(var(--green) 0 6px,transparent 6px 11px)}
+.rec-node{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font:700 18px/1 var(--display)}
+.rec h3{margin:4px 0 6px;font-size:21px}
+.rec-value{display:inline-block;color:var(--ink);font-weight:700;font-size:14px;margin:0 0 12px;padding:2px 8px;background:var(--marker-soft);border-radius:4px}
+.rec-action{margin:4px 0 12px}
+.rec-action h4{font:700 13px/1.3 var(--text);color:var(--muted);margin:0 0 2px;letter-spacing:0}
+.rec-action>p:first-of-type{margin-bottom:6px}
+.rec-action>p:first-of-type strong{font:700 18px/1.3 var(--display);color:var(--green)}
+.rec-action .small{margin-top:8px;padding:8px 12px;border-left:3px solid var(--marker-edge);background:#FFFBE6;border-radius:0 6px 6px 0;color:var(--ink)}
+.rec h4{margin-top:14px}
+.rec p{margin-bottom:8px;max-width:68ch}
+.rec details.rec-details{margin:12px 0 0}
+.condition{background:var(--tint);padding:10px 12px;border-radius:8px;color:var(--ink);font-size:14px;border:1px solid #CFDDD4}
+
+/* Diagram: Dziś → Po zmianie */
+.rec .comparison{margin-top:16px}
+.comparison{display:grid;gap:6px;align-items:start}
+.comparison>div{min-width:0}
+.comparison h4{margin:0 0 8px;font:700 14px/1.3 var(--text);color:var(--muted);letter-spacing:0}
+.comparison ol{list-style:none;padding:0;margin:0;display:grid;gap:10px;font-size:14px;counter-reset:step}
+.comparison li{position:relative;padding:9px 12px 9px 36px;border:1.5px solid var(--rule);border-radius:var(--r-node);background:var(--sheet);line-height:1.35;counter-increment:step}
+.comparison li::before{content:counter(step);position:absolute;left:11px;top:9px;font:700 13px/1.35 var(--display);color:var(--muted)}
+.comparison li+li::after{content:"";position:absolute;left:18px;top:-11px;width:1.5px;height:10px;background:var(--control)}
+.comparison .step-removed{border-style:dashed;color:var(--muted);background:transparent}
+.comparison .step-removed del{text-decoration-color:var(--pen);text-decoration-thickness:2px}
+.comparison .step-changed{background:var(--marker-soft);border-color:var(--marker-edge);font-weight:700}
+.comparison .step-new{border-color:var(--green)}
+.diagram-arrow{display:grid;place-items:center;color:var(--green);transform:rotate(90deg);padding:2px 0}
+.new-step{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--green);color:#fff;font-size:12px;font-weight:700;vertical-align:1px}
+.diagram-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;color:var(--muted);font-size:13px}
+.diagram-legend del{text-decoration-color:var(--pen);text-decoration-thickness:2px}
+.diagram-legend .new-step{margin-left:0}
+.legend-change{padding:0 5px;border-radius:3px;background:var(--marker-soft);box-shadow:inset 0 0 0 1px var(--marker-edge);color:var(--ink);font-weight:700}
+.compare-note{color:var(--muted);font-size:13px}
+
+/* Rozwijane sekcje */
+details.extra{border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--sheet);padding:0 14px;margin:14px 0}
+details.extra>summary{min-height:46px;align-content:center;color:var(--green);font-weight:700}
+details.extra>div{padding-bottom:12px}
+.recommendations > details.extra{margin-top:4px}
+.recommendations > details.extra .rec{padding-left:54px;margin-top:12px}
+
+/* AI */
+.inline-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 18px 54px;padding:14px 16px;border-radius:var(--r-ctl);background:var(--tint)}
+.inline-cta p{margin:0;font-weight:700}
+.ai-panel{margin:4px 0 0 54px;padding:16px;border:1.5px dashed var(--green);border-radius:var(--r-ctl);background:var(--sheet);box-shadow:none}
+.ai-panel p{margin-bottom:12px}
+.ai-panel h3{font-size:17px}
+
+/* Kontakt i formularze */
+.help{margin-top:20px}
+.report-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:16px 4px 0}
+.report-tools .btn{border-color:transparent;background:none;color:var(--green);padding-inline:4px}
+.report-tools .btn:hover{text-decoration:underline}
+.report-tools p{margin:0}
+.contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.contact-promise{margin:10px 0 0}
+.field{display:grid;gap:6px;margin:12px 0 0}
+.field label{font-weight:700}
+.field input,.field select,.field textarea{min-width:0;width:100%;padding:10px 14px;border:1.5px solid var(--control);border-radius:var(--r-ctl);background:var(--sheet);color:var(--ink);min-height:48px}
+.field textarea{resize:vertical}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:15px}
+.consent input{margin-top:3px}
+.status{color:var(--green);font-weight:700;margin:10px 0 0;min-height:1.5em}
+.status:empty{display:none}
+.status.error{color:var(--ink)}
+.btn svg,.state-panel svg,.diagram-arrow svg{width:18px;height:18px;flex:none}
+.state-panel{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin:12px 0 0;border-radius:var(--r-ctl);background:var(--tint);border:1px solid #C8D8CE;color:var(--ink)}
+.state-panel>svg{margin-top:3px;color:var(--green)}
+.state-panel p{margin:0}
+.state-panel .btn{margin-top:10px}
+.state-loading > svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.notice{background:var(--marker-soft);border:1px solid var(--marker-edge);border-radius:var(--r-ctl);color:var(--ink);padding:10px 12px;margin:10px 0}
+.preview{font-size:14px;overflow-wrap:anywhere}
+.preview dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 10px;margin:7px 0}
+.preview dt{font-weight:700}
+.preview dd{margin:0}
+.preview ol{margin:6px 0;padding-left:22px}
+.first-step-picker{display:grid;gap:8px;margin:16px 0}
+.priority-option{justify-content:flex-start;text-align:left;width:100%;border-color:var(--rule)}
+.priority-option[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--tint)}
+.contact-intro{display:grid;gap:24px;margin-top:16px}
+.contact-profile{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:start;gap:16px}
+.profile-photo{width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:50%;color:var(--green);background:var(--tint);box-shadow:0 0 0 3px var(--sheet),0 0 0 4.5px var(--green);font-weight:700}
+.profile-photo > *{grid-area:1/1}
+.profile-photo img{width:100%;height:100%;object-fit:cover}
+.profile-photo:has(img:not([hidden])) > span{display:none}
+.profile-name{margin:0 0 6px;font:700 19px/1.25 var(--display)}
+.certifications{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.certifications li{padding:3px 10px;border-radius:999px;border:1.5px solid var(--green);color:var(--green);font-size:13px;font-weight:700}
+.direct-contact a{font-weight:700}
+dialog{border:1px solid var(--rule);border-radius:var(--r-sheet);color:var(--ink);width:min(92vw,660px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 32px);overflow:auto;padding:clamp(16px,4vw,30px);margin:auto}
+dialog::backdrop{background:#15302A99}
+footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--rule);background:var(--sheet)}
+
+/* Ekran przygotowania */
+.reveal-pending{visibility:hidden}
+.metric-revealed{animation:metric-in .18s ease-out both}
+@keyframes metric-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.report-preparation ol{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px}
+.report-preparation li{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;border:1.5px solid var(--rule);border-radius:var(--r-node);color:var(--muted)}
+.report-preparation li+li::before{content:"";position:absolute;left:27px;top:-13px;width:1.5px;height:12px;background:var(--control)}
+.report-preparation li[aria-current="step"]{color:var(--ink);border-color:var(--green);background:var(--tint);font-weight:700}
+.prep-indicator{display:grid;place-items:center;min-width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font-size:13px}
+
+@media(max-width:590px){
+  html{scroll-padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  main{margin-top:20px}
+  .card,.question,.hero{padding:18px}
+  .rec{padding-left:46px}
+  .rec-node{width:32px;height:32px;font-size:16px}
+  .priority-flow > .rec:not(:last-child)::before{left:15px;top:36px}
+  .ai-panel,.inline-cta{margin-left:0}
+  .recommendations > details.extra .rec{padding-left:46px}
+  .contact-grid{grid-template-columns:minmax(0,1fr)}
+  .top{min-height:54px}
+  .actions .btn{flex-grow:1}
+  .question-buttons .btn:not(.primary){flex-grow:0}
+  .question-buttons{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .report-download .btn{width:100%}
+}
+@media(min-width:591px){
+  .card,.question,.hero{padding:32px}
+  .first-step-picker{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .rate{grid-template-columns:minmax(0,240px) 1fr;gap:16px}
+  .rate p{margin-bottom:6px}
+  .comparison{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)}
+  .diagram-arrow{transform:none;padding-top:30px}
+  .progress-parts .name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:820px){
+  .hero{padding:48px 56px}
+  .hero .local-note{text-align:left}
+  .contact-intro{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .question,.state-loading > svg,.choices label:has(input:checked),.metric-revealed,.metric-revealed .annual-value{animation:none}
+  .reveal-pending,#annual-cost.reveal-pending ~ .annual-range{visibility:visible}
+  .progress-parts .bar i{transition:none}
+}
+@media print{
+  body{background:#fff;color:#111}
+  .top,footer,.no-print,dialog,.report-download{display:none!important}
+  main{width:100%;margin:0}
+  .card{box-shadow:none;padding:12px;break-inside:avoid}
+  .rec{break-inside:avoid}
+  .dependence-zone,.dependence-marker,.annual-value,.rec-node{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .recommendations details.extra{border:0;padding:0}
+  .recommendations details.extra>summary{display:none}
+  .recommendations details.extra:not([open])>div{display:block!important}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="header-inner"><button type="button" class="brand" data-action="home" aria-label="FlowStudio AI – strona główna"><span class="brand-icon" aria-hidden="true"></span>FlowStudio AI</button></div></header>
+<main id="app" tabindex="-1"></main>
+<dialog id="ai-dialog" aria-labelledby="ai-title"></dialog>
+<footer>FlowStudio AI, Krystyna Kułakowska, Senior System Analyst</footer>
+<script type="module">
+import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, normalizeRate, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, timedItems, describeSteps, defaultHourlyRate, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
+
+document.querySelector('.brand-icon').innerHTML = icon('workflow');
+const root = document.querySelector('#app');
+const dialog = document.querySelector('#ai-dialog');
+const storageKey = 'flowstudio-company-diagnosis-v1';
+const surveyRevision = 2;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const nb = value => String(value ?? '').replace(/(^|[\s(„])([aiouwzAIOUWZ])\s+/g,'$1$2\u00a0');
+const esc = value => String(value ?? '').replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+const localNote = 'Odpowiedzi są zapisane tylko w tej przeglądarce na tym urządzeniu.';
+const fresh = () => ({ answers:normalizeAnswers(), rate:String(defaultHourlyRate), preference:normalizePreference(), priority:'', step:0, surveyRevision, stage:'start', example:false });
+let state = fresh();
+let saved = null;
+let storageAvailable = true;
+let mailStatus = null;
+let mailStatusRequest = null;
+let emailRequest = { advisor:null,self:null };
+let sent = { advisor:false,self:false };
+let ai = { busy:false, suggestions:[], error:'' };
+let showSelf = false;
+let pdfDownload = null;
+
+try {
+  const item = JSON.parse(localStorage.getItem(storageKey)||'null');
+  if (item?.answers && !item.example) {
+    const answers=normalizeAnswers(item.answers);
+    const oldStep=Number.isInteger(item.step)?Math.max(0,item.step):0;
+    const removedRoles=answers.team==='solo' && Array.isArray(item.answers.problems) && item.answers.problems.includes('roles');
+    const previous=removedRoles?normalizeAnswers({...item.answers,team:''}):answers;
+    const legacy=item.surveyRevision!==surveyRevision;
+    const migrated=legacy||removedRoles?migrateSurveyStep(answers,oldStep,{previous,legacy}):oldStep;
+    const firstUnanswered=questionSequence(answers).findIndex(step=>!hasAnswer(answers,step));
+    const step=Math.max(0,firstUnanswered===-1?migrated:Math.min(migrated,firstUnanswered));
+    saved = {
+      ...fresh(), answers, rate:normalizeRate(item.rate) === null ? String(defaultHourlyRate) : String(item.rate),
+      preference:normalizePreference(item.preference), priority:typeof item.priority==='string'?item.priority:'', step,
+      stage:item.stage==='report'?'report':'survey'
+    };
+  }
+} catch { storageAvailable = false; }
+
+function save() {
+  if (state.example || state.stage === 'start') return;
+  const {answers,rate,preference,priority,step,stage}=state;
+  saved={...fresh(),answers,rate,preference,priority,step,stage:stage==='survey'?'survey':'report'};
+  try { localStorage.setItem(storageKey,JSON.stringify(saved)); storageAvailable=true; }
+  catch { storageAvailable=false; }
+}
+const localHint = () => storageAvailable ? localNote : 'Ta przeglądarka nie pozwala zapisać odpowiedzi. Pozostaną dostępne do zamknięcia karty.';
+const button = (label, action, primary=false, extra='') => '<button class="btn'+(primary?' primary':'')+'" type="button" data-action="'+action+'" '+extra+'>'+label+'</button>';
+const chosen = (step,value) => Array.isArray(value)?value.includes(step):value===step;
+const currentReport = () => buildReport(state.answers,state.rate.trim() || defaultHourlyRate);
+const errorLine = id => '<div class="status" id="'+id+'" role="status" aria-live="polite"></div>';
+const readValue = (form,name) => String(form.elements.namedItem(name)?.value??'').trim();
+const setStatus = (id,message,error=false) => {
+  const target=document.getElementById(id);
+  if(target){target.textContent=message;target.classList.toggle('error',error);}
+};
+function field(id,label,type='text',extra='') {
+  return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" type="'+type+'" '+extra+'></div>';
+}
+function surveyProgressState(path) {
+  const completed=Math.min(state.step,path.length-1);
+  const total=surveyLength(state.answers);
+  return {value:0.1+0.9*(completed/total),remaining:total-completed};
+}
+const sectionNames=['Twoja firma','Co przeszkadza','Jak bardzo to boli','Gotowość do zmian'];
+function surveyProgress(path) {
+  const {value,remaining}=surveyProgressState(path);
+  const {number,name}=surveySection(path[state.step]);
+  const parts=sectionNames.map((label,i)=>{
+    const fill=Math.min(1,Math.max(0,value*4-i));
+    return '<li class="'+(i===number-1?'current':'')+'"><span class="bar"><i style="--fill:'+fill.toFixed(3)+'"></i></span><span class="name">'+label+'</span></li>';
+  }).join('');
+  return '<div class="progress"><p id="step-progress" class="progress-label">Część '+number+' z 4: '+name+'</p>'+
+    '<ol class="progress-parts" aria-hidden="true">'+parts+'</ol>'+
+    '<progress class="sr-only" value="'+value+'" max="1" aria-labelledby="step-progress"></progress>'+
+    '<p class="progress-estimate">Zostało ok. '+Math.max(1,Math.ceil(remaining/4))+' min</p></div>';
+}
+function choices(step,value) {
+  const q = QUESTIONS[step.key];
+  const limit = q.max && value?.length >= q.max;
+  const options=step.key==='problems' && state.answers.team==='solo'?q.options.filter(option=>option.id!=='roles'):q.options;
+  return '<fieldset class="choices" aria-label="'+esc(questionLabel(step))+'">'+options.map(option => {
+    const checked=chosen(option.id,value);
+    return '<label><input type="'+(q.multiple?'checkbox':'radio')+'" name="answer" value="'+esc(option.id)+'" '+(checked?'checked':'')+' '+(limit&&!checked?'disabled':'')+'><span>'+esc(nb(option.label))+'</span></label>';
+  }).join('')+'</fieldset>';
+}
+function start() {
+  const unfinished=saved?.stage==='survey';
+  const resume=unfinished?'<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
+    button('Dokończ diagnozę','resume',true)+
+    button('Zacznij od nowa','restart')+'</div></aside>':'';
+  return '<section class="hero narrow" id="kontakt">'+
+    '<h1>Sprawdź, co zabiera czas w&nbsp;Twojej firmie</h1><p class="lead">Odpowiedz na kilka pytań. Dostaniesz listę zmian i&nbsp;konkretny pierwszy krok na ten tydzień.</p>'+
+    '<p class="hero-meta">Zajmie ok. 5 minut. Bez logowania, wynik od razu.</p>'+
+    '<ul class="hero-benefits"><li>Ile czasu i pieniędzy kosztują Cię powtarzalne problemy</li><li>Od czego zacząć: 3 priorytety z&nbsp;planem na pierwszy tydzień</li><li>Raport PDF do pobrania</li></ul>'+
+    resume+'<div class="actions">'+
+    (unfinished?'':button('Rozpocznij diagnozę','start',true))+
+    button('Zobacz fikcyjny przykład','example')+
+    (saved?.stage==='report'?button('Wróć do zapisanej diagnozy','resume'):'')+
+    '</div><p class="hero-author"><img src="assets/krystyna.jpg" width="40" height="40" alt=""><span>Diagnozę przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>'+
+    (location.hash==='#kontakt'?'<p class="contact-promise">Jeśli chcesz omówić wynik, na końcu raportu znajdziesz przycisk do umówienia rozmowy.</p>':'')+'<p class="small local-note">'+esc(localHint())+'</p></section>';
+}
+function survey() {
+  const path=questionSequence(state.answers);
+  state.step=Math.min(state.step,path.length-1);
+  const step=path[state.step], q=QUESTIONS[step.key], value=questionValue(state.answers,step);
+  const note=step.key==='barrier' ? '<div class="field"><label for="note">Co jeszcze warto wiedzieć? (opcjonalnie)</label><textarea id="note" rows="2" maxlength="350" aria-describedby="note-hint">'+esc(state.answers.note)+'</textarea><p id="note-hint" class="hint">Bez nazwisk i danych osobowych.</p></div>' : '';
+  return '<div class="narrow">'+surveyProgress(path)+'<section class="question"><h1 tabindex="-1">'+esc(nb(questionLabel(step)))+'</h1>'+
+    (q.multiple?'<p class="hint">'+(q.max?'Wybierz od 1 do 3.':'Możesz wybrać kilka.')+'</p>':'')+
+    choices(step,value)+note+'<div class="actions question-buttons">'+
+    button(state.step===path.length-1?'Pokaż raport':'Dalej','next',true,hasAnswer(state.answers,step)?'':'disabled')+button(icon('arrow-left')+'Wstecz','back')+'</div></section><p class="small local-note">'+esc(localHint())+'</p></div>';
+}
+function processList(list) {
+  return '<ol>'+list.map(({text,kind})=>'<li class="step-'+kind+'">'+
+    (kind==='removed'?'<del>'+esc(text)+'</del><span class="sr-only"> (usunięty krok)</span>':esc(text))+
+    (kind==='new'?'<span class="new-step">nowy</span>':kind==='changed'?'<span class="sr-only"> (zmieniony krok)</span>':'')+'</li>').join('')+'</ol>';
+}
+function recommendation(item,index,sharedConditions) {
+  const steps=describeSteps(item);
+  const condition=item.conditions.filter(text=>!sharedConditions.includes(text)).join(' ');
+  const details='<p><strong>Jak zmierzysz efekt?</strong> '+esc(nb(item.measure))+'</p>'+
+    '<h4>Uzasadnienie</h4><p>'+esc(nb(item.reason))+'</p>'+
+    (condition?'<p class="condition">'+esc(condition)+'</p>':'')+
+    '<div class="comparison"><div><h4>Dziś</h4>'+processList(steps.today)+'</div><span class="diagram-arrow">'+icon('move-right')+'</span><div><h4>Po zmianie</h4>'+processList(steps.after)+'</div></div>'+
+    (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
+    (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
+  return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span>'+esc(item.label)+'</h3>'+
+    (item.hours===null?'':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie<span class="item-money" data-hours="'+item.hours+'"></span></p>')+
+    '<div class="rec-action"><h4>Co zrobić</h4><p><strong>'+esc(nb(item.title))+'</strong></p><p>'+esc(nb(item.first))+'</p>'+
+    (item.tip?'<p class="small"><strong>Wskazówka:</strong> '+esc(nb(item.tip))+'</p>':'')+'</div>'+
+    '<p><strong>Ile to zajmie?</strong> '+esc(item.time)+'</p>'+
+    (index===1||index===2?'<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>':details)+'</article>';
+}
+function statusPanel(kind,message,action='') {
+  const images={loading:'loader-circle',error:'circle-alert',empty:'inbox'};
+  return '<div class="state-panel state-'+kind+'" role="status">'+
+    icon(images[kind])+'<div><p>'+esc(message)+'</p>'+
+    (action?button('Spróbuj ponownie',action):'')+'</div></div>';
+}
+function aiPanel() {
+  const empty=ai.error==='AI nie dodało nowych propozycji.';
+  return '<aside class="no-print ai-panel"><p>Liczby i priorytety liczy reguła, a AI może dodać 2–3 wskazówki dopasowane do Twoich odpowiedzi. Wyślemy je tylko po Twojej zgodzie.</p>'+
+    (ai.busy?statusPanel('loading','AI przygotowuje dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
+      ai.error&&!empty?statusPanel('error',ai.error,'open-ai'):button('Poproś AI o dodatkowe wskazówki','open-ai'))+
+    (empty?statusPanel('empty',ai.error):'')+
+    (ai.suggestions.length?'<h3 style="margin-top:14px">Dodatkowe propozycje AI</h3><ul>'+ai.suggestions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</aside>';
+}
+function dependencePanel(answer) {
+  const {level,label,marker,text}=ownerDependence(answer);
+  return '<section class="card dependence"><div class="dependence-head"><h2>Zależność firmy od właściciela</h2>'+
+    '<strong class="dependence-score '+level+'">'+label+'</strong></div>'+
+    '<div class="dependence-zones '+level+'" aria-hidden="true"><span class="dependence-zone"></span><span class="dependence-zone"></span><span class="dependence-zone"></span>'+
+    (marker===null?'':'<span class="dependence-marker" style="--marker:'+marker+'%"></span>')+'</div>'+
+    '<div class="dependence-scale" aria-hidden="true"><span>Niska</span><span>Średnia</span><span>Wysoka</span></div>'+
+    '<p class="quiet">'+esc(nb(text))+'</p></section>';
+}
+function hoursBreakdown(result) {
+  if(!result.rest.some(item=>Number.isFinite(item.hours)))return '';
+  return '<div class="breakdown"><h3>Skąd ta liczba?</h3><p class="quiet">Suma obejmuje też obszary z listy „Pozostałe obszary”.</p><ul>'+
+    timedItems(result).map(item=>'<li><span>'+esc(item.label)+'</span><strong>'+pointHoursText(item.hours)+' godz.</strong></li>').join('')+
+    '<li><span>Łącznie rocznie</span><strong>'+pointHoursText(result.totalHours)+' godz.</strong></li></ul></div>';
+}
+function downloadStatus() {
+  return pdfDownload?.busy?statusPanel('loading','Przygotowuję plik PDF.'):
+    pdfDownload?.error?statusPanel('error',pdfDownload.error,'download-pdf'):'';
+}
+function priorityIndex(report) {
+  return Math.max(0,report.top.findIndex(item=>item.id===state.priority));
+}
+function contactLabel(index) {
+  return 'Umów rozmowę o punkcie '+(index+1);
+}
+function priorityPicker(report) {
+  return '<section class="card help no-print"><h2>Który punkt zrobisz jako pierwszy?</h2>'+
+    '<div class="first-step-picker" role="group" aria-label="Wybór pierwszego kroku">'+report.top.map((item,index)=>
+      '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(state.priority===item.id)+'">'+
+      'Punkt '+(index+1)+': '+esc(item.title)+'</button>').join('')+'</div>'+
+    button('Dodaj do kalendarza','calendar')+'<p class="quiet contact-promise">Wpis całodniowy za trzy dni.</p></section>';
+}
+function pickPriority(id) {
+  const report=currentReport();
+  const index=report.top.findIndex(item=>item.id===id);
+  if(index<0)return;
+  state.priority=id;
+  save();
+  root.querySelectorAll('[data-priority]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.priority===id)));
+  root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=contactLabel(index);});
+}
+function directContact() {
+  const mailto=advisorMailto('Diagnoza FlowStudio');
+  return '<p class="contact-promise direct-contact">Możesz też napisać bezpośrednio na <a href="'+esc(mailto)+'">'+esc(publicAdvisorContact.email)+'</a> albo przez '+
+    '<a href="'+esc(publicAdvisorContact.linkedIn)+'">LinkedIn</a>.</p>';
+}
+function contactCard(report) {
+  return '<section class="card help no-print" id="kontakt"><h2>Porozmawiajmy o pierwszym kroku</h2>'+
+    '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
+    '<img src="assets/krystyna.jpg" width="72" height="72" alt="Krystyna Kułakowska" hidden></div><div>'+
+    '<p class="profile-name">Krystyna Kułakowska</p>'+
+    '<p class="quiet">Pomagam małym firmom uporządkować procesy i narzędzia. Od 4 lat analizuję i projektuję systemy, m.in. w energetyce i branży deweloperskiej.</p>'+
+    '<ul class="certifications" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul></div></div>'+
+    '<div>'+button(contactLabel(priorityIndex(report)),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+'</div></div>'+
+    '<div class="actions">'+button('Wyślij raport na mój e-mail','self')+'</div>'+(showSelf?selfForm():'')+'</section>';
+}
+function annualEstimate(result) {
+  if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>';
+  const hours=esc(annualHoursHeadline(result.totalHours));
+  return '<div class="annual"><span class="annual-label">Szacowany roczny koszt zgłoszonych problemów</span>'+
+    '<div id="annual-cost"><strong id="annual-value" class="annual-value">'+esc(annualHeadline(result,'\u00a0'))+'</strong></div>'+
+    '<span class="sr-only">'+hours+'</span><strong id="annual-hours" class="annual-hours" aria-hidden="true">'+hours+'</strong>'+
+    '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli <span id="total-money"></span></p></div>'+
+    '<div id="annual-recovery"><p class="recovery-line">'+esc(recoveryHeadline(result))+'</p>'+
+    '<p class="quiet recovery-hint">To potencjał do sprawdzenia na podstawie czasu, który te problemy zajmują dziś. Rzeczywisty efekt poznasz po zmianie.</p></div>'+
+    hoursBreakdown(result)+
+    '<div class="rate no-print"><div class="field"><label for="hourly-rate">Stawka za godzinę (zł)</label><input id="hourly-rate" inputmode="decimal" placeholder="'+defaultHourlyRate+'" maxlength="10" value="'+esc(state.rate)+'" aria-describedby="rate-hint rate-error"></div><p id="rate-hint" class="hint">Zmień stawkę, jeśli godzina pracy kosztuje Cię inną kwotę. Puste pole oznacza '+defaultHourlyRate+' zł za godzinę.</p></div>'+
+    errorLine('rate-error');
+}
+function reportScreen(result) {
+  const problems=result.answers.problems.map(id=>'„'+answerLabel('problems',id)+'”').join(', ');
+  const conditions=result.items.flatMap(item=>item.conditions);
+  const sharedConditions=[...new Set(conditions.filter((condition,i)=>conditions.indexOf(condition)!==i))];
+  return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
+    '<h1 tabindex="-1">Twoja diagnoza firmy</h1><p class="lead">'+esc(nb(reportSummary(result)))+'</p></header>'+
+    '<section class="card"><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
+    annualEstimate(result)+
+    '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+'<div id="pdf-status">'+downloadStatus()+'</div></div></section>'+
+    dependencePanel(result.answers.absence)+
+    '<section class="recommendations card"><div class="rec-intro"><h2>Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
+    sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
+    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions)).join('')+'</div>'+
+    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div>'+aiPanel()+
+    (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions)).join('')+'</div></details>':'')+'</section>'+
+    '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
+    priorityPicker(result)+contactCard(result);
+}
+function availability(action) {
+  if(mailStatus?.[action]!==false)return '';
+  return action==='advisor'?'<div class="notice">Wysyłka e-mail jest chwilowo niedostępna.'+directContact()+'</div>':
+    '<p class="notice">Wysyłka e-mail jest chwilowo niedostępna. Możesz pobrać raport jako PDF.</p>';
+}
+function privacyNotice(action) {
+  const controller='Administratorem danych jest Krystyna Kułakowska, kontakt: '+publicAdvisorContact.email+'. ';
+  const rights='Możesz w każdej chwili wycofać zgodę, zażądać dostępu do danych, ich poprawienia lub usunięcia, pisząc na powyższy adres. Przysługuje Ci skarga do Prezesa UODO.';
+  const details=action==='advisor'
+    ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend). Dane przechowuję do 12 miesięcy albo do wycofania zgody. '+rights
+    : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend. Dane przechowuję do 12 miesięcy albo do wycofania zgody. Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
+  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details)+'</div></details>';
+}
+function selfForm() {
+  return '<form id="self-form" style="margin-top:18px"><h3>Wyślij raport na własny adres</h3>'+
+    (sent.self?'<p class="status" role="status">Raport został wysłany na podany adres.</p>':
+    field('self-email','Twój e-mail','email','autocomplete="email" required maxlength="254"')+
+    '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="self"></div></details>'+
+    '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na wysłanie raportu z moimi odpowiedziami w PDF-ie na podany adres.</label>'+
+    privacyNotice('self')+
+    '<div data-mail-availability>'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailStatus?.self===false?'disabled':'')+'>Wyślij mój raport</button>'+errorLine('self-status'))+'</form>';
+}
+function optionalPreferenceField(key) {
+  const {label,options}=QUESTIONS[key];
+  const choices=options.filter(option=>option.id!=='self');
+  const selected=choices.some(option=>option.id===state.preference[key])?state.preference[key]:unspecifiedPreference;
+  return '<div class="field"><label for="'+key+'">'+esc(label)+' (opcjonalnie)</label><select id="'+key+'" name="'+key+'">'+
+    [{id:unspecifiedPreference,label:answerLabel(key,unspecifiedPreference)},...choices].map(option=>
+      '<option value="'+esc(option.id)+'"'+(option.id===selected?' selected':'')+'>'+esc(option.label)+'</option>'
+    ).join('')+'</select></div>';
+}
+function advisorForm() {
+  if(sent.advisor) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p class="lead">'+contactPromise+'</p>'+button('Wróć do raportu','return-report')+'</section>';
+  return '<section class="card narrow"><h1 tabindex="-1">'+contactLabel(priorityIndex(currentReport()))+'</h1>'+
+    '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
+    '<form id="advisor-form"><div class="contact-grid">'+
+    field('name','Imię','text','autocomplete="given-name" required maxlength="90"')+
+    field('email','E-mail','email','autocomplete="email" required maxlength="254"')+
+    field('company','Firma (opcjonalnie)','text','autocomplete="organization" maxlength="120"')+
+    field('phone','Telefon (opcjonalnie)','tel','autocomplete="tel" maxlength="30"')+
+    optionalPreferenceField('expectations')+optionalPreferenceField('timing')+'</div>'+
+    '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="advisor"></div></details>'+
+    '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na przekazanie diagnozy, odpowiedzi i podanych danych kontaktowych Krystynie Kułakowskiej.</label>'+
+    privacyNotice('advisor')+
+    '<div data-mail-availability>'+availability('advisor')+'</div><div class="actions">'+button(icon('arrow-left')+'Wstecz','contact-back')+
+    '<button type="submit" class="btn primary" '+(mailStatus?.advisor===false?'disabled':'')+'>Wyślij diagnozę</button></div>'+errorLine('advisor-status')+'</form></section>';
+}
+function updateMoney(result=currentReport()) {
+  const {rate}=result;
+  const value=document.getElementById('total-money');
+  if(!value)return;
+  value.textContent=moneyText(result.totalHours,rate)||'Kwota po wpisaniu prawidłowej stawki';
+  document.getElementById('annual-value').textContent=annualHeadline(result,'\u00a0');
+  document.querySelectorAll('.item-money').forEach(el=>{
+    const value=moneyText(Number(el.dataset.hours),rate);
+    el.textContent=value?', '+value:'';
+  });
+  root.querySelector('.report-download > button').disabled=rate===null||Boolean(pdfDownload?.busy);
+  setStatus('rate-error',rate===null?'Podaj kwotę od 1 do 10 000 zł. Maksymalnie dwa miejsca po przecinku.':'',true);
+}
+function payloadFor(form,action,result=currentReport()) {
+  const data={ action, answers:result.answers, rate:result.rate, example:state.example };
+  if(action==='advisor'){
+    data.priority=result.top[priorityIndex(result)].id;
+    data.contact=Object.fromEntries(['name','email','company','phone'].map(key=>[key,readValue(form,key)]));
+    data.contact.company ||= 'Nie podano';
+    data.preference=Object.fromEntries(['expectations','timing'].map(key=>[key,readValue(form,key)||unspecifiedPreference]));
+  }else data.email=readValue(form,'self-email');
+  return data;
+}
+function updatePreview(form,action) {
+  const target=form.querySelector('[data-preview]');
+  if(!target)return;
+  const result=currentReport(), data=payloadFor(form,action,result);
+  const selectedIndex=priorityIndex(result);
+  const lines=action==='advisor'?[['Imię',data.contact.name],['E-mail',data.contact.email],['Firma',data.contact.company],
+    ['Telefon',data.contact.phone],['Czego oczekujesz?',answerLabel('expectations',data.preference.expectations)],['Kiedy chcesz zacząć?',answerLabel('timing',data.preference.timing)],
+    ['Punkt do rozmowy','Punkt '+(selectedIndex+1)+': '+result.top[selectedIndex].title]]:[['Adres odbiorcy',data.email]];
+  const rows=[...lines,...answerRows(data.answers),...(data.answers.note?[['Dodatkowa uwaga',data.answers.note]]:[]),
+    ['Stawka godzinowa',data.rate===null?'Pole puste':data.rate+' zł'],['Przykład fikcyjny',data.example?'Tak':'Nie']];
+  const cost=moneyText(result.totalHours,result.rate);
+  const estimate=result.totalHours===null?noTimeEstimate:hoursText(result.totalHours)+' rocznie'+(cost?' · '+cost:'');
+  target.innerHTML='<h4>Odpowiedzi i dane wysyłane</h4><dl>'+rows.map(([key,value])=>'<dt>'+esc(key)+'</dt><dd>'+esc(value||'Pole puste')+'</dd>').join('')+
+    '</dl><h4>Raport w załączniku</h4><p>'+esc(estimate)+'</p>'+
+    '<ol>'+result.items.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+' '+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
+    (item.condition?'<p>'+esc(item.condition)+'</p>':'')+'<p>Dziś — '+esc(item.today.join(' → '))+'</p><p>Po zmianie — '+esc(item.after.join(' → '))+'</p></li>').join('')+'</ol>';
+}
+function syncFormAvailability() {
+  for(const action of ['advisor','self']){
+    const form=document.getElementById(action+'-form');
+    const submit=form?.querySelector('[type="submit"]');
+    if(!submit)continue;
+    form.querySelector('[data-mail-availability]').innerHTML=availability(action);
+    submit.disabled=Boolean(form.dataset.busy)||mailStatus?.[action]===false;
+  }
+}
+function checkMail() {
+  if(mailStatusRequest || mailStatus)return;
+  mailStatusRequest=fetch('/api/send-report',{cache:'no-store',signal:AbortSignal.timeout(6000)})
+    .then(async response=>{if(!response.ok)throw new Error();mailStatus=await response.json();})
+    .catch(()=>{mailStatus={advisor:false,self:false};})
+    .finally(()=>{mailStatusRequest=null;syncFormAvailability();});
+}
+const preparationStages = ['Sprawdzam komplet odpowiedzi','Obliczam podsumowanie czasu i kosztu','Przygotowuję raport i kolejność działań'];
+function preparationScreen() {
+  return '<section class="card narrow report-preparation"><h1 tabindex="-1">Przygotowuję diagnozę</h1>'+
+    '<ol>'+preparationStages.map((stage,index)=>'<li'+(index===0?' aria-current="step"':'')+'><span class="prep-indicator" aria-hidden="true">'+(index+1)+'</span>'+stage+'</li>').join('')+'</ol>'+
+    '<p class="sr-only" role="status">'+preparationStages[0]+'</p></section>';
+}
+function setPreparationStage(active) {
+  root.querySelectorAll('.report-preparation li').forEach((item,index)=>{
+    if(index===active)item.setAttribute('aria-current','step');
+    else item.removeAttribute('aria-current');
+    item.querySelector('.prep-indicator').textContent=index<active?'✓':index+1;
+  });
+  root.querySelector('.report-preparation [role="status"]').textContent=preparationStages[active];
+}
+async function prepareReport() {
+  const draft=state;
+  state.stage='preparing';
+  render(true);
+  const stillPreparing=()=>state===draft&&state.stage==='preparing';
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,740));
+  if(!answeredAll(state.answers)){go('survey');return;}
+  save();
+  await pause();
+  if(!stillPreparing())return;
+  setPreparationStage(1);
+  const report=currentReport();
+  await pause();
+  if(!stillPreparing())return;
+  setPreparationStage(2);
+  const html=reportScreen(report);
+  await pause();
+  if(stillPreparing())go('report',{report,html,animate:true});
+}
+function revealResult(report) {
+  if(reducedMotion.matches||report.totalHours===null)return;
+  const hours=root.querySelector('#annual-hours');
+  const cost=root.querySelector('#annual-cost');
+  const recovery=root.querySelector('#annual-recovery');
+  cost.classList.add('reveal-pending');
+  recovery.classList.add('reveal-pending');
+  hours.textContent=annualHoursHeadline(0);
+  const start=performance.now();
+  const show=element=>{
+    if(!element.isConnected)return;
+    element.classList.remove('reveal-pending');
+    if(!reducedMotion.matches)element.classList.add('metric-revealed');
+  };
+  function tick(now) {
+    if(!hours.isConnected)return;
+    const time=reducedMotion.matches?1:Math.min(1,(now-start)/1000);
+    const multiplier=1-Math.pow(1-time,3);
+    hours.textContent=annualHoursHeadline(report.totalHours*multiplier);
+    if(time<1){requestAnimationFrame(tick);return;}
+    show(cost);
+    if(reducedMotion.matches)show(recovery);
+    else setTimeout(()=>show(recovery),180);
+  }
+  requestAnimationFrame(tick);
+}
+function render(focus=false,{report,html,animate=false}={}) {
+  if(state.stage==='start')root.innerHTML=start();
+  else if(state.stage==='survey')root.innerHTML=survey();
+  else if(state.stage==='preparing')root.innerHTML=preparationScreen();
+  else if(state.stage==='report'){
+    report??=currentReport();
+    root.innerHTML=html??reportScreen(report);
+    updateMoney(report);
+    if(animate)revealResult(report);
+    checkMail();
+  }
+  else if(state.stage==='contact')root.innerHTML=advisorForm();
+  for(const action of ['advisor','self']){
+    const form=document.getElementById(action+'-form');
+    if(form)updatePreview(form,action);
+  }
+  if(focus){
+    window.scrollTo(0,0);
+    root.querySelector('h1')?.focus({preventScroll:true});
+  }
+}
+function go(stage,options) {
+  state.stage=stage;save();render(true,options);
+}
+function resetTransient() {
+  sent={advisor:false,self:false};emailRequest={advisor:null,self:null};
+  ai={busy:false,suggestions:[],error:''};showSelf=false;pdfDownload=null;
+}
+const canDownloadReport = report => report.totalHours===null||report.rate!==null;
+function syncDownloadStatus() {
+  const status=document.getElementById('pdf-status');
+  if(!status)return;
+  status.innerHTML=downloadStatus();
+  root.querySelector('.report-download > button').disabled=!canDownloadReport(currentReport())||Boolean(pdfDownload?.busy);
+}
+async function requestPdf() {
+  const report=currentReport();
+  if(pdfDownload?.busy||!canDownloadReport(report))return;
+  const flight={busy:true,error:''};
+  pdfDownload=flight;
+  syncDownloadStatus();
+  try {
+    await downloadReport(report,state.example);
+  } catch {
+    flight.error='Nie udało się przygotować PDF-u. Raport jest nadal dostępny na ekranie.';
+  } finally {
+    flight.busy=false;
+    if(pdfDownload===flight)syncDownloadStatus();
+  }
+}
+function openAi() {
+  const input=aiInput(currentReport());
+  dialog.innerHTML='<form id="ai-form"><h2 id="ai-title">Pozwól AI przygotować dodatkowe wskazówki</h2>'+
+    '<p>Po Twojej zgodzie nasz serwer przekaże do AI poniższe odpowiedzi. Raport i jego obliczenia są gotowe.</p>'+
+    '<div class="preview"><h3>Jakie dane wyślemy?</h3><dl><dt>Rodzaj pracy</dt><dd>'+esc(input.process)+'</dd><dt>Czynności</dt><dd>'+esc(input.steps.map(s=>s.name).join(', '))+'</dd>'+
+    '<dt>Gdzie są informacje</dt><dd>'+esc(input.tools.join(', '))+'</dd><dt>Zgłoszone problemy</dt><dd>'+esc(input.problems)+'</dd><dt>Informacje o firmie</dt><dd>'+esc(input.context)+'</dd></dl></div>'+
+    '<label class="consent"><input name="ai-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do analizy AI.</label>'+
+    '<div class="actions"><button type="button" class="btn" data-action="close-ai">Anuluj</button><button type="submit" class="btn primary">Wyślij do analizy AI</button></div></form>';
+  dialog.showModal();
+}
+async function requestAi(form) {
+  if(!form.elements.namedItem('ai-consent').checked || ai.busy)return;
+  const flight={busy:true,suggestions:[],error:''};
+  ai=flight;
+  const input=aiInput(currentReport());
+  dialog.close();
+  render();
+  try {
+    const response=await fetch('/api/analyze',{
+      method:'POST', headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
+      body:JSON.stringify({consent:true,input}),signal:AbortSignal.timeout(42000)
+    });
+    if(!response.ok)throw new Error();
+    const result=await response.json();
+    if(!Array.isArray(result.plan?.findings))throw new Error();
+    const suggestions=result.plan.findings.filter(x=>typeof x.recommendationTitle==='string' && x.recommendationTitle.trim())
+      .slice(0,3).map(x=>{
+       const clear=text=>typeof text==='string'?text.trim().replace(/^Usprawnij:\s*/i,''):'';
+       return [...new Set([clear(x.recommendationTitle),clear(x.proposedStep)])]
+         .filter(text=>text&&!/^dodaj czynność (przed|po) tym krokiem[.!]?$/i.test(text)&&!/^dodaj czynność po tym kroku[.!]?$/i.test(text)).join(' — ');
+      }).filter(Boolean);
+    if(ai===flight)ai={busy:false,suggestions,error:suggestions.length?'':'AI nie dodało nowych propozycji.'};
+  }catch{
+    if(ai===flight)ai={busy:false,suggestions:[],error:'Nie udało się przygotować dodatkowych wskazówek. Twój raport jest dostępny.'};
+  }
+  if(state.stage==='report' && ai!==flight)render();
+}
+async function sendMail(form,action) {
+  if(!form.elements.namedItem('mail-consent').checked || form.dataset.busy || mailStatus?.[action]===false)return;
+  const data=payloadFor(form,action), snapshot=JSON.stringify(data);
+  const request=emailRequest[action];
+  if(!request || request.snapshot!==snapshot)emailRequest[action]={snapshot,id:crypto.randomUUID(),time:Date.now()};
+  const button=form.querySelector('[type="submit"]');
+  form.dataset.busy='1';button.disabled=true;
+  const initial=button.textContent;
+  const flight=emailRequest[action];
+  button.textContent='Wysyłam…';
+  const status=document.getElementById(action+'-status');
+  status.innerHTML=statusPanel('loading','Wysyłamy wiadomość z Twoim raportem.');
+  try{
+    const response=await fetch('/api/send-report',{
+      method:'POST',headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
+      body:JSON.stringify({...data,consent:true,requestId:flight.id,requestTime:flight.time}),signal:AbortSignal.timeout(20000)
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok || result.sent!==true){
+      const message=response.status===503&&action==='advisor'?'Wysyłka e-mail jest chwilowo niedostępna.':result.error;
+      throw new Error(message||'Nie udało się potwierdzić wysyłki.');
+    }
+    if(emailRequest[action]===flight){
+      sent[action]=true;
+      if(form.isConnected)render(true);
+    }
+  }catch(error){
+    if(form.isConnected){
+      const fallback=action==='advisor'?directContact():'';
+      const message=error.name==='TimeoutError'?'Nie udało się potwierdzić wysyłki.':error.message;
+      status.innerHTML=statusPanel('error',message,'retry-mail')+fallback;
+    }
+  }finally{delete form.dataset.busy;button.disabled=mailStatus?.[action]===false;button.textContent=initial;}
+}
+
+root.addEventListener('load',event=>{
+  if(event.target.matches('.profile-photo img'))event.target.hidden=false;
+},true);
+let pointerPick=false;
+root.addEventListener('pointerdown',event=>{pointerPick=Boolean(event.target.closest('.choices label'));});
+root.addEventListener('change',event=>{
+  const input=event.target;
+  if(input.name==='answer'){
+    const step=questionSequence(state.answers)[state.step];
+    const q=QUESTIONS[step.key];
+    const value=q.multiple?[...root.querySelectorAll('input[name="answer"]:checked')].map(x=>x.value):input.value;
+    if(step.problem)state.answers.scales[step.problem][step.key]=value;
+    else state.answers[step.key]=value;
+    const note=state.answers.note;
+    state.answers=normalizeAnswers(state.answers);
+    state.answers.note=note;
+    save();
+    root.querySelector('.progress').outerHTML=surveyProgress(questionSequence(state.answers));
+    if(q.max){
+      const limit=value.length>=q.max;
+      root.querySelectorAll('input[name="answer"]').forEach(x=>{x.disabled=limit&&!x.checked;});
+    }
+    root.querySelector('[data-action="next"]').disabled=!hasAnswer(state.answers,step);
+    const path=questionSequence(state.answers), at=state.step;
+    if(!q.multiple&&pointerPick&&at<path.length-1){
+      setTimeout(()=>{if(state.stage==='survey'&&state.step===at&&hasAnswer(state.answers,path[at]))root.querySelector('[data-action="next"]')?.click();},280);
+    }
+    pointerPick=false;
+  }else if(input.form?.id==='advisor-form'&&['expectations','timing'].includes(input.name)){
+    state.preference=normalizePreference({...state.preference,[input.name]:input.value});
+    input.form.elements.namedItem('mail-consent').checked=false;
+    save();updatePreview(input.form,'advisor');
+  }
+});
+root.addEventListener('input',event=>{
+  const input=event.target;
+  if(input.id==='note'){state.answers.note=input.value;save();}
+  if(input.id==='hourly-rate'){
+    state.rate=input.value;save();updateMoney();
+    const form=document.getElementById('self-form');
+    if(form&&!sent.self){form.elements.namedItem('mail-consent').checked=false;updatePreview(form,'self');}
+  }
+  const action=input.form?.id==='advisor-form'?'advisor':input.form?.id==='self-form'?'self':null;
+  if(action && input.name!=='mail-consent'){
+    input.form.elements.namedItem('mail-consent').checked=false;updatePreview(input.form,action);
+  }
+});
+root.addEventListener('submit',event=>{
+  const action=event.target.id==='advisor-form'?'advisor':event.target.id==='self-form'?'self':null;
+  if(!action)return;
+  event.preventDefault();sendMail(event.target,action);
+});
+dialog.addEventListener('submit',event=>{event.preventDefault();requestAi(event.target);});
+dialog.addEventListener('click',event=>{if(event.target.closest('[data-action="close-ai"]'))dialog.close();});
+
+document.addEventListener('click',event=>{
+  const action=event.target.closest('[data-action]')?.dataset.action;
+  if(!action || action==='close-ai')return;
+  if(action==='home'){save();state={...state,stage:'start'};render(true);}
+  if(action==='start'||action==='restart'){state=fresh();resetTransient();go('survey');}
+  if(action==='example'){state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
+  if(action==='resume' && saved){
+    const draft=structuredClone(saved);resetTransient();state=draft;
+    if(state.stage==='report'&&!answeredAll(state.answers))state.stage='survey';
+    save();render(true);
+  }
+  if(action==='back'){
+    if(state.step>0){state.step--;go('survey');}
+    else {save();state.stage='start';render(true);}
+  }
+  if(action==='next'){
+    const path=questionSequence(state.answers);
+    if(!hasAnswer(state.answers,path[state.step]))return;
+    if(state.step===path.length-1){state.answers=normalizeAnswers(state.answers);prepareReport();}
+    else {state.step++;go('survey');}
+  }
+  if(action==='edit'){state.step=0;resetTransient();go('survey');}
+  if(action==='pick-priority')pickPriority(event.target.closest('[data-priority]').dataset.priority);
+  if(action==='calendar'){
+    const report=currentReport();
+    downloadCalendarEvent(report.top[priorityIndex(report)]);
+  }
+  if(action==='advisor')go('contact');
+  if(action==='contact-back'||action==='return-report')go('report');
+  if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
+  if(action==='download-pdf')requestPdf();
+  if(action==='open-ai')openAi();
+  if(action==='retry-mail')event.target.closest('form')?.requestSubmit();
+});
+const fromContactLink=location.hash==='#kontakt';
+if(fromContactLink&&saved?.stage==='report'&&answeredAll(saved.answers))state=structuredClone(saved);
+render();
+if(fromContactLink)requestAnimationFrame(()=>document.getElementById('kontakt')?.scrollIntoView());
+</script>
+</body>
+</html>

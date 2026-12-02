@@ -1,11 +1,1 @@
-{
-  "name": "flowstudio-ai-backend",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test tests/*.test.js",
-    "dev": "vercel dev"
-  },
-  "engines": { "node": ">=20" }
-}
+{"name":"flowstudio-diagnosis","version":"1.0.0","private":true,"dependencies":{"pdfmake":"0.2.20"}}
