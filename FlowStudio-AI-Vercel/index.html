@@ -140,6 +140,8 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 @keyframes marker-swipe{from{background-size:0% 100%}to{background-size:100% 100%}}
 .annual-hours{display:block;color:var(--ink);font:700 20px/1.4 var(--text);font-variant-numeric:tabular-nums;margin:4px 0 4px}
 .annual-range{margin:0;color:var(--muted);font-size:14px}
+.priority-jump{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+#report-priorities{scroll-margin-top:16px}
 #annual-cost.reveal-pending ~ .annual-range{visibility:hidden}
 .annual-note{margin:0;color:var(--ink);font:700 clamp(20px,3.4vw,24px)/1.35 var(--display)}
 .recovery-line{margin:22px 0 4px;color:var(--green);font:700 clamp(18px,3vw,21px)/1.3 var(--display)}
@@ -154,6 +156,8 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .breakdown li:last-child{border-bottom:0;font-weight:700}
 .breakdown li>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .report-download{margin-top:20px}
+.pdf-success{margin:0;color:var(--green);font-weight:700}
+.pdf-success:not(:empty){margin-top:8px}
 
 /* Zależność od właściciela */
 .dependence-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}
@@ -258,6 +262,7 @@ details.extra>div{padding-bottom:12px}
 .preview dd{margin:0}
 .preview ol{margin:6px 0;padding-left:22px}
 .first-step-picker{display:grid;gap:8px;margin:16px 0}
+.priority-picker{margin:0 0 16px 54px;padding-top:16px;border-top:1px solid var(--rule)}
 .priority-option{justify-content:flex-start;text-align:left;width:100%;border-color:var(--rule)}
 .priority-option[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--tint)}
 .contact-intro{display:grid;gap:24px;margin-top:16px}
@@ -291,7 +296,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .rec{padding-left:46px}
   .rec-node{width:32px;height:32px;font-size:16px}
   .priority-flow > .rec:not(:last-child)::before{left:15px;top:36px}
-  .ai-panel,.inline-cta{margin-left:0}
+  .ai-panel,.inline-cta,.priority-picker{margin-left:0}
   .recommendations > details.extra .rec{padding-left:46px}
   .contact-grid{grid-template-columns:minmax(0,1fr)}
   .top{min-height:54px}
@@ -442,7 +447,7 @@ function start() {
   return '<section class="hero narrow" id="kontakt">'+
     '<h1>Sprawdź, co zabiera czas w&nbsp;Twojej firmie</h1><p class="lead">Odpowiedz na kilka pytań. Dostaniesz listę zmian i&nbsp;konkretny pierwszy krok na ten tydzień.</p>'+
     '<p class="hero-meta">Zajmie ok. 5 minut. Bez logowania, wynik od razu.</p>'+
-    '<ul class="hero-benefits"><li>Ile czasu i pieniędzy kosztują Cię powtarzalne problemy</li><li>Od czego zacząć: 3 priorytety z&nbsp;planem na pierwszy tydzień</li><li>Raport PDF do pobrania</li></ul>'+
+    '<ul class="hero-benefits"><li>Ile czasu zabierają Ci powtarzalne problemy i ile to warte</li><li>Od czego zacząć: 3 priorytety z&nbsp;planem na pierwszy tydzień</li><li>Raport PDF do pobrania</li></ul>'+
     resume+'<div class="actions">'+
     (unfinished?'':button('Rozpocznij diagnozę','start',true))+
     button('Zobacz fikcyjny przykład','example')+
@@ -532,7 +537,7 @@ function priorityIndex(report) {
 }
 function priorityPicker(report) {
   const selectedIndex=priorityIndex(report);
-  return '<section class="card help no-print"><h2>Który punkt zrobisz jako pierwszy?</h2>'+
+  return '<section class="priority-picker no-print"><h3>Który punkt zrobisz jako pierwszy?</h3>'+
     '<div class="first-step-picker" role="group" aria-label="Wybór pierwszego kroku">'+report.top.map((item,index)=>
       '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(index===selectedIndex)+'">'+
       'Punkt '+(index+1)+': '+esc(item.title)+'</button>').join('')+'</div>'+
@@ -564,12 +569,15 @@ function contactCard(report) {
 }
 function annualEstimate(result) {
   const method='<details class="extra"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+'</div></details>';
-  if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>'+method;
+  const count=result.top.length;
+  const summaryLink='<a class="priority-jump no-print" href="#report-priorities" data-action="scroll-priorities">'+
+    (count===1?'Zobacz priorytet':'Zobacz '+count+' priorytety')+' ↓</a>';
+  if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>'+summaryLink+method;
   const hours=esc(annualHoursHeadline(result.totalHours));
   return '<div class="annual"><span class="annual-label">'+esc(annualCostLabel)+'</span>'+
     '<div id="annual-cost"><strong id="annual-value" class="annual-value">'+esc(annualHeadline(result,'\u00a0'))+'</strong></div>'+
     '<span class="sr-only">'+hours+'</span><strong id="annual-hours" class="annual-hours" aria-hidden="true">'+hours+'</strong>'+
-    '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli <span id="total-money"></span></p>'+
+    '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli <span id="total-money"></span></p>'+summaryLink+
     '<p id="annual-low-note" class="annual-low-note" hidden>'+esc(lowTimeCostNote)+'</p>'+method+'</div>'+
     '<div id="annual-recovery"><p class="recovery-line">'+esc(recoveryHeadline(result))+'</p>'+
     '<p class="quiet recovery-hint">To potencjał do sprawdzenia na podstawie czasu, który te problemy zajmują dziś. Rzeczywisty efekt poznasz po zmianie.</p></div>'+
@@ -585,15 +593,16 @@ function reportScreen(result) {
     '<h1 tabindex="-1">Twoja diagnoza firmy</h1><p class="lead">'+esc(nb(reportSummary(result)))+'</p></header>'+
     '<section class="card"><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
-    '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+'<div id="pdf-status">'+downloadStatus()+'</div></div></section>'+
+    '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
+    '<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
-    '<section class="recommendations card"><div class="rec-intro"><h2>Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
+    '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
-    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions)).join('')+'</div>'+
+    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions)).join('')+'</div>'+priorityPicker(result)+
     '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div><div id="ai-panel-slot"></div>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions)).join('')+'</div></details>':'')+'</section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
-    priorityPicker(result)+contactCard(result);
+    contactCard(result);
 }
 function availability(action) {
   if(mailStatus?.[action]!==false)return '';
@@ -791,21 +800,45 @@ function resetTransient() {
   sent={advisor:false,self:false};emailRequest={advisor:null,self:null};
   ai={busy:false,suggestions:[],error:''};showSelf=false;pdfDownload=null;
 }
+function scrollToPriorities() {
+  const heading=document.getElementById('report-priorities');
+  const focusHeading=()=>heading.focus({preventScroll:true});
+  if(reducedMotion.matches){
+    heading.scrollIntoView({behavior:'instant'});
+    focusHeading();
+    return;
+  }
+  const finish=()=>{
+    clearTimeout(fallback);
+    document.removeEventListener('scrollend',finish);
+    focusHeading();
+  };
+  const fallback=setTimeout(finish,1000);
+  document.addEventListener('scrollend',finish,{once:true});
+  heading.scrollIntoView({behavior:'smooth'});
+}
 const canPrepareReportPdf = report => report.totalHours===null||report.rate!==null;
 function syncDownloadStatus() {
   const status=document.getElementById('pdf-status');
   if(!status)return;
   status.innerHTML=downloadStatus();
+  document.getElementById('pdf-success').textContent=pdfDownload?.success?'Raport pobrany':'';
   root.querySelector('.report-download > button').disabled=!canPrepareReportPdf(currentReport())||Boolean(pdfDownload?.busy);
 }
 async function requestPdf() {
   const report=currentReport();
   if(pdfDownload?.busy||!canPrepareReportPdf(report))return;
-  const flight={busy:true,error:''};
+  const flight={busy:true,error:'',success:false};
   pdfDownload=flight;
   syncDownloadStatus();
   try {
     await downloadReport(report,state.example,priorityIndex(report));
+    flight.success=true;
+    setTimeout(()=>{
+      if(pdfDownload!==flight)return;
+      pdfDownload=null;
+      syncDownloadStatus();
+    },4000);
   } catch {
     flight.error='Nie udało się przygotować PDF-u. Raport jest nadal dostępny na ekranie.';
   } finally {
@@ -957,6 +990,7 @@ dialog.addEventListener('click',event=>{if(event.target.closest('[data-action="c
 document.addEventListener('click',event=>{
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(!action || action==='close-ai')return;
+  if(action==='scroll-priorities'&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();scrollToPriorities();}
   if(action==='home'){save();state={...state,stage:'start'};render(true);}
   if(action==='start'||action==='restart'){state=fresh();resetTransient();go('survey');}
   if(action==='example'){state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
