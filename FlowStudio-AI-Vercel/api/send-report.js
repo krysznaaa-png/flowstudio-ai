@@ -62,7 +62,8 @@ function readContact(input) {
 }
 
 function buildPdf(report, logic, example, requestTime) {
-  const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate } = logic;
+  const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
+    isLowTimeCost, lowTimeCostNote, calculationExplanation } = logic;
   const fonts = fontBundle.pdfMake?.vfs || fontBundle;
   const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
   const bold = Buffer.from(fonts['Roboto-Medium.ttf'],'base64');
@@ -74,7 +75,8 @@ function buildPdf(report, logic, example, requestTime) {
     ...(example ? [{text:'Przykład fikcyjny',bold:true}] : []),
     report.totalHours===null
       ? { text:noTimeEstimate,fontSize:15,margin:[0,3,0,5] }
-      : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),metric?' · '+metric:' · koszt po podaniu stawki'],style:'lead' },
+      : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric||'po podaniu stawki'],style:'lead' },
+    ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
     { text:reportSummary(report),style:'lead' },
     { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' }
   ];
@@ -94,6 +96,7 @@ function buildPdf(report, logic, example, requestTime) {
   content.push({ text:'Twoje odpowiedzi',style:'heading' });
   for (const [question,value] of answerRows(report.answers)) content.push({ text:[{text:question+' ',bold:true},value] });
   if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,8,0,0] });
+  content.push({ text:[{text:'Jak liczymy? ',bold:true},calculationExplanation],style:'muted',fontSize:8.5,margin:[0,8,0,0] });
   const pdf = printer.createPdfKitDocument({
     content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageMargins:[44,45,44,45], defaultStyle:{ font:'Roboto',fontSize:10,lineHeight:1.16,color:'#263b31' },
     styles:{
@@ -109,7 +112,7 @@ function buildPdf(report, logic, example, requestTime) {
 }
 
 function leadMessage(report, contact, preference, example, logic, priority) {
-  const { answerLabel, hoursText, leadRating, pointHoursText, moneyText, noTimeEstimate } = logic;
+  const { answerLabel, hoursText, leadRating, pointHoursText, moneyText, noTimeEstimate, unknownAbsenceNote } = logic;
   const selectedIndex = Math.max(0,report.top.findIndex(item => item.id === priority));
   const a = report.answers;
   const industry = answerLabel('industry',a.industry);
@@ -129,6 +132,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
     ...report.top.map((item,i) => (i+1)+'. '+item.title+' — '+hoursText(item.hours)),
     'Wybrany punkt do rozmowy: '+(selectedIndex+1)+'. '+report.top[selectedIndex].title,
     '', 'Dwa tygodnie nieobecności: '+answerLabel('absence',a.absence),
+    ...(a.absence==='unknown'?[unknownAbsenceNote]:[]),
     'Dotychczasowe próby: '+answerLabel('history',a.history), 'Przeszkoda: '+answerLabel('barrier',a.barrier),
     'Oczekiwania: '+answerLabel('expectations',preference.expectations), 'Termin: '+answerLabel('timing',preference.timing),
     '', 'Kontakt: '+contact.name+' · '+contact.email+(contact.phone?' · '+contact.phone:''), 'Pełny raport jest w załączniku.'

@@ -1,4 +1,5 @@
-import { answerLabel, hoursText, moneyText, pointHoursText, noTimeEstimate } from './diagnosis.mjs';
+import { answerLabel, hoursText, moneyText, pointHoursText, noTimeEstimate, annualCostLabel, lowTimeCostNote,
+  calculationExplanation, isLowTimeCost, unknownAbsenceNote } from './diagnosis.mjs';
 
 /*
 Lucide icon license
@@ -63,8 +64,11 @@ const dependence = {
   unknown: { level: 'unknown', label: 'Do sprawdzenia', marker: null, text: 'Brakuje informacji, by ustalić, jak firma poradzi sobie bez Ciebie.' },
 };
 
-export function ownerDependence(answer) {
-  return dependence[answer] ?? dependence.unknown;
+export function ownerDependence(answer, team) {
+  const context = team === 'solo'
+    ? 'Przy jednoosobowej działalności to naturalne. Warto zapisać kilka najważniejszych spraw, aby ktoś mógł je przejąć.'
+    : 'To typowe w małych firmach.';
+  return { ...(dependence[answer] ?? dependence.unknown), context };
 }
 
 export const defaultHourlyRate = 100;
@@ -113,7 +117,7 @@ export function timedItems(report) {
 export function recoveryHeadline(report) {
   if (report.totalHours === null) return '';
   const hours = timedItems(report).reduce((sum, item) => sum + item.hours, 0);
-  return 'Jeśli zmiany skrócą tę pracę o połowę, odzyskasz ok. ' + pointHoursText(hours / 2) + ' godz. rocznie';
+  return 'Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. ' + pointHoursText(hours / 2) + ' godz. rocznie.';
 }
 
 // Each after-step points to the today-step it replaces. Unpaired steps
@@ -161,15 +165,15 @@ function pdfBox(stack, fillColor, padding) {
   };
 }
 
-function pdfDependence(answer) {
-  const { green, muted, loss, low, medium, high } = pdfPalette;
-  const { level, label, marker, text } = ownerDependence(answer);
+function pdfDependence(answer, team) {
+  const { green, muted, low, medium, high } = pdfPalette;
+  const { level, label, marker, text, context } = ownerDependence(answer, team);
   const markerColor = level === 'high' ? '#BF3F2B' : green;
   return {
     columns: [
       { width: '*', stack: [
         { text: [{ text: 'Zależność firmy od właściciela  ', bold: true }, { text: label, color: level === 'unknown' ? muted : markerColor, bold: true }], fontSize: 13 },
-        { text, fontSize: 10, color: muted, margin: [0, 3, 0, 0] },
+        { text: (level === 'unknown' ? unknownAbsenceNote : text) + ' ' + context, fontSize: 10, color: muted, margin: [0, 3, 0, 0] },
       ] },
       { width: 144, stack: [
         { canvas: [
@@ -180,7 +184,7 @@ function pdfDependence(answer) {
       ], margin: [0, 2, 0, 0] },
     ],
     columnGap: 10,
-    margin: [0, 11, 0, 11],
+    margin: [0, 6, 0, 6],
   };
 }
 
@@ -206,7 +210,7 @@ function pdfDiagram(item) {
       { text: 'Przekreślone: znika.   Żółte tło: zmienia się.   [nowy]: dodany krok.', color: muted, fontSize: 9, margin: [0, 4, 0, 0] },
     ],
     unbreakable: true,
-    margin: [0, 8, 0, 0],
+    margin: [0, 6, 0, 0],
   };
 }
 
@@ -215,12 +219,13 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
   const mailto = advisorMailto('Diagnoza FlowStudio – punkt ' + (priorityIndex + 1));
   const costRange = moneyText(report.totalHours, report.rate);
   const range = hoursText(report.totalHours) + (costRange ? ', ' + costRange : '');
-  const conditions = [...new Set(report.top.flatMap(item => item.condition.match(/[^.]+\./g)?.map(sentence => sentence.trim()) ?? []))];
+  const lowCost = isLowTimeCost(report);
+  const conditions = [...new Set(report.top.flatMap(item => item.conditions))];
   const date = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
   return {
     pageSize: 'A4',
-    pageMargins: [28, 27, 28, 60],
-    defaultStyle: { fontSize: 11, color: dark, lineHeight: 1.08 },
+    pageMargins: [28, 24, 28, 55],
+    defaultStyle: { fontSize: 11, color: dark, lineHeight: 1 },
     info: { title: 'Diagnoza firmy | FlowStudio AI' },
     footer: {
       margin: [28, 0, 28, 0],
@@ -245,22 +250,24 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
           { text: 'FlowStudio AI', color: green, fontSize: 15, bold: true, margin: [7, 2, 0, 0] },
           { text: date, alignment: 'right', color: muted, fontSize: 11, margin: [0, 4, 0, 0] },
         ],
-        margin: [0, 0, 0, 10],
+        margin: [0, 0, 0, 6],
       },
       ...(example ? [{ text: 'Przykład fikcyjny', color: green, bold: true, margin: [0, 0, 0, 3] }] : []),
-      { text: 'Twoja diagnoza firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 7] },
+      { text: 'Twoja diagnoza firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 5] },
       report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
+        { text: annualCostLabel, color: muted, fontSize: 10 },
         { text: annualHeadline(report), color: loss, fontSize: 34, bold: true, margin: [0, 0, 0, 4] },
         { text: recoveryHeadline(report), color: green, fontSize: 12, bold: true },
         { text: 'Przedział szacunku: ' + range + (report.rate === null ? '' : ', stawka ' + report.rate.toLocaleString('pl-PL') + ' zł/godz.'), fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
         { text: 'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
-      ], lossBg, 10),
-      pdfDependence(report.answers.absence),
+        ...(lowCost ? [{ text: lowTimeCostNote, color: dark, fontSize: 9, margin: [0, 3, 0, 0] }] : []),
+      ], lowCost ? undefined : lossBg, 7),
+      pdfDependence(report.answers.absence, report.answers.team),
       { text: 'Priorytety na pierwszy tydzień', fontSize: 17, bold: true, margin: [0, 0, 0, 3] },
       { text: 'To propozycje, nie wdrożenia.', fontSize: 10, color: muted, margin: [0, 0, 0, 6] },
       ...report.top.map((item, index) => ({
         unbreakable: true,
-        margin: [0, 0, 0, 6],
+        margin: [0, 0, 0, 4],
         stack: [
           { text: (index + 1) + '. ' + item.label, bold: true, fontSize: 12 },
           { text: [{ text: item.title + '. ', bold: true }, item.first], fontSize: 10.5, margin: [0, 2, 0, 0] },
@@ -274,6 +281,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
       })),
       ...(conditions.length ? [{ text: conditions.join(' '), fontSize: 9, color: muted, margin: [0, 1, 0, 0] }] : []),
       pdfDiagram(report.top[0]),
+      { text: [{ text: 'Jak liczymy? ', bold: true }, calculationExplanation], fontSize: 8.5, color: muted, margin: [0, 6, 0, 0] },
     ],
   };
 }

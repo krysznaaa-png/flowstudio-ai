@@ -70,7 +70,7 @@ export const PROBLEMS = {
     first: 'Wybierz jedną małą decyzję, którą podejmujesz kilka razy w tygodniu (np. wycena standardowego zlecenia, zgoda na drobny rabat). Zapisz 3 zasady, według których ją podejmujesz, i przejdź jeden przykład z osobą, która może Cię zastąpić.',
     tip: 'Zacznij od decyzji powtarzalnej i małej. Trudne przypadki nadal mogą trafiać do Ciebie.',
     time: '60–90 min', measure: 'Policz w tygodniu, ile takich decyzji zapadło bez Ciebie.',
-    reason: 'Każda przekazana decyzja to mniej przerw w Twojej pracy i firma, która nie staje, gdy Cię nie ma.',
+    reason: 'Każda przekazana decyzja to mniej przerw w Twojej pracy i większa samodzielność zespołu podczas Twojej nieobecności.',
     today: ['Pojawia się pytanie', 'Zespół czeka na Ciebie', 'Podejmujesz każdą decyzję osobiście'],
     after: ['Pojawia się pytanie', 'Osoba zastępująca sprawdza zasady', 'Przekazuje Ci tylko przypadki spoza instrukcji']
   }
@@ -78,7 +78,7 @@ export const PROBLEMS = {
 
 const independence = {
   id: 'independence', label: 'Ryzyko zatrzymania firmy podczas nieobecności', title: 'Uniezależnienie firmy od Ciebie',
-  first: 'Wybierz jedną sprawę, która bez Ciebie staje. Wskaż osobę zastępującą, zapisz kolejność i przejdźcie razem jeden przypadek.',
+  first: 'Wybierz sprawę, którą obsługujesz najczęściej. Wskaż osobę zastępującą, zapisz kolejność i przejdźcie razem jeden przypadek.',
   tip: 'Wybierz sprawę, której zatrzymanie kosztuje najwięcej – zwykle obsługę klienta albo płatności.',
   time: '60–90 min', measure: 'Sprawdź, czy druga osoba potrafi przeprowadzić tę sprawę samodzielnie.',
   reason: 'Twoja odpowiedź pokazuje, że nieobecność właściciela grozi zatrzymaniem pracy.',
@@ -87,7 +87,7 @@ const independence = {
 };
 const soloContinuity = {
   title: 'Zapisz, jak prowadzisz kluczową sprawę',
-  first: 'Wybierz jedną sprawę, która bez Ciebie staje. Zapisz jej kroki, terminy i dostępy w jednym miejscu, tak by w razie nieobecności zaufana osoba z zewnątrz (np. księgowa, współpracownik) mogła ją dokończyć.',
+  first: 'Wybierz sprawę, którą obsługujesz najczęściej. Zapisz jej kroki, terminy i dostępy w jednym miejscu, tak by w razie nieobecności zaufana osoba z zewnątrz (np. księgowa, współpracownik) mogła ją dokończyć.',
   measure: 'Sprawdź, czy ktoś inny potrafi dokończyć tę sprawę na podstawie Twoich notatek.',
   tip: 'Zacznij od sprawy, której zatrzymanie kosztuje najwięcej – zwykle płatności albo obsługa klienta.',
   today: ['Sprawa trafia do Ciebie', 'Kroki i terminy znasz tylko Ty', 'Sprawa czeka na Twój powrót'],
@@ -104,13 +104,17 @@ const soloOwner = {
   after: ['Klient lub współpracownik pyta', 'Odpowiedź jest w jednym dokumencie', 'Do Ciebie trafiają tylko sprawy nietypowe'],
   pairs: [0, 1, null]
 };
+export const unknownAbsenceNote = 'Nie wiesz, co by się działo bez Ciebie. Sprawdź to na jednej sprawie.';
+
 const unknownAbsence = {
   label: 'Sprawdź, czy firma działa bez Ciebie',
-  reason: 'Nie wiesz, jak firma poradzi sobie bez Ciebie – sprawdź to na jednej sprawie, zanim stanie się to problemem.'
+  title: 'Przetestuj jedną sprawę podczas nieobecności',
+  reason: 'Próba pokaże, które kroki można wykonać samodzielnie i gdzie potrzebne są dodatkowe wskazówki.',
+  today: ['Sprawa trafia do Ciebie', 'Prowadzisz ją na co dzień', 'Nie wiesz, jak przebiegłaby bez Ciebie'],
 };
 const sourceOrder = {
   id: 'source-order', label: 'Informacje w e-mailu i Excelu', title: 'Ustal główne miejsce zapisu',
-  first: 'Wybierz jeden wspólny rejestr dla wybranej sprawy. Ustal, kiedy wpisujesz dane i kto sprawdza duplikaty. Dopiero po próbie zdecyduj, co automatyzować.',
+  first: 'Wybierz jeden wspólny rejestr dla sprawy, którą obsługujesz najczęściej. Ustal, kiedy wpisujesz dane i kto sprawdza duplikaty. Dopiero po próbie zdecyduj, co automatyzować.',
   tip: 'Główne miejsce zapisu to to, któremu ufasz, gdy dwie wersje się różnią. Pozostałe traktuj jak kopie.',
   time: '45–75 min', measure: 'Porównaj liczbę podwójnych wpisów w pięciu sprawach przed próbą i po niej.',
   reason: 'Gdy e-mail i Excel służą jako osobne rejestry, trudno ustalić, który wpis jest aktualny.',
@@ -246,6 +250,13 @@ export function moneyText(hours, rate) {
 }
 export const pointHoursText = hours => numberFormat.format(hours);
 export const noTimeEstimate = 'Twoje problemy dotyczą organizacji pracy – ich kosztu nie liczymy w godzinach. Zobacz priorytety poniżej.';
+export const annualCostLabel = 'Wartość czasu poświęcanego na zgłoszone problemy';
+export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
+export const calculationExplanation = 'Czas = częstotliwość × czas jednej czynności × 48 tygodni w roku. Koszt = czas × stawka godzinowa. To szacunek na podstawie Twoich odpowiedzi, nie pomiar ani wycena księgowa. Nie wliczamy utraconych klientów ani opóźnionych płatności.';
+
+export function isLowTimeCost({ totalHours, rate }) {
+  return totalHours !== null && (totalHours < 20 || (rate !== null && totalHours * rate < 2000));
+}
 
 export function buildReport(input, inputRate = null) {
   const answers = normalizeAnswers(input);
@@ -257,9 +268,7 @@ export function buildReport(input, inputRate = null) {
   const mergeSourceOrder = needSourceOrder && answers.problems.includes('copying');
   const needsIndependence = absentRisks.includes(answers.absence);
   const standaloneSourceOrder = needSourceOrder && !mergeSourceOrder ? { ...sourceOrder, hours: null } : null;
-  const primaryRule = needsIndependence ? {
-    ...independence, ...(answers.absence === 'unknown' ? unknownAbsence : {}), hours: null
-  } : standaloneSourceOrder;
+  const primaryRule = needsIndependence ? { ...independence, hours: null } : standaloneSourceOrder;
   const ranked = answers.problems.map(id => {
     const problem = { ...PROBLEMS[id], id };
     const data = answers.scales[id];
@@ -275,9 +284,11 @@ export function buildReport(input, inputRate = null) {
   if (needsIndependence && standaloneSourceOrder) recommendations.push(standaloneSourceOrder);
   const items = recommendations.map(recommendation => {
     const soloVariant = answers.team === 'solo' && ['owner','independence'].includes(recommendation.id);
-    const item = soloVariant ? {
-      ...recommendation, ...(recommendation.id === 'owner' ? soloOwner : soloContinuity)
-    } : recommendation;
+    const item = {
+      ...recommendation,
+      ...(soloVariant ? (recommendation.id === 'owner' ? soloOwner : soloContinuity) : {}),
+      ...(recommendation.id === 'independence' && answers.absence === 'unknown' ? unknownAbsence : {}),
+    };
     let first = item.first;
     if (requiresOwner && item.id !== 'source-order') {
       first = first.replace('Załóż jeden arkusz lub tablicę (np. Arkusz Google albo Trello)', 'Użyj dotychczasowej listy')
@@ -285,8 +296,8 @@ export function buildReport(input, inputRate = null) {
         .replace('Zbierz wszystkie nieopłacone faktury w jednym zestawieniu', 'Zbierz wszystkie nieopłacone faktury w dotychczasowym arkuszu lub rejestrze')
         .replace('Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół.', 'Wybierz istniejący grafik, który widzi cały zespół, i uzupełnij zlecenia z najbliższego tygodnia.');
     }
-    const conditions = [requiresOwner ? 'Wdrożenie wymaga osoby odpowiedzialnej. Próbę przeprowadź z użyciem tego, czego już używacie.' : '',
-      mergeSourceOrder && item.id === 'copying' ? sourceOrder.title + '. ' + sourceOrder.first : ''].filter(Boolean);
+    const conditions = [requiresOwner ? 'Uwaga: Wdrożenie wymaga osoby odpowiedzialnej, bo wcześniejsza próba wróciła do starego sposobu. Próbę przeprowadź z użyciem tego, czego już używacie.' : '',
+      mergeSourceOrder && item.id === 'copying' ? 'Dodatkowy krok: ' + sourceOrder.first : ''].filter(Boolean);
     return { ...item, first, conditions, condition: conditions.join(' ') };
   });
   return { answers, rate, totalHours, items, top: items.slice(0,priorityCount), rest: items.slice(priorityCount), effort };
@@ -307,10 +318,8 @@ export function answerRows(answers) {
   });
 }
 export function reportSummary(report) {
-  const first = report.top[0];
-  if (first.id === 'independence') return 'Sprawdź, które sprawy mogą ruszyć dalej podczas Twojej nieobecności.';
-  if (Number.isFinite(first.hours)) return 'Najwięcej kosztuje Cię: „' + first.label + '” – ok. ' + pointHoursText(first.hours) + ' godz. rocznie. Od tego warto zacząć.';
-  return 'Zacznij od punktu 1: „' + first.title + '”. Pierwszy krok zajmie ' + first.time + '.';
+  const summary = 'Zacznij od: ' + report.top[0].title + '.';
+  return report.answers.absence === 'unknown' ? summary + ' ' + unknownAbsenceNote : summary;
 }
 
 export function makeExample() {

@@ -135,6 +135,8 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 #annual-cost{margin:0 0 6px}
 .annual-value{font:700 clamp(36px,7.4vw,58px)/1.12 var(--display);letter-spacing:-.03em;color:var(--ink);padding:0 .08em;background-image:linear-gradient(transparent 52%,var(--marker) 52%,var(--marker) 90%,transparent 90%);background-repeat:no-repeat;background-size:100% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .metric-revealed .annual-value{animation:marker-swipe .65s .1s ease-out both}
+.annual-value.annual-value-neutral{padding:0;background-image:none;animation:none}
+.annual-low-note{margin:8px 0 0;color:var(--ink)}
 @keyframes marker-swipe{from{background-size:0% 100%}to{background-size:100% 100%}}
 .annual-hours{display:block;color:var(--ink);font:700 20px/1.4 var(--text);font-variant-numeric:tabular-nums;margin:4px 0 4px}
 .annual-range{margin:0;color:var(--muted);font-size:14px}
@@ -179,6 +181,7 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .rec-node{position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font:700 18px/1 var(--display)}
 .rec h3{margin:4px 0 6px;font-size:21px}
 .rec-value{display:inline-block;color:var(--ink);font-weight:700;font-size:14px;margin:0 0 12px;padding:2px 8px;background:var(--marker-soft);border-radius:4px}
+main:has(.annual-value-neutral) .rec-value{padding-inline:0;background:none}
 .rec-action{margin:4px 0 12px}
 .rec-action h4{font:700 13px/1.3 var(--text);color:var(--muted);margin:0 0 2px;letter-spacing:0}
 .rec-action>p:first-of-type{margin-bottom:6px}
@@ -336,6 +339,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 <footer>FlowStudio AI, Krystyna Kułakowska, Senior System Analyst</footer>
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, normalizeRate, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
+import { annualCostLabel, lowTimeCostNote, calculationExplanation, isLowTimeCost } from './lib/diagnosis.mjs';
 import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, timedItems, describeSteps, defaultHourlyRate, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
@@ -504,14 +508,14 @@ async function checkAiAvailability() {
     syncAiPanel();
   }catch{}
 }
-function dependencePanel(answer) {
-  const {level,label,marker,text}=ownerDependence(answer);
+function dependencePanel(answer,team) {
+  const {level,label,marker,text,context}=ownerDependence(answer,team);
   return '<section class="card dependence"><div class="dependence-head"><h2>Zależność firmy od właściciela</h2>'+
     '<strong class="dependence-score '+level+'">'+label+'</strong></div>'+
     '<div class="dependence-zones '+level+'" aria-hidden="true"><span class="dependence-zone"></span><span class="dependence-zone"></span><span class="dependence-zone"></span>'+
     (marker===null?'':'<span class="dependence-marker" style="--marker:'+marker+'%"></span>')+'</div>'+
     '<div class="dependence-scale" aria-hidden="true"><span>Niska</span><span>Średnia</span><span>Wysoka</span></div>'+
-    '<p class="quiet">'+esc(nb(text))+'</p></section>';
+    '<p class="quiet">'+esc(nb(text))+'</p><p class="quiet">'+esc(nb(context))+'</p></section>';
 }
 function hoursBreakdown(result) {
   if(!result.rest.some(item=>Number.isFinite(item.hours)))return '';
@@ -559,16 +563,18 @@ function contactCard(report) {
     '<div class="actions">'+button('Wyślij raport na mój e-mail','self')+'</div>'+(showSelf?selfForm():'')+'</section>';
 }
 function annualEstimate(result) {
-  if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>';
+  const method='<details class="extra"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+'</div></details>';
+  if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>'+method;
   const hours=esc(annualHoursHeadline(result.totalHours));
-  return '<div class="annual"><span class="annual-label">Szacowany roczny koszt zgłoszonych problemów</span>'+
+  return '<div class="annual"><span class="annual-label">'+esc(annualCostLabel)+'</span>'+
     '<div id="annual-cost"><strong id="annual-value" class="annual-value">'+esc(annualHeadline(result,'\u00a0'))+'</strong></div>'+
     '<span class="sr-only">'+hours+'</span><strong id="annual-hours" class="annual-hours" aria-hidden="true">'+hours+'</strong>'+
-    '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli <span id="total-money"></span></p></div>'+
+    '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli <span id="total-money"></span></p>'+
+    '<p id="annual-low-note" class="annual-low-note" hidden>'+esc(lowTimeCostNote)+'</p>'+method+'</div>'+
     '<div id="annual-recovery"><p class="recovery-line">'+esc(recoveryHeadline(result))+'</p>'+
     '<p class="quiet recovery-hint">To potencjał do sprawdzenia na podstawie czasu, który te problemy zajmują dziś. Rzeczywisty efekt poznasz po zmianie.</p></div>'+
     hoursBreakdown(result)+
-    '<div class="rate no-print"><div class="field"><label for="hourly-rate">Stawka za godzinę (zł)</label><input id="hourly-rate" inputmode="decimal" placeholder="'+defaultHourlyRate+'" maxlength="10" value="'+esc(state.rate)+'" aria-describedby="rate-hint rate-error"></div><p id="rate-hint" class="hint">Zmień stawkę, jeśli godzina pracy kosztuje Cię inną kwotę. Puste pole oznacza '+defaultHourlyRate+' zł za godzinę.</p></div>'+
+    '<div class="rate no-print"><div class="field"><label for="hourly-rate">Stawka za godzinę (zł)</label><input id="hourly-rate" inputmode="decimal" placeholder="'+defaultHourlyRate+'" maxlength="10" value="'+esc(state.rate)+'" aria-describedby="rate-hint rate-error"></div><p id="rate-hint" class="hint">Założenie: wartość godziny pracy właściciela. Wpisz własną stawkę, jeśli jest inna. Puste pole oznacza '+defaultHourlyRate+' zł za godzinę.</p></div>'+
     errorLine('rate-error');
 }
 function reportScreen(result) {
@@ -580,7 +586,7 @@ function reportScreen(result) {
     '<section class="card"><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+'<div id="pdf-status">'+downloadStatus()+'</div></div></section>'+
-    dependencePanel(result.answers.absence)+
+    dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2>Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions)).join('')+'</div>'+
@@ -642,7 +648,11 @@ function updateMoney(result=currentReport()) {
   const value=document.getElementById('total-money');
   if(!value)return;
   value.textContent=moneyText(result.totalHours,rate)||'Kwota po wpisaniu prawidłowej stawki';
-  document.getElementById('annual-value').textContent=annualHeadline(result,'\u00a0');
+  const headline=document.getElementById('annual-value');
+  const lowCost=isLowTimeCost(result);
+  headline.textContent=annualHeadline(result,'\u00a0');
+  headline.classList.toggle('annual-value-neutral',lowCost);
+  document.getElementById('annual-low-note').hidden=!lowCost;
   document.querySelectorAll('.item-money').forEach(el=>{
     const value=moneyText(Number(el.dataset.hours),rate);
     el.textContent=value?', '+value:'';
