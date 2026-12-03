@@ -334,7 +334,7 @@ export async function downloadReport(report, example, priorityIndex = 0) {
   downloadBlob(blob, 'FlowStudio-raport.pdf');
 }
 
-function downloadBlob(blob, filename) {
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -372,31 +372,38 @@ function foldCalendarLine(line) {
   return folded;
 }
 
+function allDayEntry(day, title, description, now, uid) {
+  const start = localCalendarDate(day);
+  const followingDay = new Date(day);
+  followingDay.setDate(followingDay.getDate() + 1);
+  const timestamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
+  return ['BEGIN:VEVENT', 'UID:' + uid + '@flowstudio-ai-navy.vercel.app', 'DTSTAMP:' + timestamp,
+    'DTSTART;VALUE=DATE:' + start, 'DTEND;VALUE=DATE:' + localCalendarDate(followingDay),
+    'SUMMARY:' + calendarText(title), 'DESCRIPTION:' + calendarText(description), 'END:VEVENT'];
+}
+
+function calendarFile(label, entries) {
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FlowStudio AI//' + label + '//PL',
+    'CALSCALE:GREGORIAN', ...entries, 'END:VCALENDAR'].map(foldCalendarLine).join('\r\n') + '\r\n';
+}
+
 export function calendarEvent(item, now = new Date(), uid = crypto.randomUUID()) {
   const day = new Date(now);
   day.setDate(day.getDate() + 3);
-  const start = localCalendarDate(day);
-  day.setDate(day.getDate() + 1);
-  const end = localCalendarDate(day);
-  const timestamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//FlowStudio AI//Pierwszy krok//PL',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    'UID:' + uid + '@flowstudio-ai-navy.vercel.app',
-    'DTSTAMP:' + timestamp,
-    'DTSTART;VALUE=DATE:' + start,
-    'DTEND;VALUE=DATE:' + end,
-    'SUMMARY:' + calendarText(item.title),
-    'DESCRIPTION:' + calendarText(item.first),
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ].map(foldCalendarLine).join('\r\n') + '\r\n';
+  return calendarFile('Pierwszy krok', allDayEntry(day, item.title, item.first, now, uid));
 }
 
 export function downloadCalendarEvent(item) {
   const file = new Blob([calendarEvent(item)], { type: 'text/calendar;charset=utf-8' });
   downloadBlob(file, 'FlowStudio-pierwszy-krok.ics');
+}
+
+export function downloadStarterCalendar(weekPlan, priorityTitle, now = new Date()) {
+  const date = new Date(now);
+  const entries = weekPlan.flatMap(({ day, task }) => {
+    do { date.setDate(date.getDate() + 1); } while (date.getDay() === 0 || date.getDay() === 6);
+    return allDayEntry(date, 'Dzień ' + day + ' – ' + priorityTitle, task, now, crypto.randomUUID());
+  });
+  const file = new Blob([calendarFile('Pakiet startowy', entries)], { type: 'text/calendar;charset=utf-8' });
+  downloadBlob(file, 'FlowStudio-plan-na-5-dni.ics');
 }

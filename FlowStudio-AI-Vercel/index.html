@@ -229,6 +229,17 @@ details.extra>div{padding-bottom:12px}
 .ai-panel{margin:4px 0 0 54px;padding:16px;border:1.5px dashed var(--green);border-radius:var(--r-ctl);background:var(--sheet);box-shadow:none}
 .ai-panel p{margin-bottom:12px}
 .ai-panel h3{font-size:17px}
+.starter-panel{margin-top:12px;overflow-wrap:anywhere}
+.starter-results{display:grid;gap:12px;margin-top:16px}
+.starter-material{min-width:0;padding:14px;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--tint)}
+.starter-material h4{margin:0 0 8px}
+.starter-columns{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:6px 0 12px}
+.starter-columns li{padding:3px 8px;border:1px solid var(--rule);border-radius:8px;max-width:100%;background:var(--sheet)}
+.starter-example{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:6px 0 12px}
+.starter-example dd{margin:0}
+.starter-message{white-space:pre-wrap}
+.starter-material .btn{max-width:100%;white-space:normal}
+.starter-material .status:empty{display:block;min-height:0;margin:0}
 
 /* Kontakt i formularze */
 .help{margin-top:20px}
@@ -338,15 +349,17 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 <header class="top"><div class="header-inner"><button type="button" class="brand" data-action="home" aria-label="FlowStudio AI – strona główna"><span class="brand-icon" aria-hidden="true"></span>FlowStudio AI</button></div></header>
 <main id="app" tabindex="-1"></main>
 <dialog id="ai-dialog" aria-labelledby="ai-title"></dialog>
+<dialog id="starter-dialog" aria-labelledby="starter-consent-title"></dialog>
 <footer>FlowStudio AI, Krystyna Kułakowska, Senior System Analyst</footer>
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './lib/diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent } from './lib/report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './lib/report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#ai-dialog');
+const starterDialog = document.querySelector('#starter-dialog');
 const storageKey = 'flowstudio-company-diagnosis-v1';
 const surveyRevision = 2;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -364,6 +377,7 @@ let emailRequest = { advisor:null,self:null };
 let sent = { advisor:false,self:false };
 let aiEnabled = false;
 let ai = { busy:false, suggestions:[], error:'' };
+let starter = null;
 let showSelf = false;
 let pdfDownload = null;
 
@@ -495,6 +509,30 @@ function syncAiPanel() {
   const slot=document.getElementById('ai-panel-slot');
   if(slot)slot.innerHTML=aiEnabled?aiPanel():'';
 }
+function starterMaterials(kit) {
+  const examples=kit.exampleRows.map((row,index)=>'<strong class="small">Wiersz '+(index+1)+' · przykład fikcyjny</strong>'+
+    '<dl class="starter-example">'+row.map((cell,column)=>'<dt>'+esc(kit.columns[column])+'</dt><dd>'+esc(cell)+'</dd>').join('')+'</dl>').join('');
+  return '<div class="starter-results"><h3 id="starter-result" tabindex="-1">Twój pakiet startowy</h3>'+
+    '<article class="starter-material"><h4>Tabela do skopiowania</h4><strong>'+esc(kit.tableTitle)+'</strong>'+
+    '<ul class="starter-columns" aria-label="Kolumny tabeli">'+kit.columns.map(column=>'<li>'+esc(column)+'</li>').join('')+'</ul>'+
+    examples+button('Pobierz CSV','starter-csv')+'</article>'+
+    '<article class="starter-material"><h4>Wzór wiadomości</h4><p id="starter-message" class="starter-message">'+esc(kit.messageTemplate)+'</p>'+
+    button('Kopiuj','starter-copy')+errorLine('starter-copy-status')+'</article>'+
+    '<article class="starter-material"><h4>Plan na 5 dni</h4><ol>'+kit.weekPlan.map(day=>'<li>'+esc(day.task)+'</li>').join('')+'</ol>'+
+    '<p class="small">Wpisy całodniowe od kolejnego dnia roboczego, od poniedziałku do piątku.</p>'+
+    button('Pobierz do kalendarza (.ics)','starter-calendar')+'</article></div>';
+}
+function syncStarterPanel() {
+  const slot=document.getElementById('starter-panel-slot');
+  if(!slot || !aiEnabled)return;
+  const index=priorityIndex(currentReport());
+  slot.innerHTML='<aside class="ai-panel starter-panel no-print" aria-labelledby="starter-title"><h3 id="starter-title">Pakiet startowy (AI)</h3>'+
+    '<p>Przygotuj tabelę, wzór wiadomości i plan na 5 dni do wybranego punktu.</p>'+
+    (starter?.busy?statusPanel('loading','AI przygotowuje pakiet startowy. Możesz dalej czytać swój raport.'):
+      starter?.error?statusPanel('error',starter.error,'open-starter'):
+        button('Przygotuj pakiet dla punktu '+(index+1),'open-starter'))+
+    (starter?.kit?starterMaterials(starter.kit):'')+'</aside>';
+}
 async function checkAiAvailability() {
   try{
     const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(6000)});
@@ -502,6 +540,7 @@ async function checkAiAvailability() {
     const status=await response.json();
     aiEnabled=status?.enabled===true;
     syncAiPanel();
+    syncStarterPanel();
   }catch{}
 }
 function dependencePanel(answer,team) {
@@ -538,10 +577,12 @@ function pickPriority(id) {
   const report=currentReport();
   const index=report.top.findIndex(item=>item.id===id);
   if(index<0)return;
+  if(index!==priorityIndex(report))starter=null;
   state.priority=id;
   save();
   root.querySelectorAll('[data-priority]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.priority===id)));
   root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=contactLabel(index);});
+  syncStarterPanel();
 }
 function directContact() {
   const mailto=advisorMailto('Diagnoza FlowStudio');
@@ -589,7 +630,7 @@ function reportScreen(result) {
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions,result.rate)).join('')+'</div>'+priorityPicker(result)+
-    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div><div id="ai-panel-slot"></div>'+
+    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions,result.rate)).join('')+'</div></details>':'')+'</section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
     contactCard(result);
@@ -754,6 +795,7 @@ function render(focus=false,{report,html,animate=false}={}) {
     report??=currentReport();
     root.innerHTML=html??reportScreen(report);
     syncAiPanel();
+    syncStarterPanel();
     if(animate)revealResult(report);
     checkMail();
   }
@@ -772,7 +814,7 @@ function go(stage,options) {
 }
 function resetTransient() {
   sent={advisor:false,self:false};emailRequest={advisor:null,self:null};
-  ai={busy:false,suggestions:[],error:''};showSelf=false;pdfDownload=null;
+  ai={busy:false,suggestions:[],error:''};starter=null;showSelf=false;pdfDownload=null;
 }
 function scrollToPriorities() {
   const heading=document.getElementById('report-priorities');
@@ -819,16 +861,83 @@ async function requestPdf() {
     if(pdfDownload===flight)syncDownloadStatus();
   }
 }
+function aiDataPreview(input, extraRows=[]) {
+  const rows=[...extraRows,['Rodzaj pracy',input.process],['Czynności',input.steps.map(step=>step.name).join(', ')],
+    ['Gdzie są informacje',input.tools.join(', ')],['Zgłoszone problemy',input.problems],['Informacje o firmie',input.context]];
+  return '<div class="preview"><h3>Jakie dane wyślemy?</h3><dl>'+rows.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>'+
+    '<h4>Propozycje raportu (już widoczne)</h4><ul>'+input.existingPriorities.map(title=>'<li>'+esc(title)+'</li>').join('')+'</ul></div>';
+}
 function openAi() {
   const input=aiInput(currentReport());
   dialog.innerHTML='<form id="ai-form"><h2 id="ai-title">Pozwól AI przygotować dodatkowe wskazówki</h2>'+
     '<p>Po Twojej zgodzie nasz serwer przekaże do OpenAI poniższe odpowiedzi i tytuły propozycji z raportu. Raport i jego obliczenia są gotowe.</p>'+
-    '<div class="preview"><h3>Jakie dane wyślemy?</h3><dl><dt>Rodzaj pracy</dt><dd>'+esc(input.process)+'</dd><dt>Czynności</dt><dd>'+esc(input.steps.map(s=>s.name).join(', '))+'</dd>'+
-    '<dt>Gdzie są informacje</dt><dd>'+esc(input.tools.join(', '))+'</dd><dt>Zgłoszone problemy</dt><dd>'+esc(input.problems)+'</dd><dt>Informacje o firmie</dt><dd>'+esc(input.context)+'</dd></dl>'+
-    '<h4>Propozycje raportu (już widoczne)</h4><ul>'+input.existingPriorities.map(title=>'<li>'+esc(title)+'</li>').join('')+'</ul></div>'+
+    aiDataPreview(input)+
     '<label class="consent"><input name="ai-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do analizy AI.</label>'+
     '<div class="actions"><button type="button" class="btn" data-action="close-ai">Anuluj</button><button type="submit" class="btn primary">Wyślij do analizy AI</button></div></form>';
   dialog.showModal();
+}
+function openStarterKit() {
+  if(!aiEnabled || starter?.busy)return;
+  const report=currentReport();
+  const index=priorityIndex(report);
+  const input={...aiInput(report),priorityTitle:report.top[index].title,industry:answerLabel('industry',report.answers.industry)};
+  starterDialog.innerHTML='<form><h2 id="starter-consent-title">Pakiet startowy dla punktu '+(index+1)+'</h2>'+
+    '<p>Po Twojej zgodzie nasz serwer przekaże do OpenAI dane pokazane poniżej. Dane kontaktowe i dodatkowa notatka pozostają w przeglądarce.</p>'+
+    aiDataPreview(input,[['Wybrany priorytet',input.priorityTitle],['Branża',input.industry]])+
+    '<label class="consent"><input name="starter-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do OpenAI, by przygotować pakiet.</label>'+
+    '<div class="actions"><button type="button" class="btn" data-action="close-starter">Anuluj</button><button type="submit" class="btn primary">Przygotuj pakiet</button></div></form>';
+  starterDialog.querySelector('form').addEventListener('submit',event=>{
+    event.preventDefault();
+    if(event.currentTarget.elements.namedItem('starter-consent').checked)requestStarterKit(input);
+  });
+  starterDialog.querySelector('[data-action="close-starter"]').addEventListener('click',()=>starterDialog.close());
+  starterDialog.showModal();
+}
+async function requestStarterKit(input) {
+  const flight={busy:true,priorityTitle:input.priorityTitle};
+  starter=flight;
+  starterDialog.close();
+  syncStarterPanel();
+  const error='Nie udało się przygotować pakietu startowego. Twój raport jest dostępny.';
+  try {
+    const response=await fetch('/api/starter-kit',{
+      method:'POST',headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
+      body:JSON.stringify({consent:true,input}),signal:AbortSignal.timeout(42000)
+    });
+    if(response.status===429)flight.error='Osiągnięto limit prób. Spróbuj ponownie później. Twój raport jest dostępny.';
+    else if(response.ok)flight.kit=(await response.json()).kit;
+  }catch{}
+  flight.busy=false;
+  if(!flight.kit && !flight.error)flight.error=error;
+  if(starter!==flight || state.stage!=='report')return;
+  syncStarterPanel();
+  if(flight.kit)document.getElementById('starter-result')?.focus();
+  else document.querySelector('#starter-panel-slot [data-action="open-starter"]')?.focus();
+}
+function starterCsv(kit) {
+  const rows=[kit.columns,...kit.exampleRows.map(([first,...cells])=>['Przykład: '+first,...cells])];
+  const quote=value=>{
+    const safe=/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/u.test(value)?"'"+value:value;
+    return '"'+safe.replaceAll('"','""')+'"';
+  };
+  const csv='\uFEFF'+rows.map(row=>row.map(quote).join(';')).join('\r\n')+'\r\n';
+  const title=kit.tableTitle.normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'');
+  downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'FlowStudio-'+(title||'tabela')+'.csv');
+}
+async function copyStarterMessage(message) {
+  const status=document.getElementById('starter-copy-status');
+  try {
+    await navigator.clipboard.writeText(message);
+    status.textContent='Wzór wiadomości skopiowany.';
+  }catch {
+    const paragraph=document.getElementById('starter-message');
+    if(!paragraph || !status.isConnected)return;
+    const selection=window.getSelection();
+    const range=document.createRange();
+    range.selectNodeContents(paragraph);
+    selection.removeAllRanges();selection.addRange(range);
+    status.textContent='Tekst został zaznaczony. Użyj polecenia Kopiuj w przeglądarce.';
+  }
 }
 function formatAiSuggestion(finding) {
   const clean=text=>{
@@ -985,6 +1094,10 @@ document.addEventListener('click',event=>{
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
   if(action==='download-pdf')requestPdf();
   if(action==='open-ai'&&aiEnabled)openAi();
+  if(action==='open-starter')openStarterKit();
+  if(action==='starter-csv'&&starter?.kit)starterCsv(starter.kit);
+  if(action==='starter-copy'&&starter?.kit)copyStarterMessage(starter.kit.messageTemplate);
+  if(action==='starter-calendar'&&starter?.kit)downloadStarterCalendar(starter.kit.weekPlan,starter.priorityTitle);
   if(action==='retry-mail')event.target.closest('form')?.requestSubmit();
 });
 const fromContactLink=location.hash==='#kontakt';

@@ -1,1 +1,1 @@
-{"version":2,"functions":{"api/analyze.js":{"maxDuration":60}}}
+{"version":2,"functions":{"api/analyze.js":{"maxDuration":60},"api/starter-kit.js":{"maxDuration":60}}}
