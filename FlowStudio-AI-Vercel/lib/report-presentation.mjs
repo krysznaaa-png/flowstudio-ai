@@ -84,6 +84,14 @@ export const publicAdvisorContact = {
   email: 'krysznaaa@gmail.com',
   linkedIn: 'https://www.linkedin.com/in/krystyna-ku%C5%82akowska?utm_source=share_via&utm_content=profile&utm_medium=member_ios',
 };
+export const BOOKING_URL = 'https://cal.com/krystyna-kulakowska/30min';
+
+export function advisorBookingUrl(index, title) {
+  if (!BOOKING_URL.trim()) return '';
+  const url = new URL(BOOKING_URL);
+  url.searchParams.set('notes', `Punkt ${index + 1}: ${title}`);
+  return url.href;
+}
 
 export function advisorMailto(subject) {
   return 'mailto:' + publicAdvisorContact.email + '?subject=' + encodeURIComponent(subject);

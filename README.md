@@ -10,6 +10,8 @@ FlowStudio AI pomaga osobom prowadzącym małe firmy oszacować, ile czasu poch�
 
 Użytkownik odpowiada na pytania o firmę i organizację pracy. Raport porządkuje priorytety, proponuje pierwszy krok i szacuje roczny koszt czasu tam, gdzie da się go obliczyć. Aplikację można też wypróbować na oznaczonym przykładzie fikcyjnym.
 
+Termin rozmowy można umówić przez Cal.com z karty kontaktu w raporcie lub z ekranu potwierdzenia wysłania diagnozy.
+
 ```mermaid
 flowchart TD
     Survey["Ankieta o firmie i organizacji pracy"] --> Report["Raport z priorytetami i pierwszymi krokami"]
@@ -49,7 +51,7 @@ Silnik reguł działa w przeglądarce. Przeglądarka generuje też PDF do pobran
 ## Jakość
 
 - [Testy silnika](tests/engine.test.mjs) obejmują 32 zaliczane przypadki i 3 przypadki oznaczone jako `TODO`. W tym zestawie 12 zapisanych wcześniej scenariuszy (testy golden) pozwala porównać ranking, godziny i kwoty.
-- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) raportuje 13 zaliczonych pozycji, w tym 9 scenariuszy w Chromium. Sprawdza między innymi zgody, wysyłkę z atrapami usług, PDF, analitykę, politykę CSP, stronę prywatności i nawigację Wstecz/Dalej w przeglądarce.
+- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) raportuje 14 zaliczonych pozycji, w tym 10 scenariuszy w Chromium. Sprawdza między innymi zgody, wysyłkę z atrapami usług, PDF, analitykę, politykę CSP, stronę prywatności i nawigację Wstecz/Dalej w przeglądarce.
 - [GitHub Actions](.github/workflows/tests.yml) uruchamia oba zestawy dla pull requestów do `main` i zmian na tej gałęzi. Historię pracy przez pull requesty pokazują m.in. [PR #1 o prywatności](https://github.com/krysznaaa-png/flowstudio-ai/pull/1) i [PR #2 o analityce](https://github.com/krysznaaa-png/flowstudio-ai/pull/2).
 - Interfejs wspiera obsługę klawiaturą, widoczny fokus, przechodzenie fokusu po zmianie widoku i komunikaty dla czytników ekranu. Testy obejmują również układ przy szerokości 320 px.
 
