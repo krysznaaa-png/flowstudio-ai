@@ -804,6 +804,44 @@ test('analityka Hobby liczy etapy i pomija dane formularza oraz odpowiedzi', asy
     .map(path=>({type:'pageview',url:origin+path})));
 });
 
+test('wejście z zewnętrznego artykułu daje trzy odsłony z czystymi ścieżkami', async t=>{
+  const {origin}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
+  const referrer='https://blog.example.pl/artykul?x=1';
+  await page.route(referrer,route=>route.fulfill({
+    contentType:'text/html',
+    headers:{'referrer-policy':'unsafe-url'},
+    body:'<a href="'+origin+'/?source=blog#krok=17">Diagnoza</a>'
+  }));
+  await page.route('**/_vercel/insights/script.js',route=>route.fulfill({contentType:'application/javascript',body:''}));
+  await page.route('**/api/send-report',route=>route.fulfill({json:{sent:true,advisor:true,self:true}}));
+  await page.addInitScript(()=>{
+    window.pageviews=[];
+    let beforeSend;
+    window.va=(command,payload)=>{
+      if(command==='beforeSend')beforeSend=payload;
+      if(command==='pageview'){
+        const event=beforeSend({type:'pageview',url:location.href});
+        if(event)window.pageviews.push({path:payload.path,event});
+      }
+    };
+  });
+  await page.goto(referrer);
+  await page.getByRole('link',{name:'Diagnoza'}).click();
+  assert.equal(await page.evaluate(()=>document.referrer),referrer);
+  await page.getByRole('button',{name:'Zobacz fikcyjny przykład'}).click();
+  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.getByLabel('Imię',{exact:true}).fill('Anna');
+  await page.getByLabel('E-mail',{exact:true}).fill('anna@example.test');
+  await page.locator('#advisor-form [name=mail-consent]').check();
+  await page.locator('#advisor-form [type=submit]').click();
+  await page.getByText('Diagnoza została wysłana',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.pageviews),['/','/przyklad','/przyklad/kontakt']
+    .map(path=>({path,event:{type:'pageview',url:origin+path}})));
+});
+
 test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 px', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
