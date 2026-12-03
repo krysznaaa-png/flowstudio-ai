@@ -11,7 +11,7 @@ import {
   normalizeRate,
 } from '../FlowStudio-AI-Vercel/lib/diagnosis.mjs';
 
-import { recoveryHeadline, recoveryHeadlineFor } from '../FlowStudio-AI-Vercel/lib/report-presentation.mjs';
+import { asciiFilename, recoveryHeadline, recoveryHeadlineFor } from '../FlowStudio-AI-Vercel/lib/report-presentation.mjs';
 
 const goldenDirectory = new URL('./golden/', import.meta.url);
 const fixtures = readdirSync(goldenDirectory)
@@ -215,4 +215,11 @@ test('grafik solo nie używa języka zespołu, także po nieudanej wcześniejsze
     assert.doesNotMatch(JSON.stringify(item),/zespół|wykonawc|każdej osoby|dla wszystkich|kto jedzie|przekazujesz|osoby odpowiedzialnej|używacie/iu, history);
     if (history === 'returned') assert.match(item.first,/których już używasz/);
   }
+});
+
+test('nazwy pobieranych plików nie mają polskich liter ani innych znaków spoza ASCII', () => {
+  assert.equal(asciiFilename('FlowStudio-Rejestr-zgłoszeń.csv'), 'FlowStudio-Rejestr-zgloszen.csv');
+  assert.equal(asciiFilename('FlowStudio-ŁÓDŹ-ąćęńóśźż.csv'), 'FlowStudio-LODZ-acenoszz.csv');
+  assert.equal(asciiFilename('FlowStudio-raport.pdf'), 'FlowStudio-raport.pdf');
+  assert.equal(asciiFilename('FlowStudio-Plan→Zespół.csv'), 'FlowStudio-Plan-Zespol.csv');
 });
