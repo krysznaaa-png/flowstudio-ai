@@ -1,13 +1,78 @@
-## Testy
+# FlowStudio AI
 
 [![Testy FlowStudio AI](https://github.com/krysznaaa-png/flowstudio-ai/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/krysznaaa-png/flowstudio-ai/actions/workflows/tests.yml)
 
-W katalogu głównym repozytorium uruchom `npm run test:engine` (Node.js 18 lub nowszy).
+FlowStudio AI pomaga osobom prowadzącym małe firmy oszacować, ile czasu pochłaniają powtarzalne problemy, i ustalić, od którego usprawnienia zacząć.
 
-Testy potwierdzają zgodność rankingu, godzin i kwot z 12 zapisanymi wynikami oraz sprawdzają podstawowe reguły silnika, w tym walidację stawki i obsługę działalności jednoosobowej.
+[Otwórz aplikację](https://flowstudio-ai-navy.vercel.app)
 
-## Pakiet startowy (AI)
+## Jak to działa
 
-Pakiet dla wybranego priorytetu obejmuje tabelę CSV z oznaczonymi przykładami, wzór wiadomości i plan pięciu dni roboczych do pobrania jako plik kalendarza. Przed wysyłką aplikacja pokazuje dane i wymaga osobnej, domyślnie odznaczonej zgody. Do OpenAI przekazywane są wybrane odpowiedzi i tytuły priorytetów. Pakiet pozostaje w otwartym raporcie i nie trafia do PDF-u ani wiadomości e-mail.
+Użytkownik odpowiada na pytania o firmę i organizację pracy. Raport porządkuje priorytety, proponuje pierwszy krok i szacuje roczny koszt czasu tam, gdzie da się go obliczyć. Aplikację można też wypróbować na oznaczonym przykładzie fikcyjnym.
 
-Endpoint `/api/starter-kit` przyjmuje wyłącznie żądania POST z tej samej witryny przez HTTPS, z nagłówkiem `X-FlowStudio-Request: 1`, ograniczonym rozmiarem JSON i zgodą `consent: true`. Ma osobny limit pięciu prób z jednego IP na 15 minut w pamięci instancji. Serwer wywołuje `gpt-4.1-mini` z `store: false` i limitem 35 sekund. Sprawdza strukturę odpowiedzi, w tym długości tekstów, liczbę komórek w wierszach oraz kolejność pięciu dni. Dostępność funkcji zależy od `OPENAI_API_KEY`, tak jak przy wskazówkach AI.
+```mermaid
+flowchart TD
+    Survey["Ankieta o firmie i organizacji pracy"] --> Report["Raport z priorytetami i pierwszymi krokami"]
+    Report --> PDF["Pobranie PDF"]
+    Report --> Email["Wysłanie raportu na własny e-mail"]
+    Report --> Contact["Wybór priorytetu i prośba o rozmowę"]
+```
+
+## Architektura
+
+```mermaid
+flowchart TD
+    Front["Statyczny front: HTML, CSS i JavaScript"]
+    Front --> Storage["localStorage: zapis diagnozy"]
+    Front --> Analytics["Vercel Web Analytics: statystyka odsłon"]
+    Front --> API["Funkcje Vercel: analyze, starter-kit, send-report, status"]
+    API -->|analyze i starter-kit| OpenAI["OpenAI"]
+    API -->|send-report| Resend["Resend"]
+```
+
+Silnik reguł działa w przeglądarce. Przeglądarka generuje też PDF do pobrania. Serwerowy `send-report` przygotowuje załącznik i wysyła go przez Resend. Endpoint `status` informuje front o dostępności funkcji AI.
+
+## Odpowiedzialne AI
+
+- Reguły wyznaczają priorytety i liczą szacunki na podstawie odpowiedzi. Pełny raport jest dostępny przed wyborem funkcji AI.
+- `analyze` dodaje wskazówki. `starter-kit` przygotowuje dla wybranego priorytetu tabelę CSV, wzór wiadomości i plan pięciu dni roboczych.
+- Każde z tych wywołań ma własną, domyślnie odznaczoną zgodę i podgląd danych. Do OpenAI trafiają wybrane odpowiedzi, informacje z nich wynikające i tytuły priorytetów. Aplikacja pomija pola kontaktowe i dodatkową notatkę.
+- Funkcje wywołują OpenAI z `store: false`, żądają odpowiedzi według schematu JSON i sprawdzają wynik po stronie serwera. Każdy z dwóch endpointów ma osobny limit pięciu prób z jednego IP na 15 minut, liczony w pamięci instancji.
+
+## Prywatność i bezpieczeństwo
+
+- Odpowiedzi i postęp diagnozy zapisują się w tej przeglądarce. Wysyłka do AI, wysyłka raportu na własny adres i przekazanie prośby o rozmowę mają oddzielne zgody i podgląd przekazywanych danych.
+- Strona [Prywatność](FlowStudio-AI-Vercel/prywatnosc.html) opisuje cele wysyłki, odbiorców, okres przechowywania, prawa użytkownika oraz sposób usunięcia lokalnego zapisu.
+- Vercel Web Analytics zbiera statystyki odwiedzin bez ciasteczek. Aplikacja przekazuje wirtualne adresy etapów bez parametrów, fragmentów, numeru pytania, odpowiedzi i danych formularzy. Skrypt Vercel może osobno zarejestrować adres strony odsyłającej, jeśli przeglądarka go udostępni.
+- Konfiguracja wdrożenia ustawia nagłówki `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` i `Permissions-Policy`. Funkcje wysyłające dane weryfikują pochodzenie i rozmiar żądania oraz zgodę.
+
+## Jakość
+
+- [Testy silnika](tests/engine.test.mjs) obejmują 32 zaliczane przypadki i 3 przypadki oznaczone jako `TODO`. W tym zestawie 12 zapisanych wcześniej scenariuszy (testy golden) pozwala porównać ranking, godziny i kwoty.
+- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) raportuje 12 zaliczonych pozycji, w tym 8 scenariuszy w Chromium. Sprawdza między innymi zgody, wysyłkę z atrapami usług, PDF, analitykę, stronę prywatności i nawigację Wstecz/Dalej w przeglądarce.
+- [GitHub Actions](.github/workflows/tests.yml) uruchamia oba zestawy dla pull requestów do `main` i zmian na tej gałęzi. Historię pracy przez pull requesty pokazują m.in. [PR #1 o prywatności](https://github.com/krysznaaa-png/flowstudio-ai/pull/1) i [PR #2 o analityce](https://github.com/krysznaaa-png/flowstudio-ai/pull/2).
+- Interfejs wspiera obsługę klawiaturą, widoczny fokus, przechodzenie fokusu po zmianie widoku i komunikaty dla czytników ekranu. Testy obejmują również układ przy szerokości 320 px.
+
+## Uruchomienie lokalne i testy
+
+Do podglądu statycznej aplikacji uruchom w katalogu głównym repozytorium serwer plików przez Python 3 i otwórz `http://localhost:8000`. Ten tryb pozwala przejść ankietę i wyświetlić raport. Funkcje serwerowe są dostępne w środowisku Vercel.
+
+```sh
+python3 -m http.server 8000 --directory FlowStudio-AI-Vercel
+```
+
+Do uruchomienia obu zestawów użyj Node.js 22, tak jak w CI. Zainstaluj też OpenSSL i `pdftotext` z pakietu Poppler. Poniższe polecenia wykonaj z katalogu głównego repozytorium.
+
+```sh
+npm ci --prefix FlowStudio-AI-Vercel
+npm install --no-save --package-lock=false playwright@1.62.1
+npx playwright install chromium
+npm run test:engine
+node --test tests/flowstudio-ai.test.cjs
+```
+
+Testy integracyjne korzystają z lokalnego serwera HTTPS i atrap OpenAI oraz Resend. Szczegóły pakietu startowego i jego zabezpieczeń są w [dokumentacji technicznej](docs/TECHNICZNE.md).
+
+## Prezentacja aplikacji
+
+[GIF]
