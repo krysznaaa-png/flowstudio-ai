@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <title>Diagnoza firmy – sprawdź, gdzie tracisz czas | FlowStudio AI</title>
@@ -367,6 +368,43 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .recommendations details.extra:not([open])>div{display:block!important}
 }
 </style>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  const analyticsPaths = new Set(['/','/ankieta','/raport','/przyklad','/kontakt','/przyklad/kontakt']);
+  const analyticsEvents = new Set(['pdf_pobrany','ai_wskazowki','pakiet_startowy','rozmowa_wyslana','raport_na_email']);
+  function analyticsPath(address) {
+    const url = new URL(address, location.origin);
+    const query = url.searchParams;
+    if (query.has('przyklad')) return query.has('kontakt') ? '/przyklad/kontakt' : '/przyklad';
+    if (query.has('kontakt')) return '/kontakt';
+    if (query.has('raport')) return '/raport';
+    if (query.has('krok')) return '/ankieta';
+    return analyticsPaths.has(url.pathname) ? url.pathname : '/';
+  }
+  window.va('beforeSend', event => {
+    const url = location.origin + analyticsPath(event.url);
+    // SDK może dodać zewnętrzny referrer niezależnie od pola url.
+    if (document.referrer) {
+      const ref = new URL(document.referrer);
+      if (ref.origin !== location.origin && (ref.pathname !== '/' || ref.search || ref.hash)) return null;
+    }
+    if (event.type === 'pageview') return {type:'pageview', url};
+    if (event.type === 'event' && analyticsEvents.has(event.payload?.name) && customAnalyticsEnabled())
+      return {type:'event', url, payload:{name:event.payload.name}};
+    return null;
+  });
+  function trackPage() {
+    window.va?.('pageview', {path:analyticsPath(location.href)});
+  }
+  function customAnalyticsEnabled() {
+    return document.getElementById('web-analytics')?.dataset.customEvents === 'true';
+  }
+  function track(nazwa) {
+    if (customAnalyticsEnabled() && analyticsEvents.has(nazwa) && typeof window.va === 'function')
+      window.va('event', {name:nazwa});
+  }
+</script>
+<script defer id="web-analytics" src="/_vercel/insights/script.js" data-disable-auto-track="1" data-custom-events="false" referrerpolicy="no-referrer"></script>
 </head>
 <body>
 <a class="skip-link" href="#app" data-action="skip">Przejdź do treści</a>
@@ -720,7 +758,7 @@ function privacyNotice(action) {
   const details=action==='advisor'
     ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' '+retention+' '+rights
     : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' '+retention+' Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
-  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details)+'</div></details>';
+  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+'</div></details>';
 }
 function selfForm() {
   return '<form id="self-form" style="margin-top:18px"><h3>Wyślij raport na własny adres</h3>'+
@@ -892,6 +930,7 @@ function syncHistory() {
   const depth=current?.flowstudio?current.depth+1:0;
   try{
     history.pushState({...entry,depth},'',historyUrl(entry));
+    trackPage();
     historyStack[depth]=entry;historyStack.length=depth+1;
   }catch{}
 }
@@ -1005,6 +1044,7 @@ async function requestPdf() {
   try {
     await downloadReport(report,state.example,priorityIndex(report));
     flight.success=true;
+    track('pdf_pobrany');
     setTimeout(()=>{
       if(pdfDownload!==flight)return;
       pdfDownload=null;
@@ -1064,6 +1104,7 @@ async function requestStarterKit(input) {
     else if(response.ok)flight.kit=(await response.json()).kit;
   }catch{}
   flight.busy=false;
+  if(flight.kit)track('pakiet_startowy');
   if(!flight.kit && !flight.error)flight.error=error;
   if(starter!==flight || state.stage!=='report')return;
   syncStarterPanel();
@@ -1125,6 +1166,7 @@ async function requestAi(form) {
     if(!Array.isArray(result.plan?.findings))throw new Error();
     const suggestions=result.plan.findings.filter(x=>typeof x.recommendationTitle==='string' && x.recommendationTitle.trim())
       .slice(0,3).map(formatAiSuggestion).filter(Boolean);
+    track('ai_wskazowki');
     if(ai===flight)ai={busy:false,suggestions,error:suggestions.length?'':noAiSuggestions};
   }catch{
     if(ai===flight)ai={busy:false,suggestions:[],error:'Nie udało się przygotować dodatkowych wskazówek. Twój raport jest dostępny.'};
@@ -1155,6 +1197,7 @@ async function sendMail(form,action) {
       const message=response.status===503&&action==='advisor'?'Wysyłka e-mail jest chwilowo niedostępna.':result.error;
       throw new Error(message||'Nie udało się potwierdzić wysyłki.');
     }
+    track(action==='advisor'?'rozmowa_wyslana':'raport_na_email');
     if(receipts===sent){
       if(action==='advisor'){
         receipts.advisorPoints.add(data.priority);
@@ -1321,7 +1364,10 @@ try{
   history.replaceState({...entry,depth:0},'',historyUrl(entry)+location.hash);
   historyStack=[entry];
 }catch{}
-addEventListener('popstate',event=>{if(event.state?.flowstudio)restoreEntry(event.state);});
+trackPage();
+addEventListener('popstate',event=>{
+  if(event.state?.flowstudio){restoreEntry(event.state);trackPage();}
+});
 addEventListener('beforeunload',event=>{
   const typed=['name','email','company','phone'].some(key=>contactDraft[key]?.trim());
   const report=state.stage==='contact'?currentReport():null;

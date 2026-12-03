@@ -753,3 +753,53 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
   assert.ok(await retry.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
   assert.deepEqual(errors,[]);
 });
+
+test('analityka Hobby liczy etapy i pomija dane formularza oraz odpowiedzi', async t=>{
+  const {origin}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+    window.analyticsCalls=[];
+    window.va=(command,payload)=>{
+      if(command==='beforeSend')window.filterAnalytics=payload;
+      else window.analyticsCalls.push([command,payload]);
+    };
+  });
+  await page.route('**/_vercel/insights/script.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
+  await page.goto(origin+'/?email=test@example.com#Anna');
+  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.locator('.choices label').first().click();
+  await page.waitForURL('**/?krok=2');
+  await page.goBack();
+  assert.deepEqual(await page.evaluate(()=>analyticsCalls),['/','/ankieta','/ankieta','/ankieta'].map(path=>['pageview',{path}]));
+  await page.route('**/api/send-report',r=>r.fulfill({json:{sent:true,advisor:true,self:true}}));
+  await page.goto(origin+'/?przyklad');
+  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.getByLabel('Imię',{exact:true}).fill('Anna');
+  await page.getByLabel('E-mail',{exact:true}).fill('test@example.com');
+  await page.locator('#advisor-form [name=mail-consent]').check();
+  await page.locator('#advisor-form [type=submit]').click();
+  await page.getByText('Diagnoza została wysłana',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>analyticsCalls),['/przyklad','/przyklad/kontakt'].map(path=>['pageview',{path}]));
+  const names=['pdf_pobrany','ai_wskazowki','pakiet_startowy','rozmowa_wyslana','raport_na_email'];
+  const filtered=await page.evaluate(names=>{
+    const dirty={name:names[0],data:{email:'test@example.com',answer:'Tylko ja'}};
+    for(const name of names)track(name);
+    const hobbyCount=analyticsCalls.length;
+    const url=location.origin+'/?krok=8&name=Anna#test@example.com';
+    const blocked=filterAnalytics({type:'event',url,payload:dirty});
+    document.querySelector('#web-analytics').dataset.customEvents='true';
+    for(const name of [...names,'Anna'])track(name);
+    return {hobbyCount,blocked,custom:analyticsCalls.slice(hobbyCount),
+      event:filterAnalytics({type:'event',url,payload:dirty}),
+      paths:['','?krok=8','?raport','?przyklad','?kontakt','?przyklad&kontakt'].map(q=>
+        filterAnalytics({type:'pageview',url:location.origin+'/'+q+'#test@example.com',payload:dirty}))};
+  },names);
+  assert.equal(filtered.hobbyCount,2);
+  assert.equal(filtered.blocked,null);
+  assert.deepEqual(filtered.custom,names.map(name=>['event',{name}]));
+  assert.deepEqual(filtered.event,{type:'event',url:origin+'/ankieta',payload:{name:names[0]}});
+  assert.deepEqual(filtered.paths,['/','/ankieta','/raport','/przyklad','/kontakt','/przyklad/kontakt']
+    .map(path=>({type:'pageview',url:origin+path})));
+});
