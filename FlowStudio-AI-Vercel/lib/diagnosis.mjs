@@ -338,8 +338,8 @@ export function makeExample() {
 
 export function aiInput(report) {
   const { answers } = report;
-  const process = answers.problems.includes('schedule') ? 'Rezerwacja terminów' :
-    answers.problems.includes('invoices') ? 'Realizacja zleceń usługowych' : 'Obsługa zapytań klientów';
+  const process = answers.industry === 'services' && answers.problems.includes('schedule')
+    ? 'Rezerwacja terminów' : 'Obsługa zleceń i spraw klientów';
   return {
     process, steps: answers.problems.map((id,i) => ({ id:'step-'+i, name:PROBLEMS[id].today[0] })),
     tools: answers.channels.map(id => answerLabel('channels',id)),

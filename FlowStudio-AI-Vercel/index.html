@@ -494,7 +494,7 @@ function statusPanel(kind,message,action='') {
 }
 function aiPanel() {
   const empty=ai.error==='AI nie dodało nowych propozycji.';
-  return '<aside class="no-print ai-panel"><p>Liczby i priorytety liczy reguła, a AI może dodać 2–3 wskazówki dopasowane do Twoich odpowiedzi. Wyślemy je tylko po Twojej zgodzie.</p>'+
+  return '<aside class="no-print ai-panel"><p>Liczby i priorytety liczy reguła, a AI może dodać do 3 wskazówek dopasowanych do Twoich odpowiedzi. Wyślemy je tylko po Twojej zgodzie.</p>'+
     (ai.busy?statusPanel('loading','AI przygotowuje dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
       ai.error&&!empty?statusPanel('error',ai.error,'open-ai'):button('Poproś AI o dodatkowe wskazówki','open-ai'))+
     (empty?statusPanel('empty',ai.error):'')+
