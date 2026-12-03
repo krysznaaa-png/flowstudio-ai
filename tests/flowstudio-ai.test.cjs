@@ -97,7 +97,7 @@ async function startSite(t,analyze){
         return;
       }
       const file=pathname==='/'?'index.html':pathname.slice(1);
-      if(!/^(?:index\.html|(?:assets|lib)\/[a-zA-Z0-9._/-]+)$/.test(file)||file.includes('..')){
+      if(!/^(?:(?:index|prywatnosc)\.html|(?:assets|lib)\/[a-zA-Z0-9._/-]+)$/.test(file)||file.includes('..')){
         res.writeHead(404).end();
         return;
       }
@@ -802,4 +802,39 @@ test('analityka Hobby liczy etapy i pomija dane formularza oraz odpowiedzi', asy
   assert.deepEqual(filtered.event,{type:'event',url:origin+'/ankieta',payload:{name:names[0]}});
   assert.deepEqual(filtered.paths,['/','/ankieta','/raport','/przyklad','/kontakt','/przyklad/kontakt']
     .map(path=>({type:'pageview',url:origin+path})));
+});
+
+test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 px', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,viewport:{width:320,height:700}});
+  page.on('pageerror',error=>errors.push(error));
+  await page.goto(origin);
+  const explanation=page.locator('details').filter({has:page.getByText('Jak działa diagnoza?',{exact:true})});
+  assert.equal(await explanation.getAttribute('open'),null);
+  await explanation.locator('summary').click();
+  assert.match(await explanation.innerText(),/stałe reguły/);
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth);
+  assert.ok(await fits());
+  await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
+  await page.getByRole('heading',{name:'Prywatność',level:1}).waitFor();
+  assert.equal(page.url(),origin+'/prywatnosc.html');
+  await page.evaluate(()=>document.fonts.ready);
+  assert.ok(await fits());
+  await page.getByRole('link',{name:'Wróć do FlowStudio AI'}).click();
+  await page.getByRole('button',{name:'Zobacz fikcyjny przykład'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  async function checkNotice(form){
+    await form.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
+    const link=form.getByRole('link',{name:/Prywatność/});
+    const [privacy]=await Promise.all([page.waitForEvent('popup'),link.click()]);
+    await privacy.getByRole('heading',{name:'Prywatność',level:1}).waitFor();
+    assert.equal(privacy.url(),origin+'/prywatnosc.html');
+    await privacy.close();
+  }
+  await checkNotice(page.locator('#self-form'));
+  await page.locator('.inline-cta [data-action=advisor]').click();
+  await checkNotice(page.locator('#advisor-form'));
+  assert.deepEqual(errors,[]);
 });

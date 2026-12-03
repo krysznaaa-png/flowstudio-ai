@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Prywatność | FlowStudio AI</title>
+  <style>
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: "Bricolage Grotesque"; src: url("assets/fonts/bricolage-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: #15302a; font: 16px/1.55 "Instrument Sans", system-ui, sans-serif;
+      background: linear-gradient(#e1e8e3 1px, transparent 1px), linear-gradient(90deg, #e1e8e3 1px, transparent 1px), #eef2ef;
+      background-size: 28px 28px;
+    }
+    header { background: white; border-bottom: 1px solid #d3ddd7; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
+    nav { max-width: 1020px; margin: auto; }
+    a { color: #2e5b45; text-underline-offset: 3px; }
+    a:focus-visible { outline: 2px solid #2e5b45; outline-offset: 3px; }
+    .brand { display: inline-flex; gap: 10px; align-items: center; min-height: 36px; font: 700 18px "Bricolage Grotesque", system-ui; color: inherit; text-decoration: none; }
+    .brand svg { width: 32px; height: 32px; padding: 7px; color: white; background: #2e5b45; border-radius: 9px; }
+    main {
+      width: min(720px, calc(100% - 32px)); margin: 32px auto max(32px, env(safe-area-inset-bottom)); padding: clamp(20px, 5vw, 40px);
+      background: white; border: 1px solid #d3ddd7; border-radius: 14px; box-shadow: 0 3px 0 #d9e1dc; overflow-wrap: anywhere;
+    }
+    h1, h2 { font-family: "Bricolage Grotesque", system-ui, sans-serif; line-height: 1.15; }
+    h1 { font-size: clamp(32px, 5vw, 49px); margin: 0; }
+    h2 { font-size: clamp(21px, 3vw, 25px); margin: 0 0 8px; }
+    section { margin: 24px 0; }
+    p { margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <header><nav aria-label="Strona główna"><a class="brand" href="./" aria-label="FlowStudio AI – strona główna">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+    <span translate="no">FlowStudio AI</span>
+  </a></nav></header>
+  <main>
+    <h1>Prywatność</h1>
+    <section>
+      <h2>Co zostaje w przeglądarce?</h2>
+      <p>Odpowiedzi i postęp diagnozy zapisują się w pamięci tej przeglądarki na tym urządzeniu (localStorage). Możesz wrócić do ankiety. Dopiero gdy zdecydujesz się wysłać dane, aplikacja przekaże je w wybranym przez Ciebie celu.</p>
+      <p>Aby usunąć zapis, zamknij karty z FlowStudio AI. W ustawieniach przeglądarki otwórz dane witryn, znajdź adres aplikacji i usuń dane tej witryny.</p>
+    </section>
+    <section>
+      <h2>Kto odpowiada za dane?</h2>
+      <p>Administratorem danych jest Krystyna Kułakowska. Możesz do mnie napisać na <a href="mailto:krysznaaa@gmail.com">krysznaaa@gmail.com</a>.</p>
+    </section>
+    <section>
+      <h2>Po co wysyłasz dane?</h2>
+      <p><strong>Prośba o rozmowę.</strong> Imię, e-mail, odpowiedzi z ankiety oraz podane opcjonalnie nazwę firmy i telefon wykorzystuję wyłącznie po to, by odpowiedzieć na Twoją prośbę.</p>
+      <p><strong>Raport na Twój adres.</strong> Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko po to, by wysłać Ci raport.</p>
+      <p>W obu przypadkach podstawą przetwarzania jest Twoja zgoda (art. 6 ust. 1 lit. a RODO).</p>
+      <p>Podanie danych jest dobrowolne.</p>
+    </section>
+    <section>
+      <h2>Kto otrzymuje dane?</h2>
+      <p>Odbiorcami są dostawca hostingu Vercel i dostawca poczty e-mail Resend. Jeśli korzystasz z opcji AI, dane przekazane do analizy po Twojej zgodzie otrzymuje również OpenAI.</p>
+      <p>Do OpenAI trafiają tylko wybrane odpowiedzi z ankiety, informacje z nich wynikające i tytuły priorytetów z raportu. Aplikacja nie przekazuje imienia ani adresu e-mail z formularzy.</p>
+    </section>
+    <section>
+      <h2>Czy dane mogą trafić poza EOG?</h2>
+      <p>Vercel, Resend i OpenAI działają w Stanach Zjednoczonych. W związku z korzystaniem z tych usług dane mogą być przekazywane poza Europejski Obszar Gospodarczy (EOG), w tym do USA.</p>
+      <p>Przekazanie odbywa się na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (EU-US Data Privacy Framework) w przypadku certyfikowanych dostawców lub standardowych klauzul umownych zatwierdzonych przez Komisję Europejską, zawartych w umowach powierzenia przetwarzania dostawców.</p>
+    </section>
+    <section>
+      <h2>Jak długo przechowuję dane?</h2>
+      <p>Dane przechowuję tylko tak długo, jak potrzeba, by odpowiedzieć na Twoją prośbę, nie dłużej niż 12 miesięcy. Usuwam je wcześniej na Twoje żądanie lub po wycofaniu zgody.</p>
+    </section>
+    <section>
+      <h2>Jak skorzystać ze swoich praw?</h2>
+      <p>Możesz w każdej chwili wycofać zgodę, zażądać dostępu do danych, ich poprawienia lub usunięcia. Napisz na <a href="mailto:krysznaaa@gmail.com">krysznaaa@gmail.com</a>. Możesz też złożyć skargę do Prezesa UODO.</p>
+      <p>Wycofanie zgody nie wpływa na zgodność z prawem przetwarzania danych na podstawie tej zgody przed jej wycofaniem.</p>
+    </section>
+    <section>
+      <h2>Statystyka odwiedzin</h2>
+      <p>Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.</p>
+    </section>
+    <a href="./">Wróć do FlowStudio AI</a>
+  </main>
+</body>
+</html>
