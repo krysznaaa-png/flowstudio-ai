@@ -914,6 +914,83 @@ test('wejście z zewnętrznego artykułu daje trzy odsłony z czystymi ścieżka
     .map(path=>({path,event:{type:'pageview',url:origin+path}})));
 });
 
+test('Cal.com otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adresu', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  const {top}=logic.buildReport(logic.makeExample(),100);
+  const bookingAddress='https://cal.com/krystyna-kulakowska/30min';
+  const requests=[];
+  await context.route(url=>url.origin==='https://cal.com',async route=>{
+    requests.push(route.request());
+    await route.fulfill({contentType:'text/html',body:'<title>Test kalendarza</title>'});
+  });
+  await context.route('**/api/send-report',route=>route.fulfill({json:{sent:true,advisor:true,self:true}}));
+  await context.addInitScript(()=>{
+    window.cspViolations=[];
+    document.addEventListener('securitypolicyviolation',event=>window.cspViolations.push(event.effectiveDirective));
+  });
+
+  for(const bookingEnabled of [true,false]){
+    const page=await context.newPage();
+    page.on('pageerror',error=>errors.push(error));
+    if(!bookingEnabled){
+      await page.route('**/lib/report-presentation.mjs',async route=>{
+        const response=await route.fetch();
+        const source=await response.text();
+        const setting=`const BOOKING_URL = '${bookingAddress}';`;
+        assert.ok(source.includes(setting));
+        await route.fulfill({response,body:source.replace(setting,"const BOOKING_URL = '';")});
+      });
+    }
+    const response=await page.goto(origin+'/?przyklad');
+    assert.equal(response.headers()['content-security-policy'],cspPolicy);
+    await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+    const reportLink=page.locator('#kontakt').getByRole('link',{name:/^albo od razu wybierz termin w kalendarzu/});
+    const checkUrl=(address,index)=>{
+      const url=new URL(address);
+      assert.equal(url.origin+url.pathname,bookingAddress);
+      assert.deepEqual([...url.searchParams],[['notes',`Punkt ${index+1}: ${top[index].title}`]]);
+    };
+    const checkBooking=async link=>{
+      assert.equal(await link.isVisible(),true);
+      assert.equal(await link.getAttribute('target'),'_blank');
+      assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+      checkUrl(await link.getAttribute('href'),1);
+      const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
+      await popup.waitForLoadState();
+      checkUrl(popup.url(),1);
+      assert.equal(await popup.evaluate(()=>window.opener),null);
+      assert.equal(await requests.at(-1).headerValue('referer'),null);
+      await popup.close();
+    };
+    if(bookingEnabled)checkUrl(await reportLink.getAttribute('href'),0);
+    await page.locator('[data-action=pick-priority]').nth(1).click();
+    assert.equal(requests.length,bookingEnabled?0:2);
+    if(bookingEnabled)await checkBooking(reportLink);
+    else assert.equal(await reportLink.count(),0);
+
+    await page.locator('.inline-cta [data-action=advisor]').click();
+    const form=page.locator('#advisor-form');
+    await form.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
+    assert.equal(await form.getByRole('link',{name:'polityką prywatności',exact:true}).getAttribute('href'),'https://cal.com/privacy');
+    await form.getByLabel('Imię',{exact:true}).fill('Przykładowa Anna');
+    await form.getByLabel('E-mail',{exact:true}).fill('anna@example.test');
+    await form.locator('input[name=mail-consent]').check();
+    await form.getByRole('button',{name:'Wyślij diagnozę'}).click();
+    await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
+    const confirmationLink=page.getByRole('link',{name:/^Umów termin rozmowy/});
+    if(bookingEnabled)await checkBooking(confirmationLink);
+    else assert.equal(await confirmationLink.count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
+    await page.close();
+  }
+  assert.equal(requests.length,2);
+  assert.deepEqual(errors,[]);
+});
+
 test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 px', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
@@ -930,6 +1007,8 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
   await page.getByRole('heading',{name:'Prywatność',level:1}).waitFor();
   assert.equal(page.url(),origin+'/prywatnosc.html');
+  const bookingPrivacy=page.locator('section').filter({has:page.getByRole('heading',{name:'Rezerwacja rozmowy w Cal.com'})});
+  assert.equal(await bookingPrivacy.getByRole('link',{name:'polityką prywatności'}).getAttribute('href'),'https://cal.com/privacy');
   await page.evaluate(()=>document.fonts.ready);
   assert.ok(await fits());
   await page.getByRole('link',{name:'Wróć do FlowStudio AI'}).click();

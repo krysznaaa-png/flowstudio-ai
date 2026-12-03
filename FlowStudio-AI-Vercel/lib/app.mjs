@@ -1,6 +1,6 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -251,6 +251,8 @@ function pickPriority(id) {
   save();
   root.querySelectorAll('[data-priority]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.priority===id)));
   root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=advisorLabel(report);});
+  const bookingLink=root.querySelector('#kontakt .booking-link');
+  if(bookingLink)bookingLink.href=advisorBookingUrl(index,report.top[index].title);
   syncStarterPanel();
 }
 function directContact() {
@@ -258,14 +260,22 @@ function directContact() {
   return '<p class="contact-promise direct-contact">Możesz też napisać bezpośrednio na <a href="'+esc(mailto)+'">'+esc(publicAdvisorContact.email)+'</a> albo przez '+
     '<a href="'+esc(publicAdvisorContact.linkedIn)+'">LinkedIn</a>.</p>';
 }
+function bookingLink(url, label, className) {
+  if(!url)return '';
+  return '<a class="'+className+'" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+
+    '<span class="sr-only"> (otwiera się w nowej karcie)</span></a>';
+}
 function contactCard(report) {
+  const index=priorityIndex(report);
+  const bookingUrl=advisorBookingUrl(index,report.top[index].title);
   return '<section class="card help no-print" id="kontakt"><h2>Porozmawiajmy o pierwszym kroku</h2>'+
     '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
     '<img src="assets/krystyna.jpg" width="76" height="76" alt="Krystyna Kułakowska" hidden></div><div>'+
     '<p class="profile-name">Krystyna Kułakowska</p>'+
     '<p class="quiet">Pomagam małym firmom uporządkować procesy i narzędzia. Od 4 lat analizuję i projektuję systemy, m.in. w energetyce i branży deweloperskiej.</p>'+
     '<ul class="certifications" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul></div></div>'+
-    '<div>'+button(advisorLabel(report),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+'</div></div>'+
+    '<div>'+button(advisorLabel(report),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+
+    (bookingUrl?'<p class="contact-promise">'+bookingLink(bookingUrl,'albo od razu wybierz termin w kalendarzu','booking-link')+'</p>':'')+'</div></div>'+
     '<div class="actions">'+button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div><div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+'</section>';
 }
 function recoverySwitch(report) {
@@ -343,7 +353,10 @@ function privacyNotice(action) {
   const details=action==='advisor'
     ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' '+retention+' '+rights
     : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' '+retention+' Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
-  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+' <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">Prywatność<span class="sr-only"> (otwiera się w nowej karcie)</span></a></div></details>';
+  const bookingNotice=action==='advisor'
+    ? ' Rezerwacja terminu odbywa się w zewnętrznej usłudze Cal.com, która przetwarza dane podane przy rezerwacji zgodnie ze swoją <a href="https://cal.com/privacy" target="_blank" rel="noopener noreferrer">polityką prywatności</a>.'
+    : '';
+  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+bookingNotice+' <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">Prywatność<span class="sr-only"> (otwiera się w nowej karcie)</span></a></div></details>';
 }
 function selfForm() {
   return '<form id="self-form" style="margin-top:18px"><h3>Wyślij raport na własny adres</h3>'+
@@ -365,7 +378,8 @@ function optionalPreferenceField(key) {
 }
 function advisorForm() {
   const report=currentReport(), index=priorityIndex(report), point=report.top[index];
-  if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Wysłano punkt '+(index+1)+': '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p>'+button('Wróć do raportu','return-report')+'</section>';
+  if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Wysłano punkt '+(index+1)+': '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
+    bookingLink(advisorBookingUrl(index,point.title),'Umów termin rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
   return '<section class="card narrow"><h1 tabindex="-1">'+contactLabel(priorityIndex(currentReport()))+'</h1>'+
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+
