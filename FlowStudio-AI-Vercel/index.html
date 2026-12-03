@@ -383,11 +383,6 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   }
   window.va('beforeSend', event => {
     const url = location.origin + analyticsPath(event.url);
-    // SDK może dodać zewnętrzny referrer niezależnie od pola url.
-    if (document.referrer) {
-      const ref = new URL(document.referrer);
-      if (ref.origin !== location.origin && (ref.pathname !== '/' || ref.search || ref.hash)) return null;
-    }
     if (event.type === 'pageview') return {type:'pageview', url};
     if (event.type === 'event' && analyticsEvents.has(event.payload?.name) && customAnalyticsEnabled())
       return {type:'event', url, payload:{name:event.payload.name}};
