@@ -31,6 +31,8 @@ const instructions = [
   'W wierszach przykładowych nie używaj konkretnych lat ani prawdziwych dat. Dla dat wpisuj tekst w nawiasach kwadratowych, np. [data], [termin].',
   'Adresy e-mail w przykładach zapisuj wyłącznie w domenie example.com, np. jan.k@example.com. Nie używaj prawdziwych domen ani prawdziwych nazw firm; stosuj nazwy typu „Firma Alfa” i imiona z inicjałem, np. „Jan K.”.',
   'Pilnuj poprawnej polszczyzny i pisowni. Zadania w planie mają być konkretne i do wykonania przez właściciela firmy; unikaj ogólnych zadań typu „Zorganizuj spotkanie” bez opisu, co ma z niego wyniknąć.',
+  'Każde zadanie w weekPlan to jedno krótkie zdanie, maksymalnie 100 znaków, zakończone kropką. Nie wymieniaj w nim długich list. Jeśli coś wymaga listy, napisz „zgodnie z kolumnami tabeli”.',
+  'Adresy e-mail w przykładach muszą kończyć się dokładnie na @example.com (np. jan.k@example.com). Zabronione są domeny typu alfa.com, mail.pl i inne prawdziwe.',
 ].join('\n');
 
 function validKit(kit) {
