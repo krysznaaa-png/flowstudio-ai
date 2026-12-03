@@ -44,12 +44,12 @@ Silnik reguł działa w przeglądarce. Przeglądarka generuje też PDF do pobran
 - Odpowiedzi i postęp diagnozy zapisują się w tej przeglądarce. Wysyłka do AI, wysyłka raportu na własny adres i przekazanie prośby o rozmowę mają oddzielne zgody i podgląd przekazywanych danych.
 - Strona [Prywatność](FlowStudio-AI-Vercel/prywatnosc.html) opisuje cele wysyłki, odbiorców, okres przechowywania, prawa użytkownika oraz sposób usunięcia lokalnego zapisu.
 - Vercel Web Analytics zbiera statystyki odwiedzin bez ciasteczek. Aplikacja przekazuje wirtualne adresy etapów bez parametrów, fragmentów, numeru pytania, odpowiedzi i danych formularzy. Skrypt Vercel może osobno zarejestrować adres strony odsyłającej, jeśli przeglądarka go udostępni.
-- Konfiguracja wdrożenia ustawia nagłówki `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` i `Permissions-Policy`. Funkcje wysyłające dane weryfikują pochodzenie i rozmiar żądania oraz zgodę.
+- Konfiguracja wdrożenia ustawia nagłówki `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` i `Permissions-Policy`. Funkcje wysyłające dane weryfikują pochodzenie i rozmiar żądania oraz zgodę.
 
 ## Jakość
 
 - [Testy silnika](tests/engine.test.mjs) obejmują 32 zaliczane przypadki i 3 przypadki oznaczone jako `TODO`. W tym zestawie 12 zapisanych wcześniej scenariuszy (testy golden) pozwala porównać ranking, godziny i kwoty.
-- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) raportuje 12 zaliczonych pozycji, w tym 8 scenariuszy w Chromium. Sprawdza między innymi zgody, wysyłkę z atrapami usług, PDF, analitykę, stronę prywatności i nawigację Wstecz/Dalej w przeglądarce.
+- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) raportuje 13 zaliczonych pozycji, w tym 9 scenariuszy w Chromium. Sprawdza między innymi zgody, wysyłkę z atrapami usług, PDF, analitykę, politykę CSP, stronę prywatności i nawigację Wstecz/Dalej w przeglądarce.
 - [GitHub Actions](.github/workflows/tests.yml) uruchamia oba zestawy dla pull requestów do `main` i zmian na tej gałęzi. Historię pracy przez pull requesty pokazują m.in. [PR #1 o prywatności](https://github.com/krysznaaa-png/flowstudio-ai/pull/1) i [PR #2 o analityce](https://github.com/krysznaaa-png/flowstudio-ai/pull/2).
 - Interfejs wspiera obsługę klawiaturą, widoczny fokus, przechodzenie fokusu po zmianie widoku i komunikaty dla czytników ekranu. Testy obejmują również układ przy szerokości 320 px.
 

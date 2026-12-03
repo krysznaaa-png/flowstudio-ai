@@ -16,6 +16,9 @@ const analyzePath = path.join(app,'api/analyze.js');
 const starterKitPath = path.join(app,'api/starter-kit.js');
 const status = require(path.join(app,'api/status.js'));
 const sendReport = require(path.join(app,'api/send-report.js'));
+const vercelConfig = require(path.join(app,'vercel.json'));
+const {key:cspHeader,value:cspPolicy} = vercelConfig.headers.find(rule=>rule.source==='/(.*)').headers
+  .find(header=>header.key==='Content-Security-Policy');
 const localLimitMessage = 'Za dużo prób. Spróbuj ponownie za kwadrans.';
 const aiErrorMessage = 'Nie udało się przygotować dodatkowych wskazówek. Twój raport jest dostępny.';
 const aiButton = 'Poproś AI o dodatkowe wskazówki';
@@ -83,9 +86,10 @@ async function startSite(t,analyze){
   const handlers={'/api/analyze':analyze,'/api/starter-kit':freshEndpoint(starterKitPath),'/api/status':status,'/api/send-report':sendReport};
   const errors=[];
   const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
-    '.js':'text/javascript; charset=utf-8','.jpg':'image/jpeg','.woff':'font/woff'};
+    '.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.woff':'font/woff'};
   const server=https.createServer({key:await fs.readFile(key),cert:await fs.readFile(cert)},async (req,res)=>{
     try{
+      res.setHeader(cspHeader,cspPolicy);
       const {pathname}=new URL(req.url,'https://localhost');
       if(Object.hasOwn(handlers,pathname)){
         const chunks=[];
@@ -516,6 +520,74 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await aiPage.close();
     }
     await page.close();
+    assert.deepEqual(errors,[]);
+  });
+
+  await t.test('CSP pozwala użyć przykładu, PDF-u, formularza, AI i strony prywatności',async st=>{
+    upstream=200;
+    planSize=1;
+    const {origin,errors}=await startSite(st,freshEndpoint(analyzePath));
+    const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+    st.after(()=>browser.close());
+    const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
+    const consoleErrors=[];
+    const violations=[];
+    await page.exposeFunction('recordCspViolation',violation=>violations.push(violation));
+    await page.addInitScript(()=>{
+      document.addEventListener('securitypolicyviolation',event=>{
+        window.recordCspViolation({directive:event.effectiveDirective,url:event.blockedURI});
+      });
+    });
+    page.on('console',message=>{
+      if(message.type()==='error')consoleErrors.push(message.text());
+    });
+    page.on('pageerror',error=>errors.push(error));
+
+    await page.route('**/_vercel/insights/script.js',route=>route.fulfill({
+      contentType:'application/javascript',
+      body:`
+        let beforeSend = event => event;
+        window.va = (command, data) => {
+          if (command === 'beforeSend') beforeSend = data;
+          if (command === 'pageview') {
+            const event = beforeSend({type:'pageview', url:new URL(data.path, location.origin).href});
+            if (event) fetch('/_vercel/insights/view', {method:'POST', body:JSON.stringify({o:event.url})});
+          }
+        };
+        for (const [command, data] of window.vaq || []) window.va(command, data);
+      `,
+    }));
+    await page.route('**/_vercel/insights/view',route=>route.fulfill({status:204}));
+
+    const firstView=page.waitForResponse(origin+'/_vercel/insights/view');
+    const response=await page.goto(origin);
+    assert.equal(response.headers()['content-security-policy'],cspPolicy);
+    assert.equal((await firstView).request().postDataJSON().o,origin+'/');
+    await page.getByRole('button',{name:'Zobacz fikcyjny przykład',exact:true}).click();
+    await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+
+    const download=page.waitForEvent('download');
+    await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
+    const pdf=await fs.readFile(await (await download).path());
+    assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+
+    await page.locator('.inline-cta [data-action=advisor]').click();
+    const form=page.locator('#advisor-form');
+    await form.getByLabel('Imię',{exact:true}).fill('Anna');
+    await form.getByRole('button',{name:'Wstecz'}).click();
+    await page.getByRole('button',{name:aiButton,exact:true}).click();
+    const aiDialog=page.getByRole('dialog');
+    await aiDialog.getByRole('checkbox').check();
+    await aiDialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
+    await page.locator('.ai-panel li').first().waitFor();
+
+    const privacy=page.waitForResponse(origin+'/prywatnosc.html');
+    await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
+    assert.equal((await privacy).headers()['content-security-policy'],cspPolicy);
+    await page.getByRole('heading',{name:'Prywatność',level:1}).waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    assert.deepEqual(violations,[]);
+    assert.deepEqual(consoleErrors,[]);
     assert.deepEqual(errors,[]);
   });
 });

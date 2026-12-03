@@ -172,7 +172,7 @@ for (const [description, preference, totalHours, expected] of [
   });
 }
 
-test('konfiguracja Vercel ustawia cztery nagłówki i zachowuje limity funkcji', () => {
+test('konfiguracja Vercel ustawia nagłówki, w tym CSP, i zachowuje limity funkcji', () => {
   const config = JSON.parse(readFileSync(new URL('../FlowStudio-AI-Vercel/vercel.json', import.meta.url), 'utf8'));
   assert.equal(config.version, 2);
   assert.deepEqual(config.functions, {
@@ -186,6 +186,13 @@ test('konfiguracja Vercel ustawia cztery nagłówki i zachowuje limity funkcji',
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      {
+        key: 'Content-Security-Policy',
+        value: [
+          "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+          "font-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+        ].join('; '),
+      },
     ],
   }]);
 });
