@@ -310,8 +310,10 @@ export function buildReport(input, inputRate = null) {
 
 export function leadRating(preference, totalHours) {
   const p = normalizePreference(preference);
-  if ((p.expectations === 'help' && p.timing === 'month') || totalHours > 150) return 'Gorący';
-  if (p.expectations === 'advice' || p.timing === 'quarter') return 'Ciepły';
+  const quickHelp = p.expectations === 'help' && p.timing === 'month';
+  const lowTimeCost = isLowTimeCost({ totalHours });
+  if ((quickHelp && !lowTimeCost) || totalHours > 150) return 'Gorący';
+  if (p.expectations === 'advice' || p.timing === 'quarter' || (quickHelp && lowTimeCost)) return 'Ciepły';
   return 'Zimny';
 }
 

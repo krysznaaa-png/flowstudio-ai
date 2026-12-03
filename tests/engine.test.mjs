@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   buildReport,
   hoursText,
+  leadRating,
   makeExample,
   moneyText,
   normalizeAnswers,
@@ -132,6 +133,38 @@ test('surowe i znormalizowane odpowiedzi dają identyczny raport', () => {
   for (const { name, answers, rate } of fixtures) {
     assert.deepEqual(buildReport(answers, rate), buildReport(normalizeAnswers(answers), rate), name);
   }
+});
+
+const quickHelp = { expectations: 'help', timing: 'month' };
+for (const [description, preference, totalHours, expected] of [
+  ['pomoc w miesiąc, 10 godz.', quickHelp, 10, 'Ciepły'],
+  ['pomoc w miesiąc, 20 godz.', quickHelp, 20, 'Gorący'],
+  ['pomoc w miesiąc, tylko problemy jakościowe', quickHelp, null, 'Gorący'],
+  ['bez deklaracji, 151 godz.', {}, 151, 'Gorący'],
+  ['porada, 5 godz.', { expectations: 'advice' }, 5, 'Ciepły'],
+  ['bez deklaracji, 50 godz.', {}, 50, 'Zimny'],
+]) {
+  test(`etykieta leadu · ${description} → ${expected}`, () => {
+    assert.equal(leadRating(preference, totalHours), expected);
+  });
+}
+
+test('konfiguracja Vercel ustawia cztery nagłówki i zachowuje limity funkcji', () => {
+  const config = JSON.parse(readFileSync(new URL('../FlowStudio-AI-Vercel/vercel.json', import.meta.url), 'utf8'));
+  assert.equal(config.version, 2);
+  assert.deepEqual(config.functions, {
+    'api/analyze.js': { maxDuration: 60 },
+    'api/starter-kit.js': { maxDuration: 60 },
+  });
+  assert.deepEqual(config.headers, [{
+    source: '/(.*)',
+    headers: [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+    ],
+  }]);
 });
 
 test.todo('effort dzieli wszystkie wyniki przez tę samą wartość, więc kolejność się nie zmienia. Przykład: 12-mieszane-effort, tools=nobody i barrier=knowledge.');

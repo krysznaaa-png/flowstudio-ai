@@ -644,9 +644,10 @@ function privacyNotice(action) {
   const controller='Administratorem danych jest Krystyna Kułakowska, kontakt: '+publicAdvisorContact.email+'. ';
   const rights='Możesz w każdej chwili wycofać zgodę, zażądać dostępu do danych, ich poprawienia lub usunięcia, pisząc na powyższy adres. Przysługuje Ci skarga do Prezesa UODO.';
   const aiRecipient=' Jeśli korzystasz z opcji AI, odbiorcą danych przekazanych do analizy jest również OpenAI.';
+  const retention='Dane przechowuję tylko tak długo, jak potrzeba, by odpowiedzieć na Twoją prośbę, nie dłużej niż 12 miesięcy; usuwam je wcześniej na Twoje żądanie lub po wycofaniu zgody.';
   const details=action==='advisor'
-    ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' Dane przechowuję do 12 miesięcy albo do wycofania zgody. '+rights
-    : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' Dane przechowuję do 12 miesięcy albo do wycofania zgody. Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
+    ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' '+retention+' '+rights
+    : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' '+retention+' Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
   return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details)+'</div></details>';
 }
 function selfForm() {

@@ -76,7 +76,7 @@ export function ownerDependence(answer, team) {
   return { ...result, context };
 }
 
-export const contactPromise = 'Odezwę się w 2 dni robocze, bez zobowiązań.';
+export const contactPromise = 'Odezwę się zwykle w ciągu 2–3 dni roboczych, bez zobowiązań.';
 export function contactLabel(index) {
   return 'Poproś o rozmowę o punkcie ' + (index + 1);
 }

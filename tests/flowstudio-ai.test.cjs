@@ -393,10 +393,25 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       ['20261207','20261208','20261209','20261210','20261211']);
     for(const {task} of starterKit.weekPlan)assert.ok(ics.includes('DESCRIPTION:'+task));
     await page.clock.setFixedTime(new Date());
+
+    const pdfDownload=page.waitForEvent('download');
+    await button('Pobierz raport (PDF)').click();
+    const pdf=await fs.readFile(await (await pdfDownload).path());
+    assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+
+    const retentionNotice='Dane przechowuję tylko tak długo, jak potrzeba, by odpowiedzieć na Twoją prośbę, nie dłużej niż 12 miesięcy; usuwam je wcześniej na Twoje żądanie lub po wycofaniu zgody.';
+    const replyPromise='Odezwę się zwykle w ciągu 2–3 dni roboczych, bez zobowiązań.';
+    await page.getByText(replyPromise,{exact:true}).waitFor();
+    await button('Wyślij raport na mój e-mail').click();
+    const selfForm=page.locator('#self-form');
+    await selfForm.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
+    assert.ok((await selfForm.innerText()).includes(retentionNotice));
     await button('Poproś o rozmowę o punkcie 2').first().click();
+    assert.ok((await page.locator('.card.narrow').innerText()).includes(replyPromise));
     await page.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     const notice=await page.locator('#advisor-form details').filter({hasText:'Jak przetwarzam Twoje dane'}).innerText();
     for(const provider of ['Vercel','Resend','OpenAI'])assert.match(notice,new RegExp(provider));
+    assert.ok(notice.includes(retentionNotice));
     await page.getByLabel('Imię',{exact:true}).fill('Test lokalny');
     await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');
     await page.locator('input[name=mail-consent]').check();
@@ -406,6 +421,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(delivery.status(),200);
     assert.equal(Object.hasOwn(delivery.request().postDataJSON(),'rate'),false);
     await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
+    await page.getByText(replyPromise,{exact:true}).waitFor();
     assert.equal(sentMail.length,1);
     assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
     assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
