@@ -130,9 +130,11 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
   let starterUpstream=200, starterResponse=starterKit;
   const starterInputs=[];
   const sentMail=[];
+  const deliveryKeys=[];
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     const body=JSON.parse(options.body);
     if(url==='https://api.resend.com/emails'){
+      deliveryKeys.push(options.headers['Idempotency-Key']);
       sentMail.push(body);
       return Response.json({id:'local-mail'});
     }
@@ -406,7 +408,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const selfForm=page.locator('#self-form');
     await selfForm.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     assert.ok((await selfForm.innerText()).includes(retentionNotice));
-    await button('Poproś o rozmowę o punkcie 2').first().click();
+    await page.locator('[data-action=pick-priority]').nth(0).click();
+    await button('Poproś o rozmowę o punkcie 1').first().click();
     assert.ok((await page.locator('.card.narrow').innerText()).includes(replyPromise));
     await page.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     const notice=await page.locator('#advisor-form details').filter({hasText:'Jak przetwarzam Twoje dane'}).innerText();
@@ -424,10 +427,87 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.getByText(replyPromise,{exact:true}).waitFor();
     assert.equal(sentMail.length,1);
     assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
-    assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
+    assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 1. '+report.top[0].title));
+    await page.getByText('Wysłano punkt 1: '+report.top[0].title,{exact:true}).waitFor();
+    await button('Wróć do raportu').click();
+    await page.locator('[data-action=pick-priority]').nth(1).click();
+    await button('Poproś o rozmowę o punkcie 2').first().click();
+    assert.equal(await page.locator('input[name=mail-consent]').isChecked(),false);
+    await page.getByLabel('Imię',{exact:true}).fill('Test lokalny');
+    await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');
+    await page.locator('input[name=mail-consent]').check();
+    await button('Wyślij diagnozę').click();
+    await page.getByText('Wysłano punkt 2: '+report.top[1].title,{exact:true}).waitFor();
+    assert.equal(sentMail.length,2);
+    assert.notEqual(deliveryKeys[0],deliveryKeys[1]);
+    assert.ok(sentMail[1].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
     assert.ok(sentMail[0].text.includes(logic.rateAssumption));
     assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
+    const long=JSON.parse(await fs.readFile(path.join(__dirname,'golden/07-maksymalne-wartosci.json'),'utf8')).answers;
+    const solo=JSON.parse(await fs.readFile(path.join(__dirname,'golden/02-solo-jakosciowe.json'),'utf8')).answers;
+    const documents=[sentMail[0],sentMail[1]];
+    for(const [index,answers] of [long,solo].entries()){
+      const req=analysisRequest(input,'192.0.2.'+(160+index));
+      req.body={action:'self',email:'pdf'+index+'@example.com',consent:true,requestId:crypto.randomUUID(),requestTime:Date.now(),answers};
+      assert.equal((await call(sendReport,req)).code,200);
+      documents.push(sentMail.at(-1));
+    }
+    for(const [index,message] of documents.entries()){
+      const bytes=Buffer.from(message.attachments[0].content,'base64');
+      const info=execFileSync('pdfinfo',['-'],{input:bytes,encoding:'utf8'});
+      assert.match(info,/^Pages:\s+1$/m);
+      assert.match(info,/Page size:.*\(A4\)/);
+      const text=execFileSync('pdftotext',['-','-'],{input:bytes,encoding:'utf8'}).replace(/\s+/gu,' ');
+      const source=[report,report,logic.buildReport(long,100),logic.buildReport(solo,100)][index];
+      for(const item of source.top)assert.ok(text.includes('Wskazówka: '+item.tip));
+    }
+    for(const action of ['advisor','self']){
+      const {page:formPage}=await openReport();
+      let reads=0;
+      await formPage.route('**/api/send-report',route=>{
+        assert.equal(route.request().method(),'GET');
+        return ++reads===1?route.abort():route.fulfill({json:{advisor:true,self:true}});
+      });
+      await formPage.locator('[data-action='+action+']').first().click();
+      const form=formPage.locator('#'+action+'-form');
+      const retry=form.getByRole('button',{name:'Sprawdź ponownie'});
+      await retry.waitFor();
+      const address=form.locator('input[type=email]');
+      await address.fill('test@example.com');
+      await form.getByRole('checkbox').check();
+      const submit=form.locator('[type=submit]');
+      assert.equal(await submit.isDisabled(),true);
+      await retry.click();
+      await retry.waitFor({state:'hidden'});
+      assert.equal(await submit.isEnabled(),true);
+      assert.equal(await address.inputValue(),'test@example.com');
+      assert.equal(reads,2);
+      await formPage.close();
+    }
+    for(const code of [200,502]){
+      const {page:aiPage}=await openReport();
+      let release;
+      const gate=new Promise(resolve=>{release=resolve;});
+      await aiPage.route('**/api/analyze',async route=>{
+        await gate;
+        await route.fulfill({status:code,json:{plan:{findings:[]}}});
+      });
+      await aiPage.getByRole('button',{name:aiButton}).click();
+      await aiPage.locator('#ai-form input').check();
+      await aiPage.locator('#ai-form [type=submit]').click();
+      await aiPage.locator('[data-action=self]').click();
+      const address=aiPage.locator('#self-email'), consent=aiPage.locator('#self-form input[type=checkbox]');
+      await address.fill('test@example.com');
+      await consent.check();
+      await address.focus();
+      release();
+      await aiPage.getByText(code===200?'AI nie znalazło nic ponad raport.':aiErrorMessage,{exact:true}).waitFor();
+      assert.equal(await address.inputValue(),'test@example.com');
+      assert.ok(await consent.isChecked());
+      assert.ok(await address.evaluate(el=>document.activeElement===el));
+      await aiPage.close();
+    }
     await page.close();
     assert.deepEqual(errors,[]);
   });

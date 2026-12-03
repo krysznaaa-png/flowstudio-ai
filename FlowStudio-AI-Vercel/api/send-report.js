@@ -77,7 +77,7 @@ async function buildPdf(report, logic, example, requestTime) {
     { text:'Twoja diagnoza firmy',style:'title' },
     ...(example ? [{text:'Przykład fikcyjny',bold:true}] : []),
     report.totalHours===null
-      ? { text:noTimeEstimate,fontSize:15,margin:[0,3,0,5] }
+      ? { text:noTimeEstimate,fontSize:15,margin:[0,1,0,2] }
       : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric],style:'lead' },
     ...(metric ? [{text:rateAssumption,style:'muted'}] : []),
     ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
@@ -90,8 +90,9 @@ async function buildPdf(report, logic, example, requestTime) {
     const value = moneyText(item.hours,report.rate);
     content.push({ text:(index+1)+'. '+item.title,style:'heading' },
       { text:hoursText(item.hours)+(value?' · '+value:''),style:'muted' },
-      { text:'Sposób wykonania w pierwszym tygodniu',bold:true,margin:[0,5,0,2] },
+      { text:'Sposób wykonania w pierwszym tygodniu',bold:true,margin:[0,3,0,1] },
       { text:item.first },
+      ...(item.tip ? [{ text:'Wskazówka: '+item.tip }] : []),
       { text:'Przewidywany nakład: '+item.time },
       { text:'Jak zmierzyć efekt: '+item.measure },
       { text:'Uzasadnienie: '+item.reason },
@@ -100,15 +101,18 @@ async function buildPdf(report, logic, example, requestTime) {
   });
   for (const condition of conditions) content.push({ text:condition,style:'muted' });
   content.push({ text:'Twoje odpowiedzi',style:'heading' });
-  for (const [question,value] of answerRows(report.answers)) content.push({ text:[{text:question+' ',bold:true},value] });
+  const responses = answerRows(report.answers).flatMap(([question,value],index) => [
+    { text:(index ? '   •   ' : '') + question + ' ',bold:true }, value
+  ]);
+  content.push({ text:responses,fontSize:8 });
   if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,8,0,0] });
   content.push({ text:[{text:'Jak liczymy? ',bold:true},calculationExplanation],style:'muted',fontSize:8.5,margin:[0,8,0,0] });
   const pdf = printer.createPdfKitDocument({
-    content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageMargins:[44,45,44,45], defaultStyle:{ font:'Roboto',fontSize:10,lineHeight:1.16,color:'#263b31' },
+    content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageSize:'A4', pageMargins:[22,20,22,20], defaultStyle:{ font:'Roboto',fontSize:8.2,lineHeight:1,color:'#263b31' },
     styles:{
-      brand:{ fontSize:14,bold:true,color:'#245b46' },title:{ fontSize:25,bold:true,margin:[0,8,0,10] },
-      lead:{ fontSize:12,bold:true,margin:[0,3,0,5] },muted:{ color:'#53655c',margin:[0,3,0,5] },
-      heading:{ fontSize:15,bold:true,margin:[0,16,0,4],color:'#214e3f' }
+      brand:{ fontSize:14,bold:true,color:'#245b46' },title:{ fontSize:18,bold:true,margin:[0,2,0,4] },
+      lead:{ fontSize:10,bold:true,margin:[0,2,0,2] },muted:{ color:'#53655c',margin:[0,1,0,2] },
+      heading:{ fontSize:11,bold:true,margin:[0,3,0,1],color:'#214e3f' }
     }
   });
   return new Promise((resolve,reject) => {

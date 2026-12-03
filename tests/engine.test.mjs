@@ -193,3 +193,10 @@ test('konfiguracja Vercel ustawia cztery nagłówki i zachowuje limity funkcji',
 test.todo('effort dzieli wszystkie wyniki przez tę samą wartość, więc kolejność się nie zmienia. Przykład: 12-mieszane-effort, tools=nobody i barrier=knowledge.');
 test.todo('Reguła nieobecności może wyprzeć wybrany problem z top. Przykład: 05-niezaleznosc-dwie-reguly, absence=stops i trzy zgłoszone problemy.');
 test.todo('Ranking dodaje punkty skutku do godzin. Przykład: 03-zespol-trzy-mierzalne, status ma 2,4 godz. i 40 punktów za utratę klienta.');
+
+test('grafik dla firmy jednoosobowej uwzględnia potwierdzenie terminu klientowi', () => {
+  const input = {...makeExample(), team:'solo', problems:['schedule'], scales:{schedule:{frequency:'daily', duration:'5', error:'none'}}};
+  const item = buildReport(input,100).items.find(row=>row.id==='schedule');
+  assert.doesNotMatch(JSON.stringify(item),/zespół|wykonawc|każdej osoby/iu);
+  assert.equal(item.after[1],'Potwierdzasz zmianę terminu klientowi');
+});

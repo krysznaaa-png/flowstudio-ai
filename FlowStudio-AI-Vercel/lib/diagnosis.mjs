@@ -288,6 +288,12 @@ export function buildReport(input, inputRate = null) {
     const soloVariant = answers.team === 'solo' && ['owner','independence'].includes(recommendation.id);
     const item = {
       ...recommendation,
+      ...(answers.team === 'solo' && recommendation.id === 'schedule' ? {
+        first: 'Przenieś zlecenia z najbliższego tygodnia do jednego kalendarza lub listy. Ustal zasadę: każdą zmianę terminu od razu zapisujesz i potwierdzasz klientowi.',
+        tip: 'Na start wystarczy jeden kalendarz z osobnym kolorem dla każdego rodzaju zlecenia – nie zaczynaj od nowego systemu.',
+        measure: 'Policz w tygodniu terminy zmienione bez potwierdzenia klienta i zlecenia bez zapisanego terminu. Cel: zero.',
+        after: [recommendation.after[0], 'Potwierdzasz zmianę terminu klientowi'],
+      } : {}),
       ...(soloVariant ? (recommendation.id === 'owner' ? soloOwner : soloContinuity) : {}),
       ...(recommendation.id === 'independence' && answers.absence === 'unknown' ? {
         ...unknownAbsence,

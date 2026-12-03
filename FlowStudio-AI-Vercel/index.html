@@ -384,7 +384,7 @@ let storageAvailable = true;
 let mailStatus = null;
 let mailStatusRequest = null;
 let emailRequest = { advisor:null,self:null };
-let sent = { advisor:false,self:false };
+let sent = { advisorPoints:new Set(),self:false };
 let aiEnabled = false;
 let ai = { busy:false, suggestions:[], error:'' };
 let starter = null;
@@ -666,10 +666,14 @@ function reportScreen(result) {
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
     contactCard(result);
 }
+function mailUnavailable(action) {
+  return mailStatus==='error' || mailStatus?.[action]===false;
+}
 function availability(action) {
-  if(mailStatus?.[action]!==false)return '';
-  return action==='advisor'?'<div class="notice">Wysyłka e-mail jest chwilowo niedostępna.'+directContact()+'</div>':
-    '<p class="notice">Wysyłka e-mail jest chwilowo niedostępna. Możesz pobrać raport jako PDF.</p>';
+  if(!mailUnavailable(action))return '';
+  const retry=button('Sprawdź ponownie','check-mail');
+  return action==='advisor'?'<div class="notice">Wysyłka e-mail jest chwilowo niedostępna.'+directContact()+retry+'</div>':
+    '<p class="notice">Wysyłka e-mail jest chwilowo niedostępna. Możesz pobrać raport jako PDF.</p>'+retry;
 }
 function privacyNotice(action) {
   const controller='Administratorem danych jest Krystyna Kułakowska, kontakt: '+publicAdvisorContact.email+'. ';
@@ -688,7 +692,7 @@ function selfForm() {
     '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="self"></div></details>'+
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na wysłanie raportu z moimi odpowiedziami w PDF-ie na podany adres.</label>'+
     privacyNotice('self')+
-    '<div data-mail-availability>'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailStatus?.self===false?'disabled':'')+'>Wyślij mój raport</button>'+errorLine('self-status'))+'</form>';
+    '<div data-mail-availability>'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailUnavailable('self')?'disabled':'')+'>Wyślij mój raport</button>'+errorLine('self-status'))+'</form>';
 }
 function optionalPreferenceField(key) {
   const {label,options}=QUESTIONS[key];
@@ -700,7 +704,8 @@ function optionalPreferenceField(key) {
     ).join('')+'</select></div>';
 }
 function advisorForm() {
-  if(sent.advisor) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p class="lead">'+contactPromise+'</p>'+button('Wróć do raportu','return-report')+'</section>';
+  const report=currentReport(), index=priorityIndex(report), point=report.top[index];
+  if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Wysłano punkt '+(index+1)+': '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p>'+button('Wróć do raportu','return-report')+'</section>';
   return '<section class="card narrow"><h1 tabindex="-1">'+contactLabel(priorityIndex(currentReport()))+'</h1>'+
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+
@@ -713,7 +718,7 @@ function advisorForm() {
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na przekazanie diagnozy, odpowiedzi i podanych danych kontaktowych Krystynie Kułakowskiej.</label>'+
     privacyNotice('advisor')+
     '<div data-mail-availability>'+availability('advisor')+'</div><div class="actions">'+button(icon('arrow-left')+'Wstecz','contact-back')+
-    '<button type="submit" class="btn primary" '+(mailStatus?.advisor===false?'disabled':'')+'>Wyślij diagnozę</button></div>'+errorLine('advisor-status')+'</form></section>';
+    '<button type="submit" class="btn primary" '+(mailUnavailable('advisor')?'disabled':'')+'>Wyślij diagnozę</button></div>'+errorLine('advisor-status')+'</form></section>';
 }
 function payloadFor(form,action,result=currentReport()) {
   const data={ action, answers:result.answers, example:state.example };
@@ -741,7 +746,7 @@ function updatePreview(form,action) {
     '</dl><h4>Raport w załączniku</h4><p>'+esc(estimate)+'</p>'+
     (cost?'<p>'+esc(rateAssumption)+'</p>':'')+
     (isLowTimeCost(result)?'<p>'+esc(lowTimeCostNote)+'</p>':'')+
-    '<ol>'+result.top.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+' '+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
+    '<ol>'+result.top.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+'</p>'+(item.tip?'<p>Wskazówka: '+esc(item.tip)+'</p>':'')+'<p>'+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
     (item.condition?'<p>'+esc(item.condition)+'</p>':'')+'<p>Dziś — '+esc(item.today.join(' → '))+'</p><p>Po zmianie — '+esc(item.after.join(' → '))+'</p></li>').join('')+'</ol>';
 }
 function syncFormAvailability() {
@@ -750,14 +755,16 @@ function syncFormAvailability() {
     const submit=form?.querySelector('[type="submit"]');
     if(!submit)continue;
     form.querySelector('[data-mail-availability]').innerHTML=availability(action);
-    submit.disabled=Boolean(form.dataset.busy)||mailStatus?.[action]===false;
+    submit.disabled=Boolean(form.dataset.busy)||mailUnavailable(action);
   }
 }
-function checkMail() {
-  if(mailStatusRequest || mailStatus)return;
+function checkMail(force=false) {
+  if(mailStatusRequest || (!force && mailStatus && mailStatus!=='error'))return;
   mailStatusRequest=fetch('/api/send-report',{cache:'no-store',signal:AbortSignal.timeout(6000)})
-    .then(async response=>{if(!response.ok)throw new Error();mailStatus=await response.json();})
-    .catch(()=>{mailStatus={advisor:false,self:false};})
+    .then(async response=>{if(!response.ok)throw new Error();const status=await response.json();
+      if(typeof status?.advisor!=='boolean'||typeof status.self!=='boolean')throw new Error();
+      mailStatus=status;})
+    .catch(()=>{mailStatus='error';})
     .finally(()=>{mailStatusRequest=null;syncFormAvailability();});
 }
 const preparationStages = ['Sprawdzam komplet odpowiedzi','Obliczam podsumowanie czasu i kosztu','Przygotowuję raport i kolejność działań'];
@@ -829,9 +836,9 @@ function render(focus=false,{report,html,animate=false}={}) {
     syncAiPanel();
     syncStarterPanel();
     if(animate)revealResult(report);
-    checkMail();
+    if(showSelf)checkMail();
   }
-  else if(state.stage==='contact')root.innerHTML=advisorForm();
+  else if(state.stage==='contact'){root.innerHTML=advisorForm();checkMail();}
   for(const action of ['advisor','self']){
     const form=document.getElementById(action+'-form');
     if(form)updatePreview(form,action);
@@ -846,7 +853,7 @@ function go(stage,options) {
 }
 function resetTransient() {
   recoveryShare=0.5;
-  sent={advisor:false,self:false};emailRequest={advisor:null,self:null};
+  sent={advisorPoints:new Set(),self:false};emailRequest={advisor:null,self:null};
   ai={busy:false,suggestions:[],error:''};starter=null;showSelf=false;pdfDownload=null;
 }
 function scrollToPriorities() {
@@ -991,7 +998,7 @@ async function requestAi(form) {
   ai=flight;
   const input=aiInput(currentReport());
   dialog.close();
-  render();
+  syncAiPanel();
   try {
     const response=await fetch('/api/analyze',{
       method:'POST', headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
@@ -1006,10 +1013,10 @@ async function requestAi(form) {
   }catch{
     if(ai===flight)ai={busy:false,suggestions:[],error:'Nie udało się przygotować dodatkowych wskazówek. Twój raport jest dostępny.'};
   }
-  if(state.stage==='report' && ai!==flight)render();
+  if(state.stage==='report')syncAiPanel();
 }
 async function sendMail(form,action) {
-  if(!form.elements.namedItem('mail-consent').checked || form.dataset.busy || mailStatus?.[action]===false)return;
+  if(!form.elements.namedItem('mail-consent').checked || form.dataset.busy || mailUnavailable(action))return;
   const result=currentReport();
   const status=document.getElementById(action+'-status');
   const data=payloadFor(form,action,result), snapshot=JSON.stringify(data);
@@ -1019,6 +1026,7 @@ async function sendMail(form,action) {
   form.dataset.busy='1';button.disabled=true;
   const initial=button.textContent;
   const flight=emailRequest[action];
+  const receipts=sent;
   button.textContent='Wysyłam…';
   status.innerHTML=statusPanel('loading','Wysyłamy wiadomość z Twoim raportem.');
   try{
@@ -1031,8 +1039,9 @@ async function sendMail(form,action) {
       const message=response.status===503&&action==='advisor'?'Wysyłka e-mail jest chwilowo niedostępna.':result.error;
       throw new Error(message||'Nie udało się potwierdzić wysyłki.');
     }
-    if(emailRequest[action]===flight){
-      sent[action]=true;
+    if(receipts===sent){
+      if(action==='advisor')receipts.advisorPoints.add(data.priority);
+      else sent.self=true;
       if(form.isConnected)render(true);
     }
   }catch(error){
@@ -1041,7 +1050,7 @@ async function sendMail(form,action) {
       const message=error.name==='TimeoutError'?'Nie udało się potwierdzić wysyłki.':error.message;
       status.innerHTML=statusPanel('error',message,'retry-mail')+fallback;
     }
-  }finally{delete form.dataset.busy;button.disabled=mailStatus?.[action]===false;button.textContent=initial;}
+  }finally{delete form.dataset.busy;button.disabled=mailUnavailable(action);button.textContent=initial;}
 }
 
 root.addEventListener('load',event=>{
@@ -1138,6 +1147,7 @@ document.addEventListener('click',event=>{
     const report=currentReport();
     downloadCalendarEvent(report.top[priorityIndex(report)]);
   }
+  if(action==='check-mail')checkMail(true);
   if(action==='advisor')go('contact');
   if(action==='contact-back'||action==='return-report')go('report');
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
