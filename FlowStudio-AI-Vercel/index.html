@@ -412,7 +412,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 <main id="app" tabindex="-1"></main>
 <dialog id="ai-dialog" aria-labelledby="ai-title"></dialog>
 <dialog id="starter-dialog" aria-labelledby="starter-consent-title"></dialog>
-<footer><span translate="no">FlowStudio AI</span>, Krystyna Kułakowska, Senior System Analyst</footer>
+<footer><span translate="no">FlowStudio AI</span>, Krystyna Kułakowska, Senior System Analyst · <a href="./prywatnosc.html">Prywatność</a></footer>
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './lib/diagnosis.mjs';
@@ -532,6 +532,7 @@ function start() {
     '<h1>Sprawdź, co zabiera czas w&nbsp;Twojej firmie</h1><p class="lead">Odpowiedz na kilka pytań. Dostaniesz listę zmian i&nbsp;konkretny pierwszy krok na ten tydzień.</p>'+
     '<p class="hero-meta">Zajmie ok. 5&nbsp;minut. Bez logowania, wynik od razu.</p>'+
     '<ul class="hero-benefits"><li>Ile czasu zabierają Ci powtarzalne problemy i ile to warte</li><li>Od czego zacząć: 3 priorytety z&nbsp;planem na pierwszy tydzień</li><li>Raport PDF do pobrania</li></ul>'+
+    '<details class="extra"><summary>Jak działa diagnoza?</summary><div>Liczby i kolejność priorytetów wyznaczają stałe reguły na podstawie Twoich odpowiedzi. Jeśli poprosisz o dodatkowe wskazówki i wyrazisz zgodę, przygotuje je AI. Twoje odpowiedzi zostają w tej przeglądarce do chwili, gdy zdecydujesz się je wysłać.</div></details>'+
     resume+'<div class="actions">'+
     (unfinished?'':button('Rozpocznij diagnozę','start',true))+
     button('Zobacz fikcyjny przykład','example')+
@@ -758,7 +759,7 @@ function privacyNotice(action) {
   const details=action==='advisor'
     ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' '+retention+' '+rights
     : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' '+retention+' Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
-  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+'</div></details>';
+  return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+' <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">Prywatność<span class="sr-only"> (otwiera się w nowej karcie)</span></a></div></details>';
 }
 function selfForm() {
   return '<form id="self-form" style="margin-top:18px"><h3>Wyślij raport na własny adres</h3>'+
