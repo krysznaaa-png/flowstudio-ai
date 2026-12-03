@@ -344,11 +344,19 @@ export async function downloadReport(report, example, priorityIndex = 0) {
   downloadBlob(blob, 'FlowStudio-raport.pdf');
 }
 
+// Niektóre przeglądarki zamieniają nazwę z literami spoza ASCII na „download”.
+export function asciiFilename(filename) {
+  const ascii = String(filename).replace(/ł/g, 'l').replace(/Ł/g, 'L')
+    .normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/[^\x20-\x7e]+/g, '-').replace(/-{2,}/g, '-');
+  return ascii.replace(/^-+/, '') || 'FlowStudio';
+}
+
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = filename;
+  link.download = asciiFilename(filename);
   document.body.append(link);
   link.click();
   link.remove();

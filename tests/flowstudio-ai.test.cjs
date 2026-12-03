@@ -382,7 +382,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const csvDownload=page.waitForEvent('download');
     await panel.getByRole('button',{name:'Pobierz CSV'}).click();
     const csvFile=await csvDownload, csv=await fs.readFile(await csvFile.path());
-    assert.equal(csvFile.suggestedFilename(),'FlowStudio-Rejestr-zgłoszeń.csv');
+    assert.equal(csvFile.suggestedFilename(),'FlowStudio-Rejestr-zgloszen.csv');
     assert.deepEqual(csv.subarray(0,3),Buffer.from([0xef,0xbb,0xbf]));
     assert.match(csv.toString(),/"Sprawa";"Następny krok";"Odpowiedzialność"\r\n/);
     assert.ok(csv.toString().includes('"Przykład: Zgłoszenie A";"\'=SUM(1;2)"'));
