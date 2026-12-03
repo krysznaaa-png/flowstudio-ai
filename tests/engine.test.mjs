@@ -200,3 +200,12 @@ test('grafik dla firmy jednoosobowej uwzględnia potwierdzenie terminu klientowi
   assert.doesNotMatch(JSON.stringify(item),/zespół|wykonawc|każdej osoby/iu);
   assert.equal(item.after[1],'Potwierdzasz zmianę terminu klientowi');
 });
+
+test('grafik solo nie używa języka zespołu, także po nieudanej wcześniejszej próbie', () => {
+  for (const history of ['no','returned']) {
+    const input = {...makeExample(), team:'solo', history, problems:['schedule'], scales:{schedule:{frequency:'daily', duration:'5', error:'none'}}};
+    const item = buildReport(input,100).items.find(row=>row.id==='schedule');
+    assert.doesNotMatch(JSON.stringify(item),/zespół|wykonawc|każdej osoby|dla wszystkich|kto jedzie|przekazujesz|osoby odpowiedzialnej|używacie/iu, history);
+    if (history === 'returned') assert.match(item.first,/których już używasz/);
+  }
+});

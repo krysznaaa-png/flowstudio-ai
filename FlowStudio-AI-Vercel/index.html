@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F6F5F0">
+<meta name="theme-color" content="#FFFFFF">
 <title>Diagnoza firmy – sprawdź, gdzie tracisz czas | FlowStudio AI</title>
 <meta name="description" content="Sprawdź, co zabiera czas w Twojej firmie i jaki jest koszt tej pracy. Odpowiedz na pytania, poznaj priorytety zmian i pobierz diagnozę z planem na pierwszy tydzień.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232E5B45'/%3E%3Cg fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6.5' y='6.5' width='8' height='8' rx='2'/%3E%3Cpath d='M10.5 14.5v4a2 2 0 0 0 2 2h4'/%3E%3Crect x='16.5' y='16.5' width='8' height='8' rx='2'/%3E%3C/g%3E%3C/svg%3E">
@@ -16,6 +16,8 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="pl_PL">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/bricolage-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/instrument-regular.woff" as="font" type="font/woff" crossorigin>
 <style>
 @font-face{font-family:"Bricolage Grotesque";src:url("assets/fonts/bricolage-bold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:"Instrument Sans";src:url("assets/fonts/instrument-regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
@@ -35,7 +37,8 @@
   --dark:var(--ink);--line:var(--rule);--light:var(--tint);--paper-white:var(--sheet);--loss:var(--pen);--radius:var(--r-ctl)
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(46,91,69,.12)}
+a,button,label,summary,select,input,textarea{touch-action:manipulation}
 body{margin:0;color:var(--ink);background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;font:16px/1.55 var(--text);font-feature-settings:"lnum","tnum" 0}
 button,input,select,textarea{font:inherit;color:inherit}
 button,summary{cursor:pointer}
@@ -43,13 +46,16 @@ a{color:var(--green);text-underline-offset:3px}
 a,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:3px}
 :focus-visible{outline:2px solid var(--focus)}
 [hidden]{display:none!important}
+.skip-link{position:absolute;left:16px;top:8px;z-index:10;padding:10px 16px;border-radius:var(--r-ctl);background:var(--green);color:#fff;font-weight:700;text-decoration:none;transform:translateY(-200%)}
+.skip-link:focus-visible{transform:none}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
 /* Nagłówek */
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--rule);background:var(--sheet);min-height:60px}
 .header-inner{width:min(1020px,100%);margin:auto;display:flex;justify-content:space-between;align-items:center}
-.brand{font:700 18px/1 var(--display);letter-spacing:-.01em;display:inline-flex;gap:10px;align-items:center;color:var(--ink);background:none;border:0;padding:5px 0;min-height:42px}
-.brand-icon{background:var(--green);color:#fff;width:32px;height:32px;border-radius:9px;display:grid;place-items:center}
+.brand{font:700 18px/1 var(--display);letter-spacing:-.01em;display:inline-flex;gap:10px;align-items:center;color:var(--ink);background:none;border:0;padding:5px 0;min-height:42px;text-decoration:none}
+.brand:hover .brand-icon{background:var(--hover)}
+.brand-icon{background:var(--green);color:#fff;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;transition:background-color .15s}
 .brand-icon svg{width:18px;height:18px}
 
 /* Układ */
@@ -86,6 +92,9 @@ strong{font-weight:700}
 .hero-author strong{color:var(--ink);font-weight:700}
 .resume-banner{margin-top:20px;padding:16px;border:1px dashed var(--control);background:var(--tint);border-radius:var(--r-ctl)}
 .resume-banner .actions{margin:0}
+.confirm-restart{margin-top:20px;padding:16px;border:1.5px solid var(--pen);border-radius:var(--r-ctl);background:var(--sheet)}
+.confirm-restart p{margin:0 0 4px;font-weight:700}
+.confirm-restart .actions{margin-top:12px}
 
 /* Przyciski */
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:24px}
@@ -102,7 +111,7 @@ strong{font-weight:700}
 .progress-parts{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .progress-parts li{display:grid;gap:6px;font-size:13px;color:var(--muted);min-width:0}
 .progress-parts .bar{height:8px;border-radius:4px;background:#DCE4DF;overflow:hidden}
-.progress-parts .bar i{display:block;height:100%;width:calc(var(--fill) * 100%);background:var(--green);transition:width .3s ease-out}
+.progress-parts .bar i{display:block;height:100%;width:100%;background:var(--green);transform:scaleX(var(--fill));transform-origin:left center;transition:transform .3s ease-out}
 .progress-parts .name{display:none}
 .progress-parts li.current .name{color:var(--ink);font-weight:700}
 .progress-estimate{margin:10px 0 0;font-size:14px;color:var(--muted)}
@@ -123,6 +132,7 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .question-buttons .primary{width:100%}
 .question-buttons .btn:not(.primary){border-color:transparent;padding-inline:4px;color:var(--green)}
 .question-buttons .btn:not(.primary):hover{background:none;text-decoration:underline}
+.question :is(input,textarea){scroll-margin-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .local-note{margin-top:16px;text-align:center}
 
 /* Raport: podsumowanie */
@@ -152,6 +162,7 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .recovery-scenarios::after{content:attr(data-three-quarters)}
 .recovery-switch{display:inline-flex;max-width:100%;margin:4px 0 8px;padding:3px;gap:3px;border:1px solid var(--control);border-radius:var(--r-ctl)}
 .recovery-switch button{min-height:44px;min-width:44px;padding:4px 10px;border:2px solid transparent;border-radius:6px;background:var(--sheet)}
+.recovery-switch button:hover:not([aria-checked="true"]){border-color:var(--control)}
 .recovery-switch button[aria-checked="true"]{background:var(--tint);border-color:var(--green);font-weight:700}
 .recovery-print{display:none}
 .recovery-hint{margin-bottom:8px}
@@ -164,6 +175,7 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .breakdown li:last-child{border-bottom:0;font-weight:700}
 .breakdown li>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .report-download{margin-top:20px}
+.pdf-note{margin:8px 0 0}
 .pdf-success{margin:0;color:var(--green);font-weight:700}
 .pdf-success:not(:empty){margin-top:8px}
 
@@ -294,7 +306,7 @@ details.extra>div{padding-bottom:12px}
 .certifications{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
 .certifications li{padding:3px 10px;border-radius:999px;border:1.5px solid var(--green);color:var(--green);font-size:13px;font-weight:700}
 .direct-contact a{font-weight:700}
-dialog{border:1px solid var(--rule);border-radius:var(--r-sheet);color:var(--ink);width:min(92vw,660px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 32px);overflow:auto;padding:clamp(16px,4vw,30px);margin:auto}
+dialog{border:1px solid var(--rule);border-radius:var(--r-sheet);color:var(--ink);width:min(92vw,660px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 32px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,30px);margin:auto}
 dialog::backdrop{background:#15302A99}
 footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--rule);background:var(--sheet)}
 
@@ -340,6 +352,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .question,.state-loading > svg,.choices label:has(input:checked),.metric-revealed,.metric-revealed .annual-value{animation:none}
   .reveal-pending,#annual-cost.reveal-pending ~ .annual-range{visibility:visible}
   .progress-parts .bar i{transition:none}
+  .brand-icon{transition:none}
 }
 @media print{
   .recovery-print{display:block}
@@ -356,11 +369,12 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 </style>
 </head>
 <body>
-<header class="top"><div class="header-inner"><button type="button" class="brand" data-action="home" aria-label="FlowStudio AI – strona główna"><span class="brand-icon" aria-hidden="true"></span>FlowStudio AI</button></div></header>
+<a class="skip-link" href="#app" data-action="skip">Przejdź do treści</a>
+<header class="top"><div class="header-inner"><a class="brand" href="./" data-action="home" aria-label="FlowStudio AI – strona główna"><span class="brand-icon" aria-hidden="true"></span><span translate="no">FlowStudio AI</span></a></div></header>
 <main id="app" tabindex="-1"></main>
 <dialog id="ai-dialog" aria-labelledby="ai-title"></dialog>
 <dialog id="starter-dialog" aria-labelledby="starter-consent-title"></dialog>
-<footer>FlowStudio AI, Krystyna Kułakowska, Senior System Analyst</footer>
+<footer><span translate="no">FlowStudio AI</span>, Krystyna Kułakowska, Senior System Analyst</footer>
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './lib/diagnosis.mjs';
@@ -391,6 +405,12 @@ let starter = null;
 let showSelf = false;
 let pdfDownload = null;
 let recoveryShare = 0.5;
+let confirmRestart = false;
+let mailChecking = false;
+let mailChecked = false;
+let contactDraft = {};
+let restoringHistory = false;
+let historyStack = [];
 
 try {
   const item = JSON.parse(localStorage.getItem(storageKey)||'null');
@@ -425,7 +445,8 @@ const currentReport = () => buildReport(state.answers,assumedHourlyRate);
 const errorLine = id => '<div class="status" id="'+id+'" role="status" aria-live="polite"></div>';
 const readValue = (form,name) => String(form.elements.namedItem(name)?.value??'').trim();
 function field(id,label,type='text',extra='') {
-  return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" type="'+type+'" '+extra+'></div>';
+  const value=contactDraft[id]?' value="'+esc(contactDraft[id])+'"':'';
+  return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" type="'+type+'"'+value+' '+extra+'></div>';
 }
 function surveyProgressState(path) {
   const completed=Math.min(state.step,path.length-1);
@@ -443,31 +464,39 @@ function surveyProgress(path) {
   return '<div class="progress"><p id="step-progress" class="progress-label">Część '+number+' z 4: '+name+'</p>'+
     '<ol class="progress-parts" aria-hidden="true">'+parts+'</ol>'+
     '<progress class="sr-only" value="'+value+'" max="1" aria-labelledby="step-progress"></progress>'+
-    '<p class="progress-estimate">Zostało ok. '+Math.max(1,Math.ceil(remaining/4))+' min</p></div>';
+    '<p class="progress-estimate">Zostało ok. '+Math.max(1,Math.ceil(remaining/4))+'&nbsp;min</p></div>';
 }
 function choices(step,value) {
   const q = QUESTIONS[step.key];
   const limit = q.max && value?.length >= q.max;
   const options=step.key==='problems' && state.answers.team==='solo'?q.options.filter(option=>option.id!=='roles'):q.options;
-  return '<fieldset class="choices" aria-label="'+esc(questionLabel(step))+'">'+options.map(option => {
+  return '<fieldset class="choices"><legend class="sr-only">'+esc(questionLabel(step))+'</legend>'+options.map(option => {
     const checked=chosen(option.id,value);
     return '<label><input type="'+(q.multiple?'checkbox':'radio')+'" name="answer" value="'+esc(option.id)+'" '+(checked?'checked':'')+' '+(limit&&!checked?'disabled':'')+'><span>'+esc(nb(option.label))+'</span></label>';
   }).join('')+'</fieldset>';
 }
+function restartConfirmation() {
+  const message=saved?.stage==='report'?'Nowa diagnoza zastąpi zapisaną w tej przeglądarce.':'Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.';
+  return '<div class="confirm-restart" role="group" aria-labelledby="confirm-restart-text"><p id="confirm-restart-text" tabindex="-1">'+message+'</p>'+
+    '<p class="small quiet">Tego nie da się cofnąć.</p><div class="actions">'+
+    button('Tak, zacznij od nowa','confirm-restart',true)+button('Anuluj','cancel-restart')+'</div></div>';
+}
 function start() {
   const unfinished=saved?.stage==='survey';
+  if(confirmRestart&&saved)return '<section class="hero narrow" id="kontakt">'+
+    '<h1>Sprawdź, co zabiera czas w&nbsp;Twojej firmie</h1>'+restartConfirmation()+'</section>';
   const resume=unfinished?'<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
     button('Dokończ diagnozę','resume',true)+
     button('Zacznij od nowa','restart')+'</div></aside>':'';
   return '<section class="hero narrow" id="kontakt">'+
     '<h1>Sprawdź, co zabiera czas w&nbsp;Twojej firmie</h1><p class="lead">Odpowiedz na kilka pytań. Dostaniesz listę zmian i&nbsp;konkretny pierwszy krok na ten tydzień.</p>'+
-    '<p class="hero-meta">Zajmie ok. 5 minut. Bez logowania, wynik od razu.</p>'+
+    '<p class="hero-meta">Zajmie ok. 5&nbsp;minut. Bez logowania, wynik od razu.</p>'+
     '<ul class="hero-benefits"><li>Ile czasu zabierają Ci powtarzalne problemy i ile to warte</li><li>Od czego zacząć: 3 priorytety z&nbsp;planem na pierwszy tydzień</li><li>Raport PDF do pobrania</li></ul>'+
     resume+'<div class="actions">'+
     (unfinished?'':button('Rozpocznij diagnozę','start',true))+
     button('Zobacz fikcyjny przykład','example')+
     (saved?.stage==='report'?button('Wróć do zapisanej diagnozy','resume'):'')+
-    '</div><p class="hero-author"><img src="assets/krystyna.jpg" width="40" height="40" alt=""><span>Diagnozę przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>'+
+    '</div><p class="hero-author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Diagnozę przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>'+
     (location.hash==='#kontakt'?'<p class="contact-promise">Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.</p>':'')+'<p class="small local-note">'+esc(localHint())+'</p></section>';
 }
 function survey() {
@@ -584,6 +613,10 @@ function priorityPicker(report) {
       'Punkt '+(index+1)+': '+esc(item.title)+'</button>').join('')+'</div>'+
     button('Dodaj do kalendarza','calendar')+'<p class="quiet contact-promise">Wpis całodniowy za trzy dni.</p></section>';
 }
+function advisorLabel(report) {
+  const index=priorityIndex(report);
+  return sent.advisorPoints.has(report.top[index]?.id)?'Prośba o punkt '+(index+1)+' wysłana':contactLabel(index);
+}
 function pickPriority(id) {
   const report=currentReport();
   const index=report.top.findIndex(item=>item.id===id);
@@ -592,7 +625,7 @@ function pickPriority(id) {
   state.priority=id;
   save();
   root.querySelectorAll('[data-priority]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.priority===id)));
-  root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=contactLabel(index);});
+  root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=advisorLabel(report);});
   syncStarterPanel();
 }
 function directContact() {
@@ -603,12 +636,12 @@ function directContact() {
 function contactCard(report) {
   return '<section class="card help no-print" id="kontakt"><h2>Porozmawiajmy o pierwszym kroku</h2>'+
     '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
-    '<img src="assets/krystyna.jpg" width="72" height="72" alt="Krystyna Kułakowska" hidden></div><div>'+
+    '<img src="assets/krystyna.jpg" width="76" height="76" alt="Krystyna Kułakowska" hidden></div><div>'+
     '<p class="profile-name">Krystyna Kułakowska</p>'+
     '<p class="quiet">Pomagam małym firmom uporządkować procesy i narzędzia. Od 4 lat analizuję i projektuję systemy, m.in. w energetyce i branży deweloperskiej.</p>'+
     '<ul class="certifications" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul></div></div>'+
-    '<div>'+button(contactLabel(priorityIndex(report)),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+'</div></div>'+
-    '<div class="actions">'+button('Wyślij raport na mój e-mail','self')+'</div>'+(showSelf?selfForm():'')+'</section>';
+    '<div>'+button(advisorLabel(report),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+'</div></div>'+
+    '<div class="actions">'+button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div><div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+'</section>';
 }
 function recoverySwitch(report) {
   const options = [0.25, 0.5, 0.75].map(share => {
@@ -653,15 +686,15 @@ function reportScreen(result) {
   const sharedConditions=[...new Set(conditions.filter((condition,i)=>conditions.indexOf(condition)!==i))];
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
     '<h1 tabindex="-1">Twoja diagnoza firmy</h1><p class="lead">'+esc(nb(reportSummary(result)))+'</p></header>'+
-    '<section class="card"><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
+    '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
-    '<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
+    (result.totalHours===null?'':'<p class="small quiet pdf-note">Plik PDF zawsze pokazuje wariant 50%.</p>')+'<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions,result.rate)).join('')+'</div>'+priorityPicker(result)+
-    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(contactLabel(priorityIndex(result)),'advisor',true)+'</div><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div>'+
+    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(advisorLabel(result),'advisor',true)+'</div><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions,result.rate)).join('')+'</div></details>':'')+'</section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
     contactCard(result);
@@ -670,10 +703,12 @@ function mailUnavailable(action) {
   return mailStatus==='error' || mailStatus?.[action]===false;
 }
 function availability(action) {
-  if(!mailUnavailable(action))return '';
+  if(mailChecking)return '<p class="notice" tabindex="-1">Sprawdzam, czy wysyłka e-mail działa…</p>';
+  if(!mailUnavailable(action))return mailChecked?'<p class="status" tabindex="-1">Wysyłka e-mail działa. Możesz wysłać formularz.</p>':'';
+  const again=mailChecked?' Nadal nie działa – spróbuj ponownie za kilka minut.':'';
   const retry=button('Sprawdź ponownie','check-mail');
-  return action==='advisor'?'<div class="notice">Wysyłka e-mail jest chwilowo niedostępna.'+directContact()+retry+'</div>':
-    '<p class="notice">Wysyłka e-mail jest chwilowo niedostępna. Możesz pobrać raport jako PDF.</p>'+retry;
+  return action==='advisor'?'<div class="notice">Wysyłka e-mail jest chwilowo niedostępna.'+again+directContact()+retry+'</div>':
+    '<p class="notice">Wysyłka e-mail jest chwilowo niedostępna.'+again+' Możesz pobrać raport jako PDF.</p>'+retry;
 }
 function privacyNotice(action) {
   const controller='Administratorem danych jest Krystyna Kułakowska, kontakt: '+publicAdvisorContact.email+'. ';
@@ -687,12 +722,12 @@ function privacyNotice(action) {
 }
 function selfForm() {
   return '<form id="self-form" style="margin-top:18px"><h3>Wyślij raport na własny adres</h3>'+
-    (sent.self?'<p class="status" role="status">Raport został wysłany na podany adres.</p>':
-    field('self-email','Twój e-mail','email','autocomplete="email" required maxlength="254"')+
+    (sent.self?'<p class="status" role="status" id="self-sent" tabindex="-1">Raport został wysłany na podany adres.</p>':
+    field('self-email','Twój e-mail','email','autocomplete="email" spellcheck="false" required maxlength="254"')+
     '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="self"></div></details>'+
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na wysłanie raportu z moimi odpowiedziami w PDF-ie na podany adres.</label>'+
     privacyNotice('self')+
-    '<div data-mail-availability>'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailUnavailable('self')?'disabled':'')+'>Wyślij mój raport</button>'+errorLine('self-status'))+'</form>';
+    '<div data-mail-availability aria-live="polite">'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailUnavailable('self')?'disabled':'')+'>Wyślij mój raport</button>'+errorLine('self-status'))+'</form>';
 }
 function optionalPreferenceField(key) {
   const {label,options}=QUESTIONS[key];
@@ -710,14 +745,14 @@ function advisorForm() {
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+
     field('name','Imię','text','autocomplete="given-name" required maxlength="90"')+
-    field('email','E-mail','email','autocomplete="email" required maxlength="254"')+
+    field('email','E-mail','email','autocomplete="email" spellcheck="false" required maxlength="254"')+
     field('company','Firma (opcjonalnie)','text','autocomplete="organization" maxlength="120"')+
     field('phone','Telefon (opcjonalnie)','tel','autocomplete="tel" maxlength="30"')+
     optionalPreferenceField('expectations')+optionalPreferenceField('timing')+'</div>'+
     '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="advisor"></div></details>'+
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na przekazanie diagnozy, odpowiedzi i podanych danych kontaktowych Krystynie Kułakowskiej.</label>'+
     privacyNotice('advisor')+
-    '<div data-mail-availability>'+availability('advisor')+'</div><div class="actions">'+button(icon('arrow-left')+'Wstecz','contact-back')+
+    '<div data-mail-availability aria-live="polite">'+availability('advisor')+'</div><div class="actions">'+button(icon('arrow-left')+'Wstecz','contact-back')+
     '<button type="submit" class="btn primary" '+(mailUnavailable('advisor')?'disabled':'')+'>Wyślij diagnozę</button></div>'+errorLine('advisor-status')+'</form></section>';
 }
 function payloadFor(form,action,result=currentReport()) {
@@ -759,13 +794,28 @@ function syncFormAvailability() {
   }
 }
 function checkMail(force=false) {
-  if(mailStatusRequest || (!force && mailStatus && mailStatus!=='error'))return;
+  if(mailStatusRequest)return mailStatusRequest;
+  if(!force && mailStatus && mailStatus!=='error')return Promise.resolve();
   mailStatusRequest=fetch('/api/send-report',{cache:'no-store',signal:AbortSignal.timeout(6000)})
     .then(async response=>{if(!response.ok)throw new Error();const status=await response.json();
       if(typeof status?.advisor!=='boolean'||typeof status.self!=='boolean')throw new Error();
       mailStatus=status;})
     .catch(()=>{mailStatus='error';})
     .finally(()=>{mailStatusRequest=null;syncFormAvailability();});
+  return mailStatusRequest;
+}
+function recheckMail(form) {
+  mailChecking=true;mailChecked=false;
+  syncFormAvailability();
+  form?.querySelector('[data-mail-availability] [tabindex="-1"]')?.focus();
+  checkMail(true).finally(()=>{
+    mailChecking=false;mailChecked=true;
+    syncFormAvailability();
+    if(!form?.isConnected)return;
+    const action=form.id==='advisor-form'?'advisor':'self';
+    if(mailUnavailable(action))form.querySelector('[data-action="check-mail"]')?.focus();
+    else form.querySelector('[data-mail-availability] [tabindex="-1"]')?.focus();
+  });
 }
 const preparationStages = ['Sprawdzam komplet odpowiedzi','Obliczam podsumowanie czasu i kosztu','Przygotowuję raport i kolejność działań'];
 function preparationScreen() {
@@ -826,6 +876,57 @@ function revealResult(report) {
   }
   requestAnimationFrame(tick);
 }
+const sameEntry=(a,b)=>Boolean(a&&b)&&a.stage===b.stage&&Boolean(a.example)===Boolean(b.example)&&(a.stage!=='survey'||a.step===b.step);
+const historyEntry=()=>({flowstudio:1,stage:state.stage,step:state.step,example:state.example});
+function historyUrl(entry) {
+  const query=entry.stage==='survey'?'?krok='+(entry.step+1):
+    entry.stage==='report'?(entry.example?'?przyklad':'?raport'):entry.stage==='contact'?'?kontakt':'';
+  return location.pathname+query;
+}
+function syncHistory() {
+  if(state.stage==='preparing')return;
+  const entry=historyEntry(), current=history.state;
+  if(current?.flowstudio&&sameEntry(current,entry))return;
+  const depth=current?.flowstudio?current.depth+1:0;
+  try{
+    history.pushState({...entry,depth},'',historyUrl(entry));
+    historyStack[depth]=entry;historyStack.length=depth+1;
+  }catch{}
+}
+function maxStep(answers) {
+  const path=questionSequence(answers);
+  const first=path.findIndex(step=>!hasAnswer(answers,step));
+  return first===-1?path.length-1:first;
+}
+function restoreEntry(entry) {
+  confirmRestart=false;
+  if(dialog.open)dialog.close();
+  if(starterDialog.open)starterDialog.close();
+  if(Boolean(entry.example)!==Boolean(state.example)){
+    if(entry.example)state={...fresh(),answers:makeExample(),example:true};
+    else state=saved?structuredClone(saved):fresh();
+    resetTransient();
+  }else if(state.stage!=='start')save();
+  const complete=answeredAll(state.answers);
+  if(entry.stage==='start')state.stage='start';
+  else if(entry.stage==='survey'||!complete){
+    state.stage='survey';
+    state.step=Math.min(Math.max(0,entry.stage==='survey'?entry.step:Infinity),maxStep(state.answers));
+  }else state.stage=entry.stage==='contact'?'contact':'report';
+  const actual=historyEntry();
+  if(!sameEntry(actual,entry)){
+    try{history.replaceState({...actual,depth:history.state?.depth??0},'',historyUrl(actual));}catch{}
+  }
+  save();
+  restoringHistory=true;
+  try{render(true);}finally{restoringHistory=false;}
+}
+function goBackTo(target,apply) {
+  const current=history.state;
+  const previous=current?.flowstudio?historyStack[current.depth-1]:null;
+  if(previous&&sameEntry(previous,{flowstudio:1,example:state.example,...target})){history.back();return;}
+  apply();
+}
 function render(focus=false,{report,html,animate=false}={}) {
   if(state.stage==='start')root.innerHTML=start();
   else if(state.stage==='survey')root.innerHTML=survey();
@@ -844,17 +945,22 @@ function render(focus=false,{report,html,animate=false}={}) {
     if(form)updatePreview(form,action);
   }
   if(focus){
+    if(!restoringHistory)syncHistory();
     window.scrollTo(0,0);
     root.querySelector('h1')?.focus({preventScroll:true});
   }
 }
 function go(stage,options) {
+  confirmRestart=false;mailChecked=false;
   state.stage=stage;save();render(true,options);
 }
-function resetTransient() {
-  recoveryShare=0.5;
+function resetResults() {
   sent={advisorPoints:new Set(),self:false};emailRequest={advisor:null,self:null};
-  ai={busy:false,suggestions:[],error:''};starter=null;showSelf=false;pdfDownload=null;
+  ai={busy:false,suggestions:[],error:''};starter=null;pdfDownload=null;
+}
+function resetTransient() {
+  recoveryShare=0.5;showSelf=false;contactDraft={};
+  resetResults();
 }
 function scrollToPriorities() {
   const heading=document.getElementById('report-priorities');
@@ -1040,15 +1146,22 @@ async function sendMail(form,action) {
       throw new Error(message||'Nie udało się potwierdzić wysyłki.');
     }
     if(receipts===sent){
-      if(action==='advisor')receipts.advisorPoints.add(data.priority);
-      else sent.self=true;
-      if(form.isConnected)render(true);
+      if(action==='advisor'){
+        receipts.advisorPoints.add(data.priority);
+        if(form.isConnected)render(true);
+      }else{
+        sent.self=true;
+        const slot=document.getElementById('self-form-slot');
+        if(slot&&form.isConnected){slot.innerHTML=selfForm();const done=document.getElementById('self-sent');done?.focus({preventScroll:true});done?.scrollIntoView({block:'nearest'});}
+      }
     }
   }catch(error){
     if(form.isConnected){
       const fallback=action==='advisor'?directContact():'';
       const message=error.name==='TimeoutError'?'Nie udało się potwierdzić wysyłki.':error.message;
+      const lostFocus=document.activeElement===document.body||form.contains(document.activeElement);
       status.innerHTML=statusPanel('error',message,'retry-mail')+fallback;
+      if(lostFocus)status.querySelector('[data-action="retry-mail"]')?.focus({preventScroll:true});
     }
   }finally{delete form.dataset.busy;button.disabled=mailUnavailable(action);button.textContent=initial;}
 }
@@ -1069,6 +1182,7 @@ root.addEventListener('change',event=>{
     const note=state.answers.note;
     state.answers=normalizeAnswers(state.answers);
     state.answers.note=note;
+    resetResults();
     save();
     root.querySelector('.progress').outerHTML=surveyProgress(questionSequence(state.answers));
     if(q.max){
@@ -1092,6 +1206,7 @@ root.addEventListener('input',event=>{
   if(input.id==='note'){state.answers.note=input.value;save();}
   const action=input.form?.id==='advisor-form'?'advisor':input.form?.id==='self-form'?'self':null;
   if(action && input.name!=='mail-consent'){
+    if(input.tagName==='INPUT')contactDraft[input.name]=input.value;
     input.form.elements.namedItem('mail-consent').checked=false;updatePreview(input.form,action);
   }
 });
@@ -1122,9 +1237,24 @@ root.addEventListener('keydown',event=>{
 document.addEventListener('click',event=>{
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(!action || action==='close-ai')return;
+  const modified=event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||event.button>0;
+  if(action==='skip'){event.preventDefault();root.focus();root.scrollIntoView();return;}
+  if(action==='home'){
+    if(modified)return;
+    event.preventDefault();
+  }
   if(action==='scroll-priorities'&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();scrollToPriorities();}
   if(action==='home'){save();state={...state,stage:'start'};render(true);}
-  if(action==='start'||action==='restart'){state=fresh();resetTransient();go('survey');}
+  if((action==='start'||action==='restart')&&saved&&!confirmRestart){
+    confirmRestart=true;render();
+    document.getElementById('confirm-restart-text')?.focus();
+  }else if(action==='start'||action==='restart'||action==='confirm-restart'){
+    confirmRestart=false;state=fresh();resetTransient();go('survey');
+  }
+  if(action==='cancel-restart'){
+    confirmRestart=false;render();
+    root.querySelector('.hero .btn.primary')?.focus();
+  }
   if(action==='example'){state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
   if(action==='resume' && saved){
     const draft=structuredClone(saved);resetTransient();state=draft;
@@ -1132,8 +1262,8 @@ document.addEventListener('click',event=>{
     save();render(true);
   }
   if(action==='back'){
-    if(state.step>0){state.step--;go('survey');}
-    else {save();state.stage='start';render(true);}
+    if(state.step>0)goBackTo({stage:'survey',step:state.step-1},()=>{state.step--;go('survey');});
+    else goBackTo({stage:'start'},()=>{save();state.stage='start';render(true);});
   }
   if(action==='next'){
     const path=questionSequence(state.answers);
@@ -1147,9 +1277,9 @@ document.addEventListener('click',event=>{
     const report=currentReport();
     downloadCalendarEvent(report.top[priorityIndex(report)]);
   }
-  if(action==='check-mail')checkMail(true);
+  if(action==='check-mail')recheckMail(event.target.closest('form'));
   if(action==='advisor')go('contact');
-  if(action==='contact-back'||action==='return-report')go('report');
+  if(action==='contact-back'||action==='return-report')goBackTo({stage:'report'},()=>go('report'));
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
   if(action==='download-pdf')requestPdf();
   if(action==='open-ai'&&aiEnabled)openAi();
@@ -1160,8 +1290,29 @@ document.addEventListener('click',event=>{
   if(action==='retry-mail')event.target.closest('form')?.requestSubmit();
 });
 const fromContactLink=location.hash==='#kontakt';
-if(fromContactLink&&saved?.stage==='report'&&answeredAll(saved.answers))state=structuredClone(saved);
+const params=new URLSearchParams(location.search);
+if(params.has('przyklad'))state={...fresh(),answers:makeExample(),example:true,stage:'report'};
+else if(saved&&(params.has('raport')||params.has('kontakt'))&&answeredAll(saved.answers))
+  state={...structuredClone(saved),stage:params.has('kontakt')?'contact':'report'};
+else if(saved&&params.has('krok')){
+  const requested=Number.parseInt(params.get('krok'),10)-1;
+  state={...structuredClone(saved),stage:'survey'};
+  state.step=Math.min(Number.isInteger(requested)?Math.max(0,requested):saved.step,maxStep(state.answers));
+}
+else if(fromContactLink&&saved?.stage==='report'&&answeredAll(saved.answers))state=structuredClone(saved);
 render();
+try{
+  const entry=historyEntry();
+  history.replaceState({...entry,depth:0},'',historyUrl(entry)+location.hash);
+  historyStack=[entry];
+}catch{}
+addEventListener('popstate',event=>{if(event.state?.flowstudio)restoreEntry(event.state);});
+addEventListener('beforeunload',event=>{
+  const typed=['name','email','company','phone'].some(key=>contactDraft[key]?.trim());
+  const report=state.stage==='contact'?currentReport():null;
+  const pending=report&&!sent.advisorPoints.has(report.top[priorityIndex(report)]?.id);
+  if(pending&&typed){event.preventDefault();event.returnValue='';}
+});
 checkAiAvailability();
 if(fromContactLink)requestAnimationFrame(()=>document.getElementById('kontakt')?.scrollIntoView());
 </script>

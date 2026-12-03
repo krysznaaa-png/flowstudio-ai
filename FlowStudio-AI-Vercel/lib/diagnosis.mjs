@@ -292,6 +292,8 @@ export function buildReport(input, inputRate = null) {
         first: 'Przenieś zlecenia z najbliższego tygodnia do jednego kalendarza lub listy. Ustal zasadę: każdą zmianę terminu od razu zapisujesz i potwierdzasz klientowi.',
         tip: 'Na start wystarczy jeden kalendarz z osobnym kolorem dla każdego rodzaju zlecenia – nie zaczynaj od nowego systemu.',
         measure: 'Policz w tygodniu terminy zmienione bez potwierdzenia klienta i zlecenia bez zapisanego terminu. Cel: zero.',
+        reason: 'Gdy wszystkie terminy są w jednym kalendarzu, nie umawiasz dwóch klientów na tę samą godzinę i nie zapominasz o przełożonej wizycie.',
+        today: [recommendation.today[0], recommendation.today[1], 'Ustalasz termin i pamiętasz o zmianie'],
         after: [recommendation.after[0], 'Potwierdzasz zmianę terminu klientowi'],
       } : {}),
       ...(soloVariant ? (recommendation.id === 'owner' ? soloOwner : soloContinuity) : {}),
@@ -305,9 +307,13 @@ export function buildReport(input, inputRate = null) {
       first = first.replace('Załóż jeden arkusz lub tablicę (np. Arkusz Google albo Trello)', 'Użyj dotychczasowej listy')
         .replace('Przepisz do niego wszystkie otwarte zapytania', 'Przepisz na nią wszystkie otwarte zapytania')
         .replace('Zbierz wszystkie nieopłacone faktury w jednym zestawieniu', 'Zbierz wszystkie nieopłacone faktury w dotychczasowym arkuszu lub rejestrze')
-        .replace('Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół.', 'Wybierz istniejący grafik, który widzi cały zespół, i uzupełnij zlecenia z najbliższego tygodnia.');
+        .replace('Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół.', 'Wybierz istniejący grafik, który widzi cały zespół, i uzupełnij zlecenia z najbliższego tygodnia.')
+        .replace('Przenieś zlecenia z najbliższego tygodnia do jednego kalendarza lub listy.', 'Wybierz kalendarz lub listę, których już używasz, i uzupełnij zlecenia z najbliższego tygodnia.');
     }
-    const conditions = [requiresOwner ? 'Uwaga: Wdrożenie wymaga osoby odpowiedzialnej, bo wcześniejsza próba wróciła do starego sposobu. Próbę przeprowadź z użyciem tego, czego już używacie.' : '',
+    const returnedNote = answers.team === 'solo'
+      ? 'Uwaga: Wcześniejsza próba wróciła do starego sposobu. Wpisz sobie stały termin, w którym sprawdzisz, czy trzymasz się zmiany, i użyj tego, czego już używasz.'
+      : 'Uwaga: Wdrożenie wymaga osoby odpowiedzialnej, bo wcześniejsza próba wróciła do starego sposobu. Próbę przeprowadź z użyciem tego, czego już używacie.';
+    const conditions = [requiresOwner ? returnedNote : '',
       mergeSourceOrder && item.id === 'copying' ? 'Dodatkowy krok: ustal jeden wspólny rejestr i kto sprawdza duplikaty.' : ''].filter(Boolean);
     return { ...item, first, conditions, condition: conditions.join(' ') };
   });

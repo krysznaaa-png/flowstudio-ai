@@ -61,7 +61,8 @@ function readContact(input) {
   return contact.name && contact.email && (!contact.phone || /^[+0-9 ()-]{6,30}$/.test(contact.phone)) ? contact : null;
 }
 
-async function buildPdf(report, logic, example, requestTime) {
+async function buildPdf(report, logic, example, requestTime, compact = false) {
+  const size = compact ? { base:8.1,answers:7.8 } : { base:8.5,answers:8.2 };
   const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
     isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption } = logic;
   const { ownerDependence } = await import('../lib/report-presentation.mjs');
@@ -96,19 +97,18 @@ async function buildPdf(report, logic, example, requestTime) {
       { text:'Przewidywany nakład: '+item.time },
       { text:'Jak zmierzyć efekt: '+item.measure },
       { text:'Uzasadnienie: '+item.reason },
-      { text:'Dziś: '+item.today.join(' → ') },
-      { text:'Po zmianie: '+item.after.join(' → ') });
+      { text:'Dziś: '+item.today.join(' › ') },
+      { text:'Po zmianie: '+item.after.join(' › ') });
   });
   for (const condition of conditions) content.push({ text:condition,style:'muted' });
   content.push({ text:'Twoje odpowiedzi',style:'heading' });
-  const responses = answerRows(report.answers).flatMap(([question,value],index) => [
-    { text:(index ? '   •   ' : '') + question + ' ',bold:true }, value
-  ]);
-  content.push({ text:responses,fontSize:8 });
-  if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,8,0,0] });
-  content.push({ text:[{text:'Jak liczymy? ',bold:true},calculationExplanation],style:'muted',fontSize:8.5,margin:[0,8,0,0] });
+  const responses = answerRows(report.answers).map(([question,value]) => ({ text:[{ text:question+' ',bold:true },value],margin:[0,0,0,1] }));
+  const half = Math.ceil(responses.length/2);
+  content.push({ columns:[{ stack:responses.slice(0,half) },{ stack:responses.slice(half) }],columnGap:16,fontSize:size.answers });
+  if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,4,0,0] });
+  content.push({ text:[{text:'Jak liczymy? ',bold:true},calculationExplanation],style:'muted',fontSize:8,margin:[0,4,0,0] });
   const pdf = printer.createPdfKitDocument({
-    content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageSize:'A4', pageMargins:[22,20,22,20], defaultStyle:{ font:'Roboto',fontSize:8.2,lineHeight:1,color:'#263b31' },
+    content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageSize:'A4', pageMargins:[22,20,22,20], defaultStyle:{ font:'Roboto',fontSize:size.base,lineHeight:1,color:'#263b31' },
     styles:{
       brand:{ fontSize:14,bold:true,color:'#245b46' },title:{ fontSize:18,bold:true,margin:[0,2,0,4] },
       lead:{ fontSize:10,bold:true,margin:[0,2,0,2] },muted:{ color:'#53655c',margin:[0,1,0,2] },
@@ -121,6 +121,10 @@ async function buildPdf(report, logic, example, requestTime) {
   });
 }
 
+function pageCount(pdf) {
+  return (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
+}
+
 function leadMessage(report, contact, preference, example, logic, priority) {
   const { answerLabel, hoursText, leadRating, pointHoursText, moneyText, noTimeEstimate, unknownAbsenceNote,
     rateAssumption, calculationExplanation } = logic;
@@ -131,7 +135,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
   const hasEstimate = report.totalHours !== null;
   const workload = hasEstimate?'~'+Math.round(report.totalHours)+' godz./rok':'Brak oszacowania czasu';
   const subjectDetails = [contact.company?'Firma '+contact.company:'',industry,team+' osób',workload].filter(Boolean).join(', ');
-  const subject = (example?'[PRZYKŁAD] ':'')+'['+leadRating(preference,report.totalHours)+'] '+subjectDetails;
+  const subject = (example?'[PRZYKŁAD] ':'')+'['+leadRating(preference,report.totalHours)+'] '+subjectDetails+' · pkt '+(selectedIndex+1);
   const lines = [
     ...(example?['Przykład fikcyjny.','']:[]),
     'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+team,
@@ -194,7 +198,8 @@ module.exports = async function handler(req,res) {
   try {
     const report = logic.buildReport(answers,logic.assumedHourlyRate);
     const example = input.example === true;
-    const pdf = await buildPdf(report,logic,example,input.requestTime);
+    let pdf = await buildPdf(report,logic,example,input.requestTime);
+    if (pageCount(pdf) > 1) pdf = await buildPdf(report,logic,example,input.requestTime,true);
     const message = action === 'advisor' ? leadMessage(report,contact,preference,example,logic,input.priority) : {
       subject:'Twój raport FlowStudio AI',text:[
         'Twój raport jest w załączniku. Wynik nie jest pomiarem po wdrożeniu.',

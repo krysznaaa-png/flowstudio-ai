@@ -429,10 +429,13 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
     assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 1. '+report.top[0].title));
     await page.getByText('Wysłano punkt 1: '+report.top[0].title,{exact:true}).waitFor();
+    assert.match(sentMail[0].subject,/ · pkt 1$/);
     await button('Wróć do raportu').click();
+    assert.equal(await button('Prośba o punkt 1 wysłana').count(),2);
     await page.locator('[data-action=pick-priority]').nth(1).click();
     await button('Poproś o rozmowę o punkcie 2').first().click();
     assert.equal(await page.locator('input[name=mail-consent]').isChecked(),false);
+    assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'Test lokalny');
     await page.getByLabel('Imię',{exact:true}).fill('Test lokalny');
     await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');
     await page.locator('input[name=mail-consent]').check();
@@ -441,6 +444,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(sentMail.length,2);
     assert.notEqual(deliveryKeys[0],deliveryKeys[1]);
     assert.ok(sentMail[1].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
+    assert.match(sentMail[1].subject,/ · pkt 2$/);
     assert.ok(sentMail[0].text.includes(logic.rateAssumption));
     assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
@@ -479,8 +483,11 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       const submit=form.locator('[type=submit]');
       assert.equal(await submit.isDisabled(),true);
       await retry.click();
-      await retry.waitFor({state:'hidden'});
+      const ready=form.getByText('Wysyłka e-mail działa. Możesz wysłać formularz.');
+      await ready.waitFor();
+      assert.equal(await retry.count(),0);
       assert.equal(await submit.isEnabled(),true);
+      assert.ok(await ready.evaluate(el=>document.activeElement===el));
       assert.equal(await address.inputValue(),'test@example.com');
       assert.equal(reads,2);
       await formPage.close();
@@ -563,7 +570,7 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   async function resume(answers){
     await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
       JSON.stringify({stage:'report',surveyRevision:2,answers})),answers);
-    await page.reload();
+    await page.goto(origin);
     await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
   }
   await resume(examples);
@@ -571,5 +578,125 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   await resume({...examples,problems:['owner'],scales:{owner:{frequency:'daily'}}});
   assert.equal(await group.count(),0);
   assert.equal(await line.count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontaktowych', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  const query=()=>new URL(page.url()).search;
+  const title=()=>page.locator('main h1').innerText();
+  async function answerAndNext(){
+    await page.locator('input[name="answer"]').first().focus();
+    await page.keyboard.press('Space');
+    await page.getByRole('button',{name:'Dalej'}).click();
+  }
+
+  await page.goto(origin);
+  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  assert.equal(query(),'?krok=1');
+  const first=await title();
+  await answerAndNext();
+  assert.equal(query(),'?krok=2');
+  const second=await title();
+  await answerAndNext();
+  assert.equal(query(),'?krok=3');
+
+  await page.goBack();
+  assert.equal(query(),'?krok=2');
+  assert.equal(await title(),second);
+  await page.goBack();
+  assert.equal(query(),'?krok=1');
+  assert.equal(await title(),first);
+  await page.goForward();
+  assert.equal(query(),'?krok=2');
+
+  await page.getByRole('button',{name:'Wstecz'}).click();
+  assert.equal(query(),'?krok=1');
+  await page.goForward();
+  assert.equal(query(),'?krok=2');
+  await page.getByRole('button',{name:'Wstecz'}).click();
+  await page.goBack();
+  assert.equal(query(),'');
+  assert.ok(await page.getByRole('button',{name:'Dokończ diagnozę'}).isVisible());
+
+  const stored=()=>page.evaluate(()=>localStorage.getItem('flowstudio-company-diagnosis-v1'));
+  const before=await stored();
+  await page.getByRole('button',{name:'Zacznij od nowa'}).click();
+  assert.ok(await page.getByText('Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.').isVisible());
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'confirm-restart-text');
+  await page.getByRole('button',{name:'Anuluj'}).click();
+  assert.equal(await stored(),before);
+  assert.ok(await page.getByRole('button',{name:'Dokończ diagnozę'}).isVisible());
+  await page.getByRole('button',{name:'Zacznij od nowa'}).click();
+  await page.getByRole('button',{name:'Tak, zacznij od nowa'}).click();
+  assert.equal(query(),'?krok=1');
+  assert.notEqual(await stored(),before);
+
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
+    JSON.stringify({stage:'report',surveyRevision:2,answers})),logic.makeExample());
+  await page.goto(origin+'/?raport');
+  assert.equal(await title(),'Twoja diagnoza firmy');
+  await page.locator('[data-action="advisor"]').first().click();
+  assert.equal(query(),'?kontakt');
+  await page.getByLabel('Imię').fill('Anna');
+  await page.getByRole('button',{name:'Wstecz'}).click();
+  assert.equal(query(),'?raport');
+  await page.goForward();
+  assert.equal(query(),'?kontakt');
+  assert.equal(await page.getByLabel('Imię').inputValue(),'Anna');
+  await page.goBack();
+  assert.equal(await title(),'Twoja diagnoza firmy');
+
+  await page.goto(origin);
+  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  assert.ok(await page.getByText('Nowa diagnoza zastąpi zapisaną w tej przeglądarce.').isVisible());
+  await page.getByRole('button',{name:'Anuluj'}).click();
+  await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).waitFor();
+  assert.deepEqual(errors,[]);
+});
+
+test('wysyłka do siebie zostaje w miejscu, błąd zostawia fokus w formularzu, załącznik bez brakujących znaków', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const testEnv={RESEND_API_KEY:'local-resend-test-key',FLOWSTUDIO_MAIL_FROM:'report@example.test',FLOWSTUDIO_ADVISOR_EMAIL:'advisor@example.test'};
+  const original=Object.fromEntries(Object.keys(testEnv).map(name=>[name,process.env[name]]));
+  t.after(()=>{for(const [name,value] of Object.entries(original)){if(value===undefined)delete process.env[name];else process.env[name]=value;}});
+  Object.assign(process.env,testEnv);
+  let fail=true;const mails=[];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(url,'https://api.resend.com/emails');
+    if(fail)return Response.json({error:'test'},{status:500});
+    mails.push(JSON.parse(options.body));return Response.json({id:'ok'});
+  });
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  await page.goto(origin);
+  await page.getByRole('button',{name:'Zobacz fikcyjny przykład'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByLabel('Twój e-mail').fill('jan@example.test');
+  await page.locator('#self-form input[name=mail-consent]').check();
+  const submit=page.getByRole('button',{name:'Wyślij mój raport'});
+  await submit.focus();await page.keyboard.press('Enter');
+  const retry=page.locator('#self-status [data-action=retry-mail]');
+  await retry.waitFor();
+  assert.ok(await retry.evaluate(el=>document.activeElement===el));
+  assert.equal(await page.getByLabel('Twój e-mail').inputValue(),'jan@example.test');
+  fail=false;
+  await page.keyboard.press('Enter');
+  const done=page.locator('#self-sent');
+  await done.waitFor();
+  assert.ok(await done.evaluate(el=>document.activeElement===el));
+  assert.ok(await page.evaluate(()=>scrollY)>0);
+  assert.ok(await done.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+  assert.equal(mails.length,1);
+  const text=execFileSync('pdftotext',['-',  '-'],{input:Buffer.from(mails[0].attachments[0].content,'base64')}).toString();
+  assert.doesNotMatch(text,/→/);
+  assert.match(text,/Dziś: .+ › /);
   assert.deepEqual(errors,[]);
 });
