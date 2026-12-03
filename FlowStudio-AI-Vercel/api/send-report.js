@@ -63,7 +63,7 @@ function readContact(input) {
 
 async function buildPdf(report, logic, example, requestTime) {
   const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
-    isLowTimeCost, lowTimeCostNote, calculationExplanation } = logic;
+    isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption } = logic;
   const { ownerDependence } = await import('../lib/report-presentation.mjs');
   const fonts = fontBundle.pdfMake?.vfs || fontBundle;
   const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
@@ -78,7 +78,8 @@ async function buildPdf(report, logic, example, requestTime) {
     ...(example ? [{text:'Przykład fikcyjny',bold:true}] : []),
     report.totalHours===null
       ? { text:noTimeEstimate,fontSize:15,margin:[0,3,0,5] }
-      : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric||'po podaniu stawki'],style:'lead' },
+      : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric],style:'lead' },
+    ...(metric ? [{text:rateAssumption,style:'muted'}] : []),
     ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
     { text:reportSummary(report),style:'lead' },
     { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' },
@@ -117,7 +118,8 @@ async function buildPdf(report, logic, example, requestTime) {
 }
 
 function leadMessage(report, contact, preference, example, logic, priority) {
-  const { answerLabel, hoursText, leadRating, pointHoursText, moneyText, noTimeEstimate, unknownAbsenceNote } = logic;
+  const { answerLabel, hoursText, leadRating, pointHoursText, moneyText, noTimeEstimate, unknownAbsenceNote,
+    rateAssumption, calculationExplanation } = logic;
   const selectedIndex = Math.max(0,report.top.findIndex(item => item.id === priority));
   const a = report.answers;
   const industry = answerLabel('industry',a.industry);
@@ -131,7 +133,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
     'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+team,
     ...(hasEstimate ? [
       'Nakład: ~'+pointHoursText(report.totalHours)+' godz./rok ('+hoursText(report.totalHours)+')',
-      'Koszt rocznie: '+(moneyText(report.totalHours,report.rate)||'Stawka nie została podana.'),
+      'Koszt rocznie: '+moneyText(report.totalHours,report.rate), rateAssumption,
     ] : [noTimeEstimate]),
     '', 'Zacznij od tego:',
     ...report.top.map((item,i) => (i+1)+'. '+item.title+' — '+hoursText(item.hours)),
@@ -140,6 +142,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
     ...(a.absence==='unknown'?[unknownAbsenceNote]:[]),
     'Dotychczasowe próby: '+answerLabel('history',a.history), 'Przeszkoda: '+answerLabel('barrier',a.barrier),
     'Oczekiwania: '+answerLabel('expectations',preference.expectations), 'Termin: '+answerLabel('timing',preference.timing),
+    '', 'Jak liczymy? '+calculationExplanation,
     '', 'Kontakt: '+contact.name+' · '+contact.email+(contact.phone?' · '+contact.phone:''), 'Pełny raport jest w załączniku.'
   ];
   return { subject,text:lines.join('\n'),reply_to:contact.email };
@@ -173,9 +176,6 @@ module.exports = async function handler(req,res) {
   const logic = await import('../lib/diagnosis.mjs');
   const answers = logic.normalizeAnswers(input.answers);
   if (!logic.answeredAll(answers)) return res.status(422).json({ error:'Dokończ ankietę przed wysyłką.' });
-  if (input.rate !== null && input.rate !== '' && logic.normalizeRate(input.rate) === null) {
-    return res.status(422).json({ error:'Sprawdź stawkę godzinową.' });
-  }
   const preference = logic.normalizePreference(input.preference);
   const contact = action === 'advisor' ? readContact(input.contact) : null;
   const recipient = action === 'advisor' ? settings.to : email(input.email);
@@ -188,11 +188,14 @@ module.exports = async function handler(req,res) {
     return res.status(429).json({ error:'Za dużo prób wysyłki. Spróbuj ponownie za kwadrans.' });
   }
   try {
-    const report = logic.buildReport(answers,input.rate);
+    const report = logic.buildReport(answers,logic.assumedHourlyRate);
     const example = input.example === true;
     const pdf = await buildPdf(report,logic,example,input.requestTime);
     const message = action === 'advisor' ? leadMessage(report,contact,preference,example,logic,input.priority) : {
-      subject:'Twój raport FlowStudio AI',text:'Twój raport jest w załączniku. Wynik nie jest pomiarem po wdrożeniu.'
+      subject:'Twój raport FlowStudio AI',text:[
+        'Twój raport jest w załączniku. Wynik nie jest pomiarem po wdrożeniu.',
+        ...(report.totalHours === null ? [] : [logic.rateAssumption]), 'Jak liczymy? '+logic.calculationExplanation,
+      ].join('\n')
     };
     const idempotency = 'flowstudio/'+crypto.createHash('sha256').update(action+'|'+recipient+'|'+input.requestId).digest('hex');
     const sent = await fetch('https://api.resend.com/emails',{

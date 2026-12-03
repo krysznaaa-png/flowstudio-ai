@@ -252,7 +252,9 @@ export const pointHoursText = hours => numberFormat.format(hours);
 export const noTimeEstimate = 'Twoje problemy dotyczą organizacji pracy – ich kosztu nie liczymy w godzinach. Zobacz priorytety poniżej.';
 export const annualCostLabel = 'Wartość czasu poświęcanego na zgłoszone problemy';
 export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
-export const calculationExplanation = 'Czas = częstotliwość × czas jednej czynności × 48 tygodni w roku. Koszt = czas × stawka godzinowa. To szacunek na podstawie Twoich odpowiedzi, nie pomiar ani wycena księgowa. Nie wliczamy utraconych klientów ani opóźnionych płatności.';
+export const assumedHourlyRate = 100;
+export const rateAssumption = `Przy założeniu ${assumedHourlyRate} zł za godzinę pracy właściciela.`;
+export const calculationExplanation = `Czas = częstotliwość × czas jednej czynności × 48 tygodni w roku. Koszt = czas × ${assumedHourlyRate} zł za godzinę (założenie). To szacunek na podstawie Twoich odpowiedzi, nie pomiar ani wycena księgowa. Nie wliczamy utraconych klientów ani opóźnionych płatności.`;
 
 export function isLowTimeCost({ totalHours }) {
   return totalHours !== null && totalHours < 20;
@@ -342,6 +344,7 @@ export function aiInput(report) {
     ? 'Rezerwacja terminów' : 'Obsługa zleceń i spraw klientów';
   return {
     process, steps: answers.problems.map((id,i) => ({ id:'step-'+i, name:PROBLEMS[id].today[0] })),
+    existingPriorities: report.top.map(item => item.title),
     tools: answers.channels.map(id => answerLabel('channels',id)),
     problems: answers.problems.map(id => {
       const row = answers.scales[id];

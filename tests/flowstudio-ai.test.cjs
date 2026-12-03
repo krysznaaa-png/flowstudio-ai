@@ -129,9 +129,12 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     receivedInstruction=body.instructions;
     assert.equal(body.model,'gpt-4.1-mini');
     assert.equal(body.text.format.name,'flowstudio_plan');
+    assert.equal(body.text.format.schema.properties.findings.minItems??0,0);
+    const modelInput=JSON.parse(body.input[0].content);
+    assert.deepEqual(modelInput.existingPriorities,report.top.map(item=>item.title));
     if(upstream===504)throw new DOMException('Limit czasu atrapy','TimeoutError');
     if(upstream!==200)return Response.json({error:{code:'test'}},{status:upstream});
-    return Response.json({output_text:JSON.stringify(openAiPlan(JSON.parse(body.input[0].content),planSize))});
+    return Response.json({output_text:JSON.stringify(openAiPlan(modelInput,planSize))});
   });
 
   await t.test('status ujawnia tylko enabled, a błędne żądania nie docierają do OpenAI',async()=>{
@@ -156,6 +159,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.match(receivedInstruction,/maksymalnie 6 słów/);
     assert.match(receivedInstruction,/maksymalnie 25 słów/);
     assert.match(receivedInstruction,/Nie podawaj kwot, godzin ani procentów/);
+    assert.match(receivedInstruction,/existingPriorities to propozycje, które użytkownik już widzi/);
+    assert.match(receivedInstruction,/Jeśli nie ma nic nowego, zwróć findings=\[\]/);
   });
 
   await t.test('mapa odrzuca nowe IP po zapełnieniu i odzyskuje miejsce po 15 minutach',async st=>{
@@ -174,20 +179,23 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal((await call(analyze,request)).code,200);
   });
 
-  await t.test('przeglądarka: zgoda, 1–3 wskazówki, błędy AI i wysyłka punktu 2',async st=>{
+  await t.test('przeglądarka: zgoda, brak nowych wskazówek, błędy AI i wysyłka punktu 2',async st=>{
     await assert.rejects(fs.access(path.join(app,'previous.html')),{code:'ENOENT'});
     const {origin,errors}=await startSite(st,freshAnalyze());
     const executablePath=process.env.CHROMIUM_EXECUTABLE_PATH||undefined;
     const browser=await chromium.launch({executablePath});
     st.after(()=>browser.close());
     const openReport=async()=>{
-      const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+      const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:320,height:844}});
       page.on('pageerror',error=>errors.push(error));
       const statusResponse=page.waitForResponse(origin+'/api/status');
       await page.goto(origin);
       const data=await (await statusResponse).json();
       await page.getByRole('button',{name:'Zobacz fikcyjny przykład',exact:true}).click();
       await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+      assert.equal(await page.locator('#hourly-rate').count(),0);
+      assert.equal(await page.locator('.annual-assumption').innerText(),logic.rateAssumption);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
       return {page,data};
     };
     delete process.env.OPENAI_API_KEY;
@@ -205,6 +213,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await button(choice).click();
       const dialog=page.getByRole('dialog');
       assert.match(await dialog.innerText(),/serwer przekaże do OpenAI poniższe odpowiedzi/);
+      assert.equal(await dialog.getByRole('heading',{name:'Propozycje raportu (już widoczne)'}).count(),1);
+      assert.deepEqual(await dialog.locator('.preview ul li').allTextContents(),report.top.map(item=>item.title));
       const consent=dialog.getByRole('checkbox');
       assert.equal(await consent.isChecked(),false);
       const calls=openAiCalls;
@@ -216,6 +226,13 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await dialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
       assert.equal((await response).status(),code);
     }
+    await page.route(origin+'/api/analyze',route=>route.continue({
+      headers:{...route.request().headers(),'x-vercel-forwarded-for':'192.0.2.111'}
+    }),{times:1});
+    planSize=0;
+    await run(aiButton,200);
+    await page.getByText('AI nie znalazło nic ponad raport.',{exact:true}).waitFor();
+    assert.equal(await page.locator('.ai-panel li').count(),0);
     planSize=1;
     await run(aiButton,200);
     const items=page.locator('.ai-panel li');
@@ -246,11 +263,15 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.locator('input[name=mail-consent]').check();
     const response=page.waitForResponse(r=>r.url()===origin+'/api/send-report'&&r.request().method()==='POST');
     await button('Wyślij diagnozę').click();
-    assert.equal((await response).status(),200);
+    const delivery=await response;
+    assert.equal(delivery.status(),200);
+    assert.equal(Object.hasOwn(delivery.request().postDataJSON(),'rate'),false);
     await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
     assert.equal(sentMail.length,1);
     assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
     assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
+    assert.ok(sentMail[0].text.includes(logic.rateAssumption));
+    assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
     await page.close();
     assert.deepEqual(errors,[]);

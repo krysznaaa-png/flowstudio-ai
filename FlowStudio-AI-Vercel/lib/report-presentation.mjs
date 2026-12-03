@@ -1,5 +1,5 @@
 import { answerLabel, hoursText, moneyText, pointHoursText, noTimeEstimate, annualCostLabel, lowTimeCostNote,
-  calculationExplanation, isLowTimeCost, unknownAbsenceNote } from './diagnosis.mjs';
+  calculationExplanation, rateAssumption, isLowTimeCost, unknownAbsenceNote } from './diagnosis.mjs';
 
 /*
 Lucide icon license
@@ -76,7 +76,6 @@ export function ownerDependence(answer, team) {
   return { ...result, context };
 }
 
-export const defaultHourlyRate = 100;
 export const contactPromise = 'Odezwę się w 2 dni robocze, bez zobowiązań.';
 export function contactLabel(index) {
   return 'Poproś o rozmowę o punkcie ' + (index + 1);
@@ -107,7 +106,7 @@ export function reportContext(answers) {
 
 export function annualHeadline(report, amountSpace = ' ') {
   if (report.totalHours === null) return noTimeEstimate;
-  if (report.rate === null) return 'Wpisz prawidłową stawkę';
+  if (report.rate === null) return 'Brak oszacowania kosztu';
   return ['≈', moneyFormat.format(report.totalHours * report.rate), 'zł'].join(amountSpace) + ' rocznie';
 }
 
@@ -268,7 +267,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         { text: annualCostLabel, color: muted, fontSize: 10 },
         { text: annualHeadline(report), color: loss, fontSize: 34, bold: true, margin: [0, 0, 0, 4] },
         { text: recoveryHeadline(report), color: green, fontSize: 12, bold: true },
-        { text: 'Przedział szacunku: ' + range + (report.rate === null ? '' : ', stawka ' + report.rate.toLocaleString('pl-PL') + ' zł/godz.'), fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
+        { text: 'Przedział szacunku: ' + range + '\n' + rateAssumption, fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
         { text: 'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
         ...(lowCost ? [{ text: lowTimeCostNote, color: dark, fontSize: 9, margin: [0, 3, 0, 0] }] : []),
       ], isNeutralAnnualCost(report) ? undefined : lossBg, 7),
