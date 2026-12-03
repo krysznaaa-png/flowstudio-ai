@@ -144,7 +144,16 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 #report-priorities{scroll-margin-top:16px}
 #annual-cost.reveal-pending ~ .annual-range{visibility:hidden}
 .annual-note{margin:0;color:var(--ink);font:700 clamp(20px,3.4vw,24px)/1.35 var(--display)}
-.recovery-line{margin:22px 0 4px;color:var(--green);font:700 clamp(18px,3vw,21px)/1.3 var(--display)}
+.recovery-line,.recovery-print{margin:22px 0 4px;color:var(--green);font:700 clamp(18px,3vw,21px)/1.3 var(--display)}
+.recovery-scenarios{display:grid;margin:22px 0 4px}
+.recovery-scenarios .recovery-line,.recovery-scenarios::before,.recovery-scenarios::after{grid-area:1/1;margin:0;font:700 clamp(18px,3vw,21px)/1.3 var(--display)}
+.recovery-scenarios::before,.recovery-scenarios::after{visibility:hidden;pointer-events:none}
+.recovery-scenarios::before{content:attr(data-quarter)}
+.recovery-scenarios::after{content:attr(data-three-quarters)}
+.recovery-switch{display:inline-flex;max-width:100%;margin:4px 0 8px;padding:3px;gap:3px;border:1px solid var(--control);border-radius:var(--r-ctl)}
+.recovery-switch button{min-height:44px;min-width:44px;padding:4px 10px;border:2px solid transparent;border-radius:6px;background:var(--sheet)}
+.recovery-switch button[aria-checked="true"]{background:var(--tint);border-color:var(--green);font-weight:700}
+.recovery-print{display:none}
 .recovery-hint{margin-bottom:8px}
 .annual-assumption{margin:4px 0 0;color:var(--muted);font-size:14px}
 .breakdown{margin-top:18px;border-top:1.5px solid var(--ink);padding-top:12px}
@@ -333,6 +342,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .progress-parts .bar i{transition:none}
 }
 @media print{
+  .recovery-print{display:block}
   body{background:#fff;color:#111}
   .top,footer,.no-print,dialog,.report-download{display:none!important}
   main{width:100%;margin:0}
@@ -354,7 +364,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 <script type="module">
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './lib/diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './lib/diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './lib/report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './lib/report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -380,6 +390,7 @@ let ai = { busy:false, suggestions:[], error:'' };
 let starter = null;
 let showSelf = false;
 let pdfDownload = null;
+let recoveryShare = 0.5;
 
 try {
   const item = JSON.parse(localStorage.getItem(storageKey)||'null');
@@ -599,6 +610,24 @@ function contactCard(report) {
     '<div>'+button(contactLabel(priorityIndex(report)),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+'</div></div>'+
     '<div class="actions">'+button('Wyślij raport na mój e-mail','self')+'</div>'+(showSelf?selfForm():'')+'</section>';
 }
+function recoverySwitch(report) {
+  const options = [0.25, 0.5, 0.75].map(share => {
+    const checked = share === recoveryShare;
+    return '<button type="button" role="radio" aria-checked="'+checked+'" tabindex="'+(checked?0:-1)+
+      '" data-share="'+share+'" data-headline="'+esc(recoveryHeadlineFor(report,share))+'">'+(share*100)+'%</button>';
+  });
+  return '<div class="recovery-switch no-print" role="radiogroup" aria-label="O ile skrócisz tę pracę?">'+options.join('')+'</div>';
+}
+function selectRecovery(option) {
+  const share = Number(option.dataset.share);
+  if (share === recoveryShare) return;
+  recoveryShare = share;
+  for (const radio of option.parentElement.children) {
+    radio.setAttribute('aria-checked', String(radio === option));
+    radio.tabIndex = radio === option ? 0 : -1;
+  }
+  document.getElementById('recovery-sentence').textContent = option.dataset.headline;
+}
 function annualEstimate(result) {
   const method='<details class="extra"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+'</div></details>';
   const count=result.top.length;
@@ -612,7 +641,9 @@ function annualEstimate(result) {
     '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli '+esc(moneyText(result.totalHours,result.rate))+'</p>'+
     '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+summaryLink+
     (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>'+
-    '<div id="annual-recovery"><p class="recovery-line">'+esc(recoveryHeadline(result))+'</p>'+
+    '<div id="annual-recovery"><div class="recovery-scenarios no-print" data-quarter="'+esc(recoveryHeadlineFor(result,0.25))+
+    '" data-three-quarters="'+esc(recoveryHeadlineFor(result,0.75))+'"><p id="recovery-sentence" class="recovery-line" aria-live="polite" aria-atomic="true">'+esc(recoveryHeadlineFor(result,recoveryShare))+'</p></div>'+
+    recoverySwitch(result)+'<p class="recovery-print">'+esc(recoveryHeadline(result))+'</p>'+
     '<p class="quiet recovery-hint">To potencjał do sprawdzenia na podstawie czasu, który te problemy zajmują dziś. Rzeczywisty efekt poznasz po zmianie.</p></div>'+
     hoursBreakdown(result);
 }
@@ -814,6 +845,7 @@ function go(stage,options) {
   state.stage=stage;save();render(true,options);
 }
 function resetTransient() {
+  recoveryShare=0.5;
   sent={advisor:false,self:false};emailRequest={advisor:null,self:null};
   ai={busy:false,suggestions:[],error:''};starter=null;showSelf=false;pdfDownload=null;
 }
@@ -1062,6 +1094,22 @@ root.addEventListener('submit',event=>{
 dialog.addEventListener('submit',event=>{event.preventDefault();requestAi(event.target);});
 dialog.addEventListener('click',event=>{if(event.target.closest('[data-action="close-ai"]'))dialog.close();});
 
+root.addEventListener('click',event=>{
+  const option=event.target.closest('.recovery-switch [role="radio"]');
+  if(option)selectRecovery(option);
+});
+root.addEventListener('keydown',event=>{
+  const option=event.target.closest('.recovery-switch [role="radio"]');
+  if(!option)return;
+  const options=[...option.parentElement.children];
+  const index=options.indexOf(option);
+  const next={ArrowLeft:index-1,ArrowUp:index-1,ArrowRight:index+1,ArrowDown:index+1,Home:0,End:options.length-1}[event.key];
+  if(next===undefined)return;
+  event.preventDefault();
+  const selected=options[(next+options.length)%options.length];
+  selectRecovery(selected);
+  selected.focus({preventScroll:true});
+});
 document.addEventListener('click',event=>{
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(!action || action==='close-ai')return;

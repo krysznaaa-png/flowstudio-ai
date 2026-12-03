@@ -129,6 +129,16 @@ export function recoveryHeadline(report) {
   return 'Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. ' + pointHoursText(hours / 2) + ' godz. rocznie.';
 }
 
+export function recoveryHeadlineFor(report, share) {
+  if (share === 0.5) return recoveryHeadline(report);
+  if (report.totalHours === null) return '';
+  const reduction = { 0.25: 'o jedną czwartą', 0.75: 'o trzy czwarte' }[share];
+  if (!reduction) throw new RangeError('Nieznany wariant odzysku godzin.');
+  const hours = report.totalHours * share;
+  return 'Szacunkowo, jeśli skrócisz tę pracę ' + reduction + ', odzyskasz ok. ' +
+    pointHoursText(hours) + ' godz. rocznie (przedział: ' + hoursText(hours) + ').';
+}
+
 // Each after-step points to the today-step it replaces. Unpaired steps
 // have been removed or added. The step texts still come from the report.
 const counterparts = {

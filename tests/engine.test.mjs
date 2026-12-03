@@ -11,6 +11,8 @@ import {
   normalizeRate,
 } from '../FlowStudio-AI-Vercel/lib/diagnosis.mjs';
 
+import { recoveryHeadline, recoveryHeadlineFor } from '../FlowStudio-AI-Vercel/lib/report-presentation.mjs';
+
 const goldenDirectory = new URL('./golden/', import.meta.url);
 const fixtures = readdirSync(goldenDirectory)
   .filter(name => name.endsWith('.json'))
@@ -74,6 +76,27 @@ test('przedział godzin wynosi ±25% po zaokrągleniu do 0,1 godz.', () => {
     if (totalHours === null) continue;
     const expected = [0.75, 1.25].map(multiplier => Math.round(totalHours * multiplier * 10) / 10);
     assert.deepEqual(readRange(hoursText(totalHours), ' godz.'), expected, name);
+  }
+});
+
+test('scenariusze odzysku godzin korzystają z pełnej sumy i zachowują dotychczasowe 50%', () => {
+  const cases = [...fixtures, { name: 'przykład na ekranie', answers: makeExample(), rate: 100 }];
+  const format = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+  for (const { name, answers, rate } of cases) {
+    const report = buildReport(answers, rate);
+    assert.equal(recoveryHeadlineFor(report, 0.5), recoveryHeadline(report), name);
+    for (const [share, phrase] of [[0.25, 'o jedną czwartą'], [0.75, 'o trzy czwarte']]) {
+      const headline = recoveryHeadlineFor(report, share);
+      if (report.totalHours === null) {
+        assert.equal(headline, '', name);
+        continue;
+      }
+      const half = report.totalHours / 2;
+      const expected = half * (share === 0.25 ? 0.5 : 1.5);
+      assert.ok(headline.includes(phrase), name);
+      assert.ok(headline.includes('ok. ' + format.format(expected) + ' godz. rocznie'), name);
+      assert.ok(headline.includes(hoursText(expected)), name);
+    }
   }
 });
 

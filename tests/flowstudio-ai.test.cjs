@@ -1,5 +1,5 @@
 // Uruchom: node --test tests/flowstudio-ai.test.cjs
-// Wymagane: zależności aplikacji, Playwright z Chromium i openssl.
+// Wymagane: zależności aplikacji, Playwright z Chromium, openssl i pdftotext.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const {once} = require('node:events');
@@ -431,4 +431,65 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.close();
     assert.deepEqual(errors,[]);
   });
+});
+
+test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:320,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  await page.goto(origin);
+  await page.getByRole('button',{name:'Zobacz fikcyjny przykład'}).click();
+  const group=page.getByRole('radiogroup',{name:'O ile skrócisz tę pracę?'});
+  const radio=name=>group.getByRole('radio',{name,exact:true});
+  const line=page.locator('#recovery-sentence');
+  const half='Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 86 godz. rocznie.';
+  await group.waitFor();
+  assert.equal(await radio('50%').isChecked(),true);
+  assert.equal(await line.innerText(),half);
+  assert.equal(await line.getAttribute('aria-live'),'polite');
+  for(const width of [320,390]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    for(const option of await group.getByRole('radio').all())assert.ok((await option.boundingBox()).height>=44);
+  }
+  await radio('50%').focus();
+  await group.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const beforeArrow=await page.evaluate(()=>scrollY);
+  await radio('50%').press('ArrowLeft');
+  assert.equal(await page.evaluate(()=>scrollY),beforeArrow);
+  assert.equal(await radio('25%').isChecked(),true);
+  assert.ok((await line.innerText()).includes('ok. 43 godz. rocznie'));
+  await radio('25%').press('Tab');
+  assert.equal(await group.evaluate(el=>el.contains(document.activeElement)),false);
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await radio('25%').evaluate(el=>el===document.activeElement),true);
+  await group.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const beforeClick=await page.evaluate(()=>scrollY);
+  await radio('75%').click();
+  assert.equal(await radio('75%').isChecked(),true);
+  assert.equal(await radio('75%').evaluate(el=>el===document.activeElement),true);
+  assert.equal(await page.evaluate(()=>scrollY),beforeClick);
+  assert.ok((await line.innerText()).includes('o trzy czwarte, odzyskasz ok. 129 godz. rocznie'));
+  const pending=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
+  const pdfPath=await (await pending).path();
+  const text=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/gu,' ');
+  assert.ok(text.includes(half));
+  assert.doesNotMatch(text,/o trzy czwarte/);
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  const examples=logic.makeExample();
+  async function resume(answers){
+    await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
+      JSON.stringify({stage:'report',surveyRevision:2,answers})),answers);
+    await page.reload();
+    await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
+  }
+  await resume(examples);
+  assert.equal(await radio('50%').isChecked(),true);
+  await resume({...examples,problems:['owner'],scales:{owner:{frequency:'daily'}}});
+  assert.equal(await group.count(),0);
+  assert.equal(await line.count(),0);
+  assert.deepEqual(errors,[]);
 });
