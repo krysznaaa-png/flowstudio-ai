@@ -411,6 +411,8 @@ let mailChecked = false;
 let contactDraft = {};
 let restoringHistory = false;
 let historyStack = [];
+let renderedStage = '';
+let advisorTrigger = -1;
 
 try {
   const item = JSON.parse(localStorage.getItem(storageKey)||'null');
@@ -880,7 +882,7 @@ const sameEntry=(a,b)=>Boolean(a&&b)&&a.stage===b.stage&&Boolean(a.example)===Bo
 const historyEntry=()=>({flowstudio:1,stage:state.stage,step:state.step,example:state.example});
 function historyUrl(entry) {
   const query=entry.stage==='survey'?'?krok='+(entry.step+1):
-    entry.stage==='report'?(entry.example?'?przyklad':'?raport'):entry.stage==='contact'?'?kontakt':'';
+    entry.stage==='report'?(entry.example?'?przyklad':'?raport'):entry.stage==='contact'?(entry.example?'?przyklad&kontakt':'?kontakt'):'';
   return location.pathname+query;
 }
 function syncHistory() {
@@ -944,8 +946,16 @@ function render(focus=false,{report,html,animate=false}={}) {
     const form=document.getElementById(action+'-form');
     if(form)updatePreview(form,action);
   }
+  const returning=renderedStage==='contact'&&state.stage==='report';
+  renderedStage=state.stage;
   if(focus){
     if(!restoringHistory)syncHistory();
+    const trigger=returning?root.querySelectorAll('[data-action="advisor"]')[advisorTrigger]:null;
+    if(trigger){
+      trigger.focus({preventScroll:true});
+      trigger.scrollIntoView({block:'center'});
+      return;
+    }
     window.scrollTo(0,0);
     root.querySelector('h1')?.focus({preventScroll:true});
   }
@@ -959,7 +969,7 @@ function resetResults() {
   ai={busy:false,suggestions:[],error:''};starter=null;pdfDownload=null;
 }
 function resetTransient() {
-  recoveryShare=0.5;showSelf=false;contactDraft={};
+  recoveryShare=0.5;showSelf=false;
   resetResults();
 }
 function scrollToPriorities() {
@@ -1162,6 +1172,7 @@ async function sendMail(form,action) {
       const lostFocus=document.activeElement===document.body||form.contains(document.activeElement);
       status.innerHTML=statusPanel('error',message,'retry-mail')+fallback;
       if(lostFocus)status.querySelector('[data-action="retry-mail"]')?.focus({preventScroll:true});
+      status.scrollIntoView({block:'nearest'});
     }
   }finally{delete form.dataset.busy;button.disabled=mailUnavailable(action);button.textContent=initial;}
 }
@@ -1249,7 +1260,7 @@ document.addEventListener('click',event=>{
     confirmRestart=true;render();
     document.getElementById('confirm-restart-text')?.focus();
   }else if(action==='start'||action==='restart'||action==='confirm-restart'){
-    confirmRestart=false;state=fresh();resetTransient();go('survey');
+    confirmRestart=false;state=fresh();resetTransient();contactDraft={};go('survey');
   }
   if(action==='cancel-restart'){
     confirmRestart=false;render();
@@ -1278,7 +1289,10 @@ document.addEventListener('click',event=>{
     downloadCalendarEvent(report.top[priorityIndex(report)]);
   }
   if(action==='check-mail')recheckMail(event.target.closest('form'));
-  if(action==='advisor')go('contact');
+  if(action==='advisor'){
+    advisorTrigger=[...root.querySelectorAll('[data-action="advisor"]')].indexOf(event.target.closest('[data-action]'));
+    go('contact');
+  }
   if(action==='contact-back'||action==='return-report')goBackTo({stage:'report'},()=>go('report'));
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
   if(action==='download-pdf')requestPdf();
@@ -1291,7 +1305,7 @@ document.addEventListener('click',event=>{
 });
 const fromContactLink=location.hash==='#kontakt';
 const params=new URLSearchParams(location.search);
-if(params.has('przyklad'))state={...fresh(),answers:makeExample(),example:true,stage:'report'};
+if(params.has('przyklad'))state={...fresh(),answers:makeExample(),example:true,stage:params.has('kontakt')?'contact':'report'};
 else if(saved&&(params.has('raport')||params.has('kontakt'))&&answeredAll(saved.answers))
   state={...structuredClone(saved),stage:params.has('kontakt')?'contact':'report'};
 else if(saved&&params.has('krok')){
@@ -1302,6 +1316,7 @@ else if(saved&&params.has('krok')){
 else if(fromContactLink&&saved?.stage==='report'&&answeredAll(saved.answers))state=structuredClone(saved);
 render();
 try{
+  history.scrollRestoration='manual';
   const entry=historyEntry();
   history.replaceState({...entry,depth:0},'',historyUrl(entry)+location.hash);
   historyStack=[entry];

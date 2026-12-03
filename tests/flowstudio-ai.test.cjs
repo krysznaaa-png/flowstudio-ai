@@ -700,3 +700,56 @@ test('wysyłka do siebie zostaje w miejscu, błąd zostawia fokus w formularzu, 
   assert.match(text,/Dziś: .+ › /);
   assert.deepEqual(errors,[]);
 });
+
+test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i błąd na małym ekranie', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const testEnv={RESEND_API_KEY:'local-resend-test-key',FLOWSTUDIO_MAIL_FROM:'report@example.test',FLOWSTUDIO_ADVISOR_EMAIL:'advisor@example.test'};
+  const original=Object.fromEntries(Object.keys(testEnv).map(name=>[name,process.env[name]]));
+  t.after(()=>{for(const [name,value] of Object.entries(original)){if(value===undefined)delete process.env[name];else process.env[name]=value;}});
+  Object.assign(process.env,testEnv);
+  t.mock.method(globalThis,'fetch',async ()=>Response.json({error:'test'},{status:500}));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  await page.goto(origin);
+  await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
+    JSON.stringify({stage:'report',surveyRevision:2,answers})),logic.makeExample());
+  await page.goto(origin+'/?raport');
+
+  const cta=page.locator('.inline-cta [data-action=advisor]');
+  await cta.scrollIntoViewIfNeeded();
+  await cta.click();
+  await page.getByLabel('Imię',{exact:true}).fill('Anna');
+  await page.goBack();
+  assert.ok(await cta.evaluate(el=>document.activeElement===el));
+  assert.ok(await cta.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+
+  await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).click();
+  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.getByRole('button',{name:'Anuluj'}).click();
+  await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
+  await cta.click();
+  assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'Anna');
+
+  await page.goto(origin);
+  await page.getByRole('button',{name:'Zobacz fikcyjny przykład'}).click();
+  await cta.click();
+  assert.equal(new URL(page.url()).search,'?przyklad&kontakt');
+  await page.reload();
+  await page.getByText('Sprawdź wysyłane dane',{exact:true}).click();
+  assert.match(await page.locator('[data-preview=advisor]').innerText(),/Przykład fikcyjny\s+Tak/);
+
+  await page.setViewportSize({width:320,height:568});
+  await page.goto(origin+'/?raport');
+  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByLabel('Twój e-mail').fill('jan@example.test');
+  await page.locator('#self-form input[name=mail-consent]').check();
+  await page.getByRole('button',{name:'Wyślij mój raport'}).click();
+  const retry=page.locator('#self-status [data-action=retry-mail]');
+  await retry.waitFor();
+  assert.ok(await retry.evaluate(el=>document.activeElement===el));
+  assert.ok(await retry.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
+  assert.deepEqual(errors,[]);
+});
