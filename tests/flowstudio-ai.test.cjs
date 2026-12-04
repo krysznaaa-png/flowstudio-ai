@@ -1420,8 +1420,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await desktopIntro.isHidden());
       assert.ok(await mobileIntro.isVisible());
       assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Dostaniesz szacunek godzin i kosztu oraz 3 priorytety na start.');
-      assert.ok(await mobileExample.getByText('Przykład',{exact:true}).isVisible());
-      assert.ok(await mobileExample.getByText('firma usługowa, 2–5 osób',{exact:true}).isVisible());
+      assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours+' rocznie');
       assert.ok((await example.boundingBox()).height>=44);
@@ -1429,6 +1428,34 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   }
 
   const mobileHours=await mobileEstimate.innerText();
+  const chart=mobileExample.getByRole('img',{name:/^Przykład:/});
+  const rows=chart.locator('li[data-priority-id]');
+  assert.ok(await chart.isVisible());
+  assert.equal(await rows.count(),3);
+  const chartLabel=await chart.getAttribute('aria-label');
+  const chartRows=await rows.evaluateAll(items=>items.map(item=>{
+    const bar=item.querySelector('.hero-example-bar');
+    const track=item.querySelector('.hero-example-track');
+    return {
+      id:item.dataset.priorityId,
+      label:item.querySelector('.hero-example-row span').textContent.replace(/\u00a0/g,' '),
+      hours:item.querySelector('.hero-example-row-hours').textContent,
+      ratio:bar.getBoundingClientRect().width/track.getBoundingClientRect().width,
+      height:bar.getBoundingClientRect().height,
+      animation:getComputedStyle(bar).animationName,
+      hidden:item.closest('[aria-hidden=true]')!==null
+    };
+  }));
+  assert.ok(chartLabel.includes(mobileHours));
+  assert.deepEqual(chartRows.map(row=>row.label),['Przepisywanie danych','Zapytania od klientów','Pytania o status']);
+  assert.ok(chartRows.every(row=>chartLabel.includes(row.label+': '+row.hours)));
+  assert.ok(chartRows.every(row=>row.height===10&&row.animation==='none'&&row.hidden));
+  const logic=await import(pathToFileURL(path.join(app,'lib','diagnosis.mjs')).href);
+  const {top}=logic.buildReport(logic.makeExample(),100);
+  const maxHours=Math.max(...top.map(item=>item.hours));
+  chartRows.forEach((row,index)=>{
+    assert.ok(Math.abs(row.ratio-Math.max(.08,top[index].hours/maxHours))<.001);
+  });
   assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
@@ -1456,6 +1483,11 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   assert.equal(await page.locator('.landing,.landing-nav').count(),0);
   assert.equal(await page.locator('#annual-hours').textContent(),hours+' rocznie');
   assert.equal(await page.locator('#annual-hours').textContent(),mobileHours);
+  const reportPriorities=await page.locator('.priority-flow .rec').evaluateAll(cards=>cards.map(card=>({
+    id:card.id.replace(/^rec-/,''),
+    hours:card.querySelector('.rec-value')?.textContent.replace(/ rocznie$/,'')??'Bez osobnego pomiaru'
+  })));
+  assert.deepEqual(chartRows.map(({id,hours})=>({id,hours})),reportPriorities);
   assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
   assert.deepEqual(await page.locator('.priority-flow .rec-title').allTextContents(),titles);
   await page.setViewportSize({width:1440,height:900});
