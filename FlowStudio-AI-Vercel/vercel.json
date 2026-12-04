@@ -4,6 +4,14 @@
     "api/analyze.js": { "maxDuration": 60 },
     "api/starter-kit.js": { "maxDuration": 60 }
   },
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "flowstudio-ai-navy\\.vercel\\.app" }],
+      "destination": "https://flowstudio.krystynakulakowska.pl/:path*",
+      "statusCode": 301
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

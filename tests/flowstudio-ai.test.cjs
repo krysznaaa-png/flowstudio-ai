@@ -395,6 +395,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await panel.getByRole('button',{name:'Pobierz do kalendarza (.ics)'}).click();
     const icsFile=await icsDownload, ics=await fs.readFile(await icsFile.path(),'utf8');
     assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,5);
+    assert.equal((ics.match(/^UID:[^\r\n]+@flowstudio\.krystynakulakowska\.pl$/gm)||[]).length,5);
     assert.deepEqual([...ics.matchAll(/DTSTART;VALUE=DATE:(\d{8})/g)].map(match=>match[1]),
       ['20261207','20261208','20261209','20261210','20261211']);
     for(const {task} of starterKit.weekPlan)assert.ok(ics.includes('DESCRIPTION:'+task));
@@ -462,6 +463,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       documents.push(sentMail.at(-1));
     }
     for(const [index,message] of documents.entries()){
+      assert.match(message.text,/^Otwórz FlowStudio AI: https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
       const bytes=Buffer.from(message.attachments[0].content,'base64');
       const info=execFileSync('pdfinfo',['-'],{input:bytes,encoding:'utf8'});
       assert.match(info,/^Pages:\s+1$/m);
@@ -562,6 +564,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const firstView=page.waitForResponse(origin+'/_vercel/insights/view');
     const response=await page.goto(origin);
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
+    assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),'https://flowstudio.krystynakulakowska.pl/');
+    assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://flowstudio.krystynakulakowska.pl/assets/og.png');
     assert.equal((await firstView).request().postDataJSON().o,origin+'/');
     await page.getByRole('button',{name:'Zobacz fikcyjny przykład',exact:true}).click();
     await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
@@ -585,6 +589,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
     assert.equal((await privacy).headers()['content-security-policy'],cspPolicy);
     await page.getByRole('heading',{name:'Prywatność',level:1}).waitFor();
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),'https://flowstudio.krystynakulakowska.pl/prywatnosc.html');
     await page.evaluate(()=>document.fonts.ready);
     assert.deepEqual(violations,[]);
     assert.deepEqual(consoleErrors,[]);

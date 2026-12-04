@@ -172,9 +172,15 @@ for (const [description, preference, totalHours, expected] of [
   });
 }
 
-test('konfiguracja Vercel ustawia nagłówki, w tym CSP, i zachowuje limity funkcji', () => {
+test('konfiguracja Vercel przekierowuje starą domenę i zachowuje nagłówki oraz limity funkcji', () => {
   const config = JSON.parse(readFileSync(new URL('../FlowStudio-AI-Vercel/vercel.json', import.meta.url), 'utf8'));
   assert.equal(config.version, 2);
+  assert.deepEqual(config.redirects, [{
+    source: '/:path(.*)',
+    has: [{ type: 'host', value: 'flowstudio-ai-navy\\.vercel\\.app' }],
+    destination: 'https://flowstudio.krystynakulakowska.pl/:path*',
+    statusCode: 301,
+  }]);
   assert.deepEqual(config.functions, {
     'api/analyze.js': { maxDuration: 60 },
     'api/starter-kit.js': { maxDuration: 60 },
