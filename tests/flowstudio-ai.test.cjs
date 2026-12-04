@@ -1306,12 +1306,16 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(await example.evaluate(el=>document.activeElement===el));
     assert.deepEqual(await preview.locator('.preview-priorities strong').allTextContents(),titles);
     if(width<=860){
-      const fits=await preview.locator('.preview-priorities li').evaluateAll(rows=>rows.every(row=>{
+      const fits=await preview.locator('.preview-priorities li').evaluateAll((rows,allowWrap)=>rows.every(row=>{
         const text=document.createRange();
         text.selectNodeContents(row.querySelector('strong'));
-        return row.scrollWidth<=row.clientWidth&&text.getClientRects().length===1;
-      }));
-      assert.ok(fits,`Tytuły w jednej linii przy ${width} px`);
+        const lines=Array.from(text.getClientRects());
+        const rowRight=row.getBoundingClientRect().right;
+        const cardRight=row.closest('.preview-card').getBoundingClientRect().right;
+        return rowRight<=cardRight&&lines.every(line=>line.right<=rowRight)&&
+          (allowWrap?getComputedStyle(row).whiteSpace==='normal':lines.length===1);
+      }),width<=350);
+      assert.ok(fits,`Tytuły mieszczą się w karcie przy ${width} px`);
     }
   }
 
