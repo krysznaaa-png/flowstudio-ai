@@ -1514,7 +1514,10 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     });
     assert.deepEqual(metrics,[46,'list-item',fontSize,'0px','0px']);
   }
-  await checkSummary(page.locator('summary').filter({hasText:'Jak liczymy?'}),'16px');
+  assert.deepEqual(await page.locator('summary').filter({hasText:'Jak liczymy?'}).first().evaluate(el=>{
+    const style=getComputedStyle(el);
+    return [el.getBoundingClientRect().height>=44,style.display,style.fontSize];
+  }),[true,'inline-flex','14px'],'„Jak liczymy?” jako mały link');
   await checkSummary(page.locator('.rec-details summary'),'16px');
   await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
   await checkSummary(page.locator('#self-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
