@@ -2,9 +2,8 @@
   "answers": {
     "team": "2-5",
     "industry": "services",
-    "workload": "50",
     "channels": [
-      "phone"
+      "calendar"
     ],
     "absence": "works",
     "tools": "nobody",
@@ -28,7 +27,8 @@
       "visibility": {
         "frequency": "weekly"
       }
-    }
+    },
+    "adminHours": "10"
   },
   "rate": 100,
   "expected": {
@@ -47,7 +47,7 @@
       {
         "id": "roles",
         "hours": null,
-        "score": 30,
+        "score": 25,
         "costRangePLN": null
       },
       {

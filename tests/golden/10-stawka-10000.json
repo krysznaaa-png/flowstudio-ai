@@ -2,9 +2,8 @@
   "answers": {
     "team": "2-5",
     "industry": "services",
-    "workload": "50",
     "channels": [
-      "phone"
+      "calendar"
     ],
     "absence": "works",
     "tools": "me",
@@ -17,30 +16,31 @@
     "scales": {
       "copying": {
         "frequency": "daily",
-        "duration": "60",
+        "duration": "45",
         "error": "none"
       }
-    }
+    },
+    "adminHours": "10"
   },
   "rate": "10000",
   "expected": {
-    "totalHours": 140,
+    "totalHours": 180,
     "rate": 10000,
     "top": [
       "copying"
     ],
     "costRangePLN": [
-      1050000,
-      1750000
+      1350000,
+      2250000
     ],
     "items": [
       {
         "id": "copying",
-        "hours": 140,
-        "score": 140,
+        "hours": 180,
+        "score": 180,
         "costRangePLN": [
-          1050000,
-          1750000
+          1350000,
+          2250000
         ]
       }
     ]

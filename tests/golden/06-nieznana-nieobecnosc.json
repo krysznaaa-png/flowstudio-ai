@@ -2,9 +2,8 @@
   "answers": {
     "team": "solo",
     "industry": "services",
-    "workload": "50",
     "channels": [
-      "phone"
+      "calendar"
     ],
     "absence": "unknown",
     "tools": "me",
@@ -24,7 +23,8 @@
         "duration": "15",
         "error": "none"
       }
-    }
+    },
+    "adminHours": "10"
   },
   "rate": 100,
   "expected": {
@@ -32,8 +32,7 @@
     "rate": 100,
     "top": [
       "independence",
-      "status",
-      "owner"
+      "status"
     ],
     "costRangePLN": [
       3000,
@@ -54,12 +53,6 @@
           3000,
           5000
         ]
-      },
-      {
-        "id": "owner",
-        "hours": null,
-        "score": 35,
-        "costRangePLN": null
       }
     ]
   }

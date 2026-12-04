@@ -2,9 +2,8 @@
   "answers": {
     "team": "solo",
     "industry": "services",
-    "workload": "25",
     "channels": [
-      "phone"
+      "calendar"
     ],
     "absence": "works",
     "tools": "me",
@@ -26,7 +25,8 @@
         "duration": "15",
         "error": "none"
       }
-    }
+    },
+    "adminHours": "5"
   },
   "rate": "1",
   "expected": {

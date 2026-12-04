@@ -81,7 +81,7 @@ function readContact(input) {
 async function buildPdf(report, logic, example, requestTime, compact = false) {
   const size = compact ? { base:8.1,answers:7.8 } : { base:8.5,answers:8.2 };
   const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
-    isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption } = logic;
+    isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption, cappedTimeNote, buildOnHistoryNote } = logic;
   const { ownerDependence } = await import('../lib/report-presentation.mjs');
   const fonts = fontBundle.pdfMake?.vfs || fontBundle;
   const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
@@ -99,6 +99,7 @@ async function buildPdf(report, logic, example, requestTime, compact = false) {
       : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric],style:'lead' },
     ...(metric ? [{text:rateAssumption,style:'muted'}] : []),
     ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
+    ...(report.capped ? [{text:cappedTimeNote,style:'muted'}] : []),
     { text:reportSummary(report),style:'lead' },
     { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' },
     { text:'Zależność firmy od właściciela: '+dependence.label,bold:true },
@@ -118,6 +119,7 @@ async function buildPdf(report, logic, example, requestTime, compact = false) {
       { text:'Po zmianie: '+item.after.join(' › ') });
   });
   for (const condition of conditions) content.push({ text:condition,style:'muted' });
+  if (report.answers.history === 'works') content.push({ text:buildOnHistoryNote,style:'muted' });
   content.push({ text:'Twoje odpowiedzi',style:'heading' });
   const responses = answerRows(report.answers).map(([question,value]) => ({ text:[{ text:question+' ',bold:true },value],margin:[0,0,0,1] }));
   const half = Math.ceil(responses.length/2);
@@ -156,6 +158,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
   const lines = [
     ...(example?['Przykład fikcyjny.','']:[]),
     'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+team,
+    'Czas na administrację: '+answerLabel('adminHours',a.adminHours),
     ...(hasEstimate ? [
       'Nakład: ~'+pointHoursText(report.totalHours)+' godz./rok ('+hoursText(report.totalHours)+')',
       'Koszt rocznie: '+moneyText(report.totalHours,report.rate), rateAssumption,
@@ -163,7 +166,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
     '', 'Zacznij od tego:',
     ...report.top.map((item,i) => (i+1)+'. '+item.title+' — '+hoursText(item.hours)),
     'Wybrany punkt do rozmowy: '+(selectedIndex+1)+'. '+report.top[selectedIndex].title,
-    '', 'Dwa tygodnie nieobecności: '+answerLabel('absence',a.absence),
+    '', 'Dwa tygodnie nieobecności: '+answerLabel('absence',a.absence,a.team),
     ...(a.absence==='unknown'?[unknownAbsenceNote]:[]),
     'Dotychczasowe próby: '+answerLabel('history',a.history), 'Przeszkoda: '+answerLabel('barrier',a.barrier),
     'Oczekiwania: '+answerLabel('expectations',preference.expectations), 'Termin: '+answerLabel('timing',preference.timing),

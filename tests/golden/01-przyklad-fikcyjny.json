@@ -2,7 +2,7 @@
   "answers": {
     "team": "2-5",
     "industry": "services",
-    "workload": "75",
+    "adminHours": "10",
     "problems": [
       "inquiries",
       "copying",
@@ -24,7 +24,7 @@
       },
       "copying": {
         "frequency": "daily",
-        "duration": "60",
+        "duration": "45",
         "error": "complaint"
       },
       "status": {
@@ -37,7 +37,7 @@
   },
   "rate": 100,
   "expected": {
-    "totalHours": 172,
+    "totalHours": 212,
     "rate": 100,
     "top": [
       "copying",
@@ -45,17 +45,17 @@
       "status"
     ],
     "costRangePLN": [
-      12900,
-      21500
+      15900,
+      26500
     ],
     "items": [
       {
         "id": "copying",
-        "hours": 140,
-        "score": 165,
+        "hours": 180,
+        "score": 205,
         "costRangePLN": [
-          10500,
-          17500
+          13500,
+          22500
         ]
       },
       {

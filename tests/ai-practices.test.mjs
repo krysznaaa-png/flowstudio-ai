@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  PRACTICES, SIZES, INDUSTRIES, CHANNELS, PROBLEM_IDS, practiceById, candidatesFor,
+  PRACTICES, SIZES, INDUSTRIES, CHANNELS, FREQUENCIES, PROBLEM_IDS, practiceById, candidatesFor,
   validProfile, practiceProfile, reasonProblems, severity
 } from '../FlowStudio-AI-Vercel/lib/ai-practices.mjs';
 import { normalizeAnswers, makeExample } from '../FlowStudio-AI-Vercel/lib/diagnosis.mjs';
@@ -32,7 +32,7 @@ test('praktyki zespołowe nie trafiają do firm jednoosobowych', () => {
 });
 
 test('każdy możliwy wynik ankiety ma 2–4 dopasowane praktyki', () => {
-  const frequencies = ['daily','weekly-several','weekly'];
+  const frequencies = FREQUENCIES;
   const errors = ['lost','complaint','payment','none',null];
   const channelSets = [[], ...CHANNELS.map(c => [c]), CHANNELS];
   let combos = 0;
@@ -53,7 +53,9 @@ test('każdy możliwy wynik ankiety ma 2–4 dopasowane praktyki', () => {
 });
 
 test('nasilenie: codziennie lub kilka razy z realną stratą = W', () => {
+  assert.equal(severity({ frequency: 'several-daily', error: 'none' }), 'W');
   assert.equal(severity({ frequency: 'daily', error: 'none' }), 'W');
+  assert.equal(severity({ frequency: 'less-weekly', error: 'lost' }), 'N');
   assert.equal(severity({ frequency: 'weekly-several', error: 'lost' }), 'W');
   assert.equal(severity({ frequency: 'weekly-several', error: 'none' }), 'N');
   assert.equal(severity({ frequency: 'weekly' }), 'N');
@@ -64,6 +66,7 @@ test('profil z przykładowej ankiety jest poprawny', () => {
   assert.ok(validProfile(profile), JSON.stringify(profile));
   assert.ok(!validProfile({ ...profile, team: 'x' }));
   assert.ok(!validProfile({ ...profile, channels: ['fax'] }));
+  assert.ok(!validProfile({ ...profile, channels: ['phone'] }), 'telefon usunięty w ankiecie v3');
   assert.ok(!validProfile({ ...profile, problems: [] }));
 });
 

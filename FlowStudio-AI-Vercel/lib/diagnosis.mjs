@@ -3,7 +3,10 @@ const options = rows => rows.map(([id, label]) => choice(id, label));
 
 export const PROBLEMS = {
   inquiries: {
-    label: 'Zapytania i oferty giną', title: 'Zbieraj zapytania w jednym miejscu',
+    label: 'Zapytania od klientów giną albo czekają za długo', title: 'Zbieraj zapytania w jednym miejscu',
+    frequencyText: 'Jak często zapytanie albo oferta ginie lub czeka za długo na odpowiedź?',
+    durationText: 'Ile czasu zajmuje potem odszukanie takiej sprawy i nadrobienie zaległości?',
+    errorText: 'Co najczęściej dzieje się z takim klientem?',
     first: 'Załóż jeden arkusz lub tablicę (np. Arkusz Google albo Trello) z kolumnami: data, klient, czego dotyczy, następny krok, termin, kto odpowiada. Przepisz do niego wszystkie otwarte zapytania i od dziś wpisuj każde nowe w dniu, w którym przyszło.',
     tip: 'Jeśli zapytania przychodzą mailem, załóż jeden folder lub etykietę „Do odpowiedzi” – to Twoja lista na start.',
     time: '60–90 min', measure: 'Cel na tydzień: zero zapytań bez odpowiedzi dłużej niż 2 dni robocze. Policz je w piątek.',
@@ -12,7 +15,10 @@ export const PROBLEMS = {
     after: ['Zapisujesz zapytanie w jednym rejestrze', 'Odpowiadasz z listy spraw do obsłużenia']
   },
   copying: {
-    label: 'Ręcznie przepisuję dane z miejsca na miejsce', title: 'Wpisuj te same dane tylko raz',
+    label: 'Te same dane trzeba ręcznie przepisywać w kilku miejscach', title: 'Wpisuj te same dane tylko raz',
+    frequencyText: 'Jak często trzeba ręcznie przepisywać dane?',
+    durationText: 'Ile czasu zajmuje jedno przepisywanie (np. jednego zamówienia albo dokumentu)?',
+    errorText: 'Co się najczęściej dzieje, gdy przy przepisywaniu pojawi się błąd?',
     first: 'Wybierz sprawę, którą obsługujesz najczęściej. Wypisz wszystkie miejsca, w które wpisujesz te same dane (np. mail, Excel, program do faktur). Ustal jedno główne miejsce – pozostałe tylko z niego korzystają.',
     tip: 'Zanim pomyślisz o automatyzacji, sprawdź, czy któregoś miejsca nie da się po prostu usunąć.',
     time: '60–90 min', measure: 'Policz, ile razy wpisujesz te same dane przy jednej sprawie. Cel: z kilku razy do jednego.',
@@ -21,7 +27,8 @@ export const PROBLEMS = {
     after: ['Odbierasz dane', 'Zapisujesz je raz w głównym miejscu', 'Korzystasz z tego samego zapisu dalej']
   },
   roles: {
-    label: 'Nie wiem, kto za co odpowiada', title: 'Przypisz każdej sprawie jedną osobę',
+    label: 'Nie jest jasne, kto za co odpowiada', title: 'Przypisz każdej sprawie jedną osobę',
+    frequencyText: 'Jak często zadanie przepada albo robią je dwie osoby, bo nie było jasne, kto za nie odpowiada?',
     first: 'Wypisz 5 rodzajów spraw, które najczęściej utykają. Przy każdej wpisz jedną osobę odpowiedzialną i jej zastępstwo. Udostępnij listę tam, gdzie zespół ją widzi (wspólny dysk, komunikator, tablica).',
     tip: 'Jedna sprawa – jedno imię. „Wszyscy” w praktyce znaczy „nikt”.',
     time: '30–45 min', measure: 'W piątek policz sytuacje, w których ktoś pytał „kto to robi?”. Cel: mniej niż w poprzednim tygodniu.',
@@ -30,7 +37,10 @@ export const PROBLEMS = {
     after: ['Pojawia się sprawa', 'Od razu przypisujesz jedną osobę', 'Ta osoba pilnuje kolejnego kroku']
   },
   invoices: {
-    label: 'Faktury i rozliczenia zabierają za dużo czasu', title: 'Pilnuj płatności z jednej listy',
+    label: 'Faktury i rozliczenia zajmują za dużo czasu', title: 'Pilnuj płatności z jednej listy',
+    frequencyText: 'Jak często trzeba zajmować się fakturami i rozliczeniami?',
+    durationText: 'Ile czasu zajmuje to za jednym razem?',
+    errorText: 'Co się najczęściej dzieje, gdy w fakturze albo rozliczeniu jest błąd lub opóźnienie?',
     first: 'Zbierz wszystkie nieopłacone faktury w jednym zestawieniu: klient, kwota, termin płatności, data przypomnienia. Wybierz stały dzień tygodnia (np. wtorek) na 15 minut sprawdzania zaległości.',
     tip: 'Większość programów do faktur ma raport nieopłaconych faktur i automatyczne przypomnienia – sprawdź, czy już je masz.',
     time: '45–75 min', measure: 'Policz faktury po terminie i ich łączną kwotę. Porównaj wynik za dwa tygodnie.',
@@ -39,7 +49,10 @@ export const PROBLEMS = {
     after: ['Sprawdzasz terminy na jednej liście', 'Wysyłasz przypomnienia do spraw po terminie']
   },
   schedule: {
-    label: 'Grafik i zlecenia się rozjeżdżają', title: 'Zbierz terminy i zlecenia na jednej liście',
+    label: 'Grafik i terminy zleceń trzeba ciągle poprawiać', title: 'Zbierz terminy i zlecenia na jednej liście',
+    frequencyText: 'Jak często trzeba poprawiać grafik albo przesuwać zlecenia?',
+    durationText: 'Ile czasu zajmuje jedna taka zmiana, razem z telefonami i uzgodnieniami?',
+    errorText: 'Co się najczęściej dzieje, gdy terminy się nie zgadzają?',
     first: 'Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół. Ustal zasadę: zmianę terminu wpisuje osoba, która ją przyjęła, i od razu informuje wykonawcę.',
     tip: 'Na start wystarczy wspólny kalendarz z osobnym kolorem dla każdej osoby – nie zaczynaj od nowego systemu.',
     time: '45–75 min', measure: 'Policz w tygodniu terminy zmienione bez informacji i zlecenia bez przypisanej osoby. Cel: zero.',
@@ -48,7 +61,8 @@ export const PROBLEMS = {
     after: ['Zapisujesz zlecenie i termin w jednym widoku', 'Informujesz osobę wykonującą o zmianie']
   },
   visibility: {
-    label: 'Nie widzę, jak idą wyniki firmy', title: 'Sprawdzaj trzy liczby co tydzień',
+    label: 'Nie widać na bieżąco, jak idą wyniki firmy', title: 'Sprawdzaj trzy liczby co tydzień',
+    frequencyText: 'Jak często trzeba podjąć decyzję (np. o cenach, zakupach, zatrudnieniu) bez aktualnych liczb?',
     first: 'Wybierz 3 liczby, na podstawie których podejmujesz decyzje (np. przychód tygodnia, liczba nowych zapytań, kwota nieopłaconych faktur). Zapisz ich dzisiejszą wartość w prostej tabeli.',
     tip: 'Uzupełniaj tabelę zawsze tego samego dnia, np. w poniedziałek rano. Trzy liczby co tydzień dają więcej niż trzydzieści raz na kwartał.',
     time: '45–60 min', measure: 'Po 4 tygodniach sprawdź, czy masz 4 pełne wiersze i czy któraś liczba skłoniła Cię do decyzji.',
@@ -57,8 +71,11 @@ export const PROBLEMS = {
     after: ['Uzupełniasz te same trzy liczby', 'Sprawdzasz różnice w stałym dniu']
   },
   status: {
-    label: 'Klienci dopytują o status swojej sprawy', title: 'Informuj klienta, kiedy ma dostać wiadomość',
-    first: 'Wybierz rodzaj sprawy, o który klienci pytają najczęściej. Ustal 2–3 momenty, w których sam wysyłasz informację (np. przyjęcie, rozpoczęcie, zakończenie), i przygotuj do nich krótkie szablony wiadomości.',
+    label: 'Klienci dopytują, na jakim etapie jest ich sprawa', title: 'Informuj klienta, kiedy ma dostać wiadomość',
+    frequencyText: 'Jak często klienci pytają, na jakim etapie jest ich sprawa?',
+    durationText: 'Ile czasu zajmuje sprawdzenie i odpowiedź na jedno takie pytanie?',
+    errorText: 'Co się najczęściej dzieje, gdy klient długo czeka na informację?',
+    first: 'Wybierz rodzaj sprawy, o który klienci pytają najczęściej. Ustal 2–3 momenty, w których wysyłasz informację z własnej inicjatywy (np. przyjęcie, rozpoczęcie, zakończenie), i przygotuj do nich krótkie szablony wiadomości.',
     tip: 'Już przy przyjęciu sprawy powiedz klientowi, kiedy dostanie następną wiadomość – samo to zmniejsza liczbę telefonów.',
     time: '45–60 min', measure: 'Policz pytania o status w tygodniu przed zmianą i w tygodniu po niej.',
     reason: 'Klient, który wie, kiedy dostanie informację, rzadziej dzwoni i pisze.',
@@ -66,7 +83,8 @@ export const PROBLEMS = {
     after: ['Przy przyjęciu podajesz termin informacji', 'Wysyłasz wiadomość w ustalonym momencie']
   },
   owner: {
-    label: 'Wszystko wiem tylko ja', title: 'Przekaż jedną powtarzalną decyzję',
+    label: 'Ważna wiedza jest tylko w głowie jednej osoby', title: 'Przekaż jedną powtarzalną decyzję',
+    frequencyText: 'Jak często praca czeka, bo tylko jedna osoba wie, jak coś zrobić?',
     first: 'Wybierz jedną małą decyzję, którą podejmujesz kilka razy w tygodniu (np. wycena standardowego zlecenia, zgoda na drobny rabat). Zapisz 3 zasady, według których ją podejmujesz, i przejdź jeden przykład z osobą, która może Cię zastąpić.',
     tip: 'Zacznij od decyzji powtarzalnej i małej. Trudne przypadki nadal mogą trafiać do Ciebie.',
     time: '60–90 min', measure: 'Policz w tygodniu, ile takich decyzji zapadło bez Ciebie.',
@@ -93,16 +111,6 @@ const soloContinuity = {
   after: ['Sprawa trafia do Ciebie', 'Kroki, terminy i informacje o dostępach są w jednym miejscu', 'Zaufana osoba z zewnątrz może dokończyć sprawę z notatek'],
   pairs: [0, 1, 2]
 };
-const soloOwner = {
-  title: 'Spisz to, co dziś wiesz tylko Ty',
-  first: 'Załóż jeden dokument z tym, co dziś masz tylko w głowie: stałe ceny i zasady, kontakty do klientów i dostawców, terminy cykliczne. Dostępy trzymaj w menedżerze haseł, nie w dokumencie.',
-  measure: 'Sprawdź, czy zaufana osoba znalazłaby w dokumencie odpowiedź na 3 typowe pytania klienta.',
-  tip: 'Dopisuj jedną rzecz za każdym razem, gdy ktoś pyta Cię o coś, co powinien znaleźć sam.',
-  reason: 'Wiedza zapisana w jednym miejscu pozwala firmie działać, gdy chorujesz albo jesteś na urlopie.',
-  today: ['Klient lub współpracownik pyta', 'Odpowiedź znasz tylko Ty', 'Sprawa czeka, aż znajdziesz czas'],
-  after: ['Klient lub współpracownik pyta', 'Odpowiedź jest w jednym dokumencie', 'Do Ciebie trafiają tylko sprawy nietypowe'],
-  pairs: [0, 1, null]
-};
 export const unknownAbsenceNote = 'Nie wiesz, co by się działo bez Ciebie. Sprawdź to na jednej sprawie.';
 
 const unknownAbsence = {
@@ -121,32 +129,60 @@ const sourceOrder = {
   today: ['Sprawa wpływa mailem', 'Część informacji trafia do Excela', 'Sprawdzasz obie wersje'],
   after: ['Sprawa wpływa mailem', 'Aktualny stan zapisujesz tylko w jednym rejestrze']
 };
-
-export const QUESTIONS = {
-  team: { label: 'Ile osób pracuje w firmie, razem z Tobą?', options: options([['solo','Tylko ja'],['2-5','2–5'],['6-15','6–15'],['16-50','16–50'],['over-50','Ponad 50']]) },
-  industry: { label: 'Czym zajmuje się firma?', options: options([['services','Usługi'],['trade','Handel'],['production','Produkcja'],['ecommerce','Sklep internetowy'],['other','Coś innego']]) },
-  workload: { label: 'Jaka część Twojego tygodnia to gaszenie pożarów i sprawy bieżące, a nie rozwój firmy?', options: options([['25','Do 25%'],['50','26–50%'],['75','51–75%'],['more','Ponad 75%']]) },
-  problems: { label: 'Co Cię dziś najbardziej męczy?', options: Object.entries(PROBLEMS).map(([id, info]) => choice(id, info.label)), multiple: true, max: 3 },
-  channels: { label: 'Gdzie lądują ważne informacje w firmie?', options: options([['email','E-mail'],['phone','Telefon (rozmowy, notatki)'],['chat','Messenger lub WhatsApp'],['excel','Excel'],['notebook','Zeszyt lub kartki'],['system','W systemie (np. CRM, program do faktur)'],['memory','W mojej głowie']]), multiple: true },
-  absence: { label: 'Co by się stało, gdyby Cię nie było dwa tygodnie?', options: options([['works','Firma działa bez zmian'],['issues','Działa, ale z problemami'],['stops','Staje'],['unknown','Nie wiem, nigdy mnie tak długo nie było']]) },
-  frequency: { label: '„{bolączka}” – jak często to się zdarza?', options: options([['daily','Codziennie'],['weekly-several','Kilka razy w tygodniu'],['weekly','Raz w tygodniu lub rzadziej']]) },
-  duration: { label: '„{bolączka}” – ile czasu zajmuje jeden taki przypadek?', options: options([['5','Do 5 min'],['15','6–15 min'],['60','16–60 min'],['more','Ponad godzinę']]) },
-  error: { label: '„{bolączka}” – co się najczęściej dzieje, gdy to zawiedzie?', options: options([['lost','Tracimy klienta'],['complaint','Dostajemy reklamację'],['payment','Płatność się opóźnia'],['none','Tracimy czas, ale bez wymiernej straty']]) },
-  tools: { label: 'Kto w firmie ogarnia komputery, programy i Excela?', options: options([['me','Ja'],['employee','Ktoś z zespołu'],['company','Firma zewnętrzna'],['nobody','Nikt konkretny']]) },
-  history: { label: 'Czy firma już próbowała to uporządkować?', options: options([['works','Tak i działa do dziś'],['returned','Tak, ale wróciliśmy do starego'],['no','Jeszcze nie']]) },
-  barrier: { label: 'Co najbardziej utrudnia zmianę?', options: options([['time','Brak czasu'],['budget','Brak pieniędzy'],['knowledge','Brak wiedzy, jak to zrobić'],['resistance','Opór zespołu'],['start','Nie wiem, od czego zacząć']]) },
-  expectations: { label: 'Czego oczekujesz?', options: options([['self','Wdrożę sam'],['advice','Chcę wskazówek'],['help','Chcę, żeby ktoś pomógł']]) },
-  timing: { label: 'Kiedy chcesz zacząć?', options: options([['month','W tym miesiącu'],['quarter','W kwartale'],['looking','Rozglądam się']]) }
+const manySources = {
+  label: 'Informacje w kilku miejscach',
+  reason: 'Gdy informacje trafiają do kilku miejsc, trudno ustalić, który wpis jest aktualny.',
+  today: ['Sprawa trafia jednym z kanałów', 'Część informacji zapisujesz w różnych miejscach', 'Porównujesz wersje'],
+  after: ['Sprawa trafia jednym z kanałów', 'Aktualny stan zapisujesz tylko w jednym rejestrze']
 };
 
-const intro = ['team','industry','workload','problems','channels','absence'];
+export const QUESTIONS = {
+  team: { label: 'Ile osób pracuje w firmie, razem z Tobą?', hint: 'Licz też osoby, które stale współpracują z firmą, np. na umowie zlecenia lub B2B.', options: options([['solo','Tylko ja'],['2-5','2–5'],['6-15','6–15'],['16-50','16–50'],['over-50','Ponad 50']]) },
+  industry: { label: 'Czym głównie zajmuje się firma?', hint: 'Wybierz to, co daje największą część przychodów.', options: options([['services','Usługi'],['trade','Handel w sklepie stacjonarnym lub hurt'],['ecommerce','Sprzedaż internetowa'],['production','Produkcja'],['other','Coś innego']]) },
+  adminHours: { label: 'Ile godzin w typowym tygodniu zajmują Ci sprawy administracyjne i organizacyjne (maile, telefony, dokumenty, faktury, grafik)?', options: options([['5','Do 5 godzin'],['10','6–10 godzin'],['20','11–20 godzin'],['more','Ponad 20 godzin']]) },
+  problems: { label: 'Co dziś najbardziej utrudnia pracę w Twojej firmie? Wybierz od 1 do 3.', options: Object.entries(PROBLEMS).map(([id, info]) => choice(id, info.label)), multiple: true, max: 3 },
+  channels: { label: 'Gdzie trafiają ważne informacje, np. zamówienia, ustalenia z klientami, terminy? Zaznacz wszystkie, które pasują.', options: options([['email','E-mail'],['chat','Komunikatory i SMS-y (np. WhatsApp, Messenger)'],['excel','Arkusze kalkulacyjne (Excel, Arkusze Google)'],['notebook','Papier (zeszyt, kartki, segregator)'],['calendar','Kalendarz (np. Google, Outlook)'],['tasks','Narzędzie do zadań (np. Trello, Asana)'],['system','Program firmowy (np. CRM, program do faktur, system sklepu)'],['memory','Nigdzie – zostają tylko w pamięci']]), multiple: true },
+  absence: { label: 'Co by się stało z firmą, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?', options: options([['works','Działałaby normalnie'],['issues','Działałaby, ale z problemami'],['stops','Większość pracy by stanęła'],['unknown','Trudno powiedzieć – nie było takiej sytuacji']]) },
+  frequency: { options: options([['several-daily','Kilka razy dziennie'],['daily','Mniej więcej raz dziennie'],['weekly-several','Kilka razy w tygodniu'],['weekly','Mniej więcej raz w tygodniu'],['less-weekly','Rzadziej niż raz w tygodniu']]) },
+  duration: { options: options([['5','Do 5 minut'],['15','6–15 minut'],['30','16–30 minut'],['45','31–60 minut'],['90','1–2 godziny'],['150','Ponad 2 godziny']]) },
+  error: { options: options([['lost','Klient rezygnuje albo odchodzi'],['complaint','Klient się skarży albo składa reklamację'],['payment','Pieniądze wpływają później'],['none','Kończy się na straconym czasie']]) },
+  tools: { label: 'Kto w firmie zajmuje się komputerami i programami (np. instalacją, kontami, arkuszami)?', options: options([['me','Ja'],['employee','Osoba z zespołu'],['company','Firma zewnętrzna lub informatyk na zlecenie'],['nobody','Nikt konkretny']]) },
+  history: { label: 'Czy firma próbowała już uporządkować którąś z wybranych spraw, np. nowym programem albo nowymi zasadami?', options: options([['works','Tak – coś działa, ale to nie wystarcza'],['returned','Tak, ale po jakimś czasie wrócił stary sposób'],['no','Nie, jeszcze nie']]) },
+  barrier: { label: 'Co najbardziej utrudnia Ci zajęcie się tymi sprawami?', options: options([['time','Brak czasu'],['budget','Ograniczony budżet'],['knowledge','Nie wiem, jakie rozwiązanie wybrać'],['start','Nie wiem, od czego zacząć'],['resistance','Zespół nie chce zmian']]) },
+  expectations: { label: 'Jakiej pomocy szukasz?', options: options([['advice','Wskazówek, co zrobić samodzielnie'],['help','Wsparcia we wdrożeniu'],['self','Wdrożę samodzielnie']]) },
+  timing: { label: 'Kiedy chcesz zacząć?', options: options([['month','W ciągu miesiąca'],['quarter','W ciągu 1–3 miesięcy'],['looking','Na razie się rozglądam']]) }
+};
+
+export const SURVEY_SECTIONS = ['Twoja firma','Co przeszkadza','Ile to kosztuje','Gotowość do zmian'];
+export const costSectionHint = 'Myśl o typowym tygodniu pracy. Wystarczy przybliżenie.';
+export const teamFrequencyHint = 'Policz sytuacje w całej firmie, nie tylko własne.';
+
+const soloQuestions = {
+  absence: {
+    label: 'Co by się stało, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?',
+    options: options([['works','Klienci i sprawy poczekaliby bez większych strat'],['issues','Część spraw by przepadła albo się opóźniła'],['stops','Firma by stanęła'],['unknown','Trudno powiedzieć – nie było takiej sytuacji']]),
+  },
+  tools: {
+    label: 'Kto pomaga Ci w sprawach komputerów i programów?',
+    options: options([['me','Radzę sobie samodzielnie'],['company','Firma zewnętrzna lub znajomy informatyk'],['nobody','Nikt – często brakuje mi pomocy']]),
+  },
+  problems: { ...QUESTIONS.problems, options: QUESTIONS.problems.options.filter(({ id }) => !['roles','owner'].includes(id)) },
+  barrier: { ...QUESTIONS.barrier, options: QUESTIONS.barrier.options.filter(({ id }) => id !== 'resistance') },
+};
+
+export function surveyQuestion(key, team) {
+  return (team === 'solo' ? soloQuestions[key] : undefined) ?? QUESTIONS[key];
+}
+
+const intro = ['team','industry','adminHours','problems','channels','absence'];
 const maturity = ['tools','history','barrier'];
 const scales = ['frequency','duration','error'];
 const qualitativeProblems = new Set(['roles','visibility','owner']);
 const problemScales = id => qualitativeProblems.has(id) ? ['frequency'] : scales;
-const qualitativeScores = { daily: 60, 'weekly-several': 35, weekly: 15 };
-const frequencies = { daily: 5, 'weekly-several': 3, weekly: 1 };
-const minutes = { '5': 3, '15': 10, '60': 35, more: 75 };
+const qualitativeScores = { 'several-daily': 60, daily: 50, 'weekly-several': 35, weekly: 15, 'less-weekly': 5 };
+const frequencies = { 'several-daily': 15, daily: 5, 'weekly-several': 3, weekly: 1, 'less-weekly': .5 };
+const minutes = { '5': 3, '15': 10, '30': 23, '45': 45, '90': 90, '150': 150 };
+const adminHoursLimit = { '5': 5, '10': 10, '20': 20, more: 30 };
 const errorWeights = { lost: 40, complaint: 25, payment: 15, none: 0 };
 const absentRisks = ['stops','unknown'];
 const barriers = ['knowledge','start'];
@@ -154,31 +190,48 @@ const barriers = ['knowledge','start'];
 // Keep skipped optional contact preferences explicit in the existing mail format.
 export const unspecifiedPreference = 'unspecified';
 
-export function answerLabel(key, value) {
+export function answerLabel(key, value, team) {
   if ((key === 'expectations' || key === 'timing') && value === unspecifiedPreference) return 'Nie podano';
-  return QUESTIONS[key].options.find(option => option.id === value)?.label || '';
+  return surveyQuestion(key,team).options.find(option => option.id === value)?.label || '';
 }
 
-function normalizeChoice(key, value) {
+function normalizeChoice(key, value, team, onUnknown) {
+  const valid = id => {
+    if (answerLabel(key,id,team)) return true;
+    if (onUnknown && id != null && id !== '' && !answerLabel(key,id)) onUnknown(key,id);
+    return false;
+  };
   if (QUESTIONS[key].multiple) {
-    const choices = Array.isArray(value) ? value : [];
-    return [...new Set(choices.filter(id => answerLabel(key,id)))].slice(0, QUESTIONS[key].max ?? QUESTIONS[key].options.length);
+    if (!Array.isArray(value)) {
+      if (value != null && value !== '') onUnknown?.(key,value);
+      return [];
+    }
+    return [...new Set(value.filter(valid))].slice(0, QUESTIONS[key].max ?? QUESTIONS[key].options.length);
   }
-  return answerLabel(key,value) ? value : '';
+  return valid(value) ? value : '';
 }
 
-export function normalizeAnswers(input = {}) {
+export function normalizeAnswers(input = {}, onUnknown) {
   const values = input && typeof input === 'object' ? input : {};
-  const problems = values.team === 'solo' && Array.isArray(values.problems)
-    ? values.problems.filter(id => id !== 'roles') : values.problems;
   const answers = Object.fromEntries([...intro, ...maturity].map(key => [
-    key, normalizeChoice(key,key === 'problems' ? problems : values[key])
+    key, normalizeChoice(key,values[key],values.team,onUnknown)
   ]));
   answers.scales = Object.fromEntries(answers.problems.map(id => [
-    id, Object.fromEntries(problemScales(id).map(key => [key, normalizeChoice(key,values.scales?.[id]?.[key])]))
+    id, Object.fromEntries(problemScales(id).map(key => [key, normalizeChoice(key,values.scales?.[id]?.[key],values.team,onUnknown)]))
   ]));
   answers.note = typeof values.note === 'string' ? values.note.trim().slice(0,350) : '';
   return answers;
+}
+
+export function migrateSurveyAnswers(input, onUnknown) {
+  const { workload, ...answers } = input ?? {};
+  delete answers.adminHours;
+  if (workload != null && workload !== '' && !['25','50','75','more'].includes(workload)) onUnknown?.('workload');
+  return normalizeAnswers(answers,(key,value) => {
+    if (key === 'channels' && value === 'phone') return;
+    if (key === 'duration' && (value === '60' || value === 'more')) return;
+    onUnknown?.(key);
+  });
 }
 
 export function questionSequence(answers, { legacy = false } = {}) {
@@ -194,9 +247,8 @@ export function migrateSurveyStep(answers, index, { previous = answers, legacy =
   return questionSequence(answers).findIndex(step => remaining.some(old => old.key === step.key && old.problem === step.problem));
 }
 
-export function questionLabel(step) {
-  const label = QUESTIONS[step.key].label;
-  return step.problem ? label.replace('{bolączka}',PROBLEMS[step.problem].label) : label;
+export function questionLabel(step, team) {
+  return step.problem ? PROBLEMS[step.problem][step.key + 'Text'] : surveyQuestion(step.key,team).label;
 }
 
 export function surveyLength(answers) {
@@ -205,11 +257,9 @@ export function surveyLength(answers) {
 }
 
 export function surveySection(step) {
-  if (step.problem) return { number: 3, name: 'Jak bardzo to boli' };
   const index = intro.indexOf(step.key);
-  if (index >= 0 && index < 3) return { number: 1, name: 'Twoja firma' };
-  if (index >= 0) return { number: 2, name: 'Co przeszkadza' };
-  return { number: 4, name: 'Gotowość do zmian' };
+  const number = step.problem ? 3 : index < 0 ? 4 : index < 3 ? 1 : 2;
+  return { number, name: SURVEY_SECTIONS[number - 1] };
 }
 
 export function questionValue(answers, step) {
@@ -250,6 +300,8 @@ export function moneyText(hours, rate) {
 }
 export const pointHoursText = hours => numberFormat.format(hours);
 export const noTimeEstimate = 'Twoje problemy dotyczą organizacji pracy – ich kosztu nie liczymy w godzinach. Zobacz priorytety poniżej.';
+export const cappedTimeNote = 'Szacunek ograniczono do czasu, który według Twojej odpowiedzi zajmują sprawy administracyjne.';
+export const buildOnHistoryNote = 'Zacznij od rozbudowy tego, co już działa.';
 export const annualCostLabel = 'Wartość czasu poświęcanego na zgłoszone problemy';
 export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
 export const assumedHourlyRate = 100;
@@ -266,26 +318,41 @@ export function buildReport(input, inputRate = null) {
   const rate = normalizeRate(inputRate);
   const effort = answers.tools === 'nobody' && barriers.includes(answers.barrier) ? 2 : 1;
   const requiresOwner = answers.history === 'returned';
-  const needSourceOrder = answers.channels.includes('email') && answers.channels.includes('excel');
+  const emailAndExcel = answers.channels.includes('email') && answers.channels.includes('excel');
+  const needSourceOrder = answers.channels.length >= 3 || emailAndExcel;
   const mergeSourceOrder = needSourceOrder && answers.problems.includes('copying');
-  const needsIndependence = absentRisks.includes(answers.absence);
-  const standaloneSourceOrder = needSourceOrder && !mergeSourceOrder ? { ...sourceOrder, hours: null } : null;
-  const primaryRule = needsIndependence ? { ...independence, hours: null } : standaloneSourceOrder;
-  const ranked = answers.problems.map(id => {
+  const absenceRisk = absentRisks.includes(answers.absence);
+  const needsIndependence = absenceRisk || answers.channels.includes('memory');
+  const standaloneSourceOrder = needSourceOrder && !mergeSourceOrder
+    ? { ...sourceOrder, ...(emailAndExcel ? {} : manySources), hours: null } : null;
+  const independenceReason = absenceRisk ? independence.reason :
+    'Ważne informacje zostają tylko w pamięci, więc trudno przejąć sprawę podczas Twojej nieobecności.';
+  const primaryRule = needsIndependence ? { ...independence, reason: independenceReason, hours: null } : standaloneSourceOrder;
+  const problems = answers.problems.map(id => {
     const problem = { ...PROBLEMS[id], id };
     const data = answers.scales[id];
-    if (qualitativeProblems.has(id)) return { ...problem, hours: null, score: qualitativeScores[data.frequency] / effort };
-    const hours = frequencies[data.frequency] * minutes[data.duration] * 48 / 60;
+    const hours = qualitativeProblems.has(id) ? null : frequencies[data.frequency] * minutes[data.duration] * 48 / 60;
+    return { ...problem, hours };
+  });
+  const rawHours = problems.reduce((sum,item) => sum + (item.hours ?? 0),0);
+  const weeklyLimit = adminHoursLimit[answers.adminHours];
+  const annualLimit = weeklyLimit * 48;
+  const capped = answers.team === 'solo' && Math.round(rawHours / 48) > weeklyLimit;
+  const scale = capped ? annualLimit / rawHours : 1;
+  const ranked = problems.map(problem => {
+    const data = answers.scales[problem.id];
+    if (problem.hours === null) return { ...problem, score: qualitativeScores[data.frequency] / effort };
+    const hours = problem.hours * scale;
     const score = (hours + errorWeights[data.error]) / effort;
     return { ...problem, hours, score };
   }).sort((a,b) => b.score - a.score || (b.hours ?? 0) - (a.hours ?? 0));
   const measured = ranked.filter(item => item.hours !== null);
-  const totalHours = measured.length ? measured.reduce((sum,item) => sum + item.hours,0) : null;
+  const totalHours = capped ? annualLimit : measured.length ? measured.reduce((sum,item) => sum + item.hours,0) : null;
   const recommendations = [...(primaryRule ? [primaryRule] : []), ...ranked];
   const priorityCount = Math.min(3,recommendations.length);
   if (needsIndependence && standaloneSourceOrder) recommendations.push(standaloneSourceOrder);
   const items = recommendations.map(recommendation => {
-    const soloVariant = answers.team === 'solo' && ['owner','independence'].includes(recommendation.id);
+    const soloVariant = answers.team === 'solo' && recommendation.id === 'independence';
     const item = {
       ...recommendation,
       ...(answers.team === 'solo' && recommendation.id === 'schedule' ? {
@@ -296,7 +363,7 @@ export function buildReport(input, inputRate = null) {
         today: [recommendation.today[0], recommendation.today[1], 'Ustalasz termin i pamiętasz o zmianie'],
         after: [recommendation.after[0], 'Potwierdzasz zmianę terminu klientowi'],
       } : {}),
-      ...(soloVariant ? (recommendation.id === 'owner' ? soloOwner : soloContinuity) : {}),
+      ...(soloVariant ? soloContinuity : {}),
       ...(recommendation.id === 'independence' && answers.absence === 'unknown' ? {
         ...unknownAbsence,
         title: soloVariant ? 'Zapisz jedną sprawę tak, by ktoś mógł ją przejąć' : unknownAbsence.title,
@@ -317,7 +384,14 @@ export function buildReport(input, inputRate = null) {
       mergeSourceOrder && item.id === 'copying' ? 'Dodatkowy krok: ustal jeden wspólny rejestr i kto sprawdza duplikaty.' : ''].filter(Boolean);
     return { ...item, first, conditions, condition: conditions.join(' ') };
   });
-  return { answers, rate, totalHours, items, top: items.slice(0,priorityCount), rest: items.slice(priorityCount), effort };
+  return { answers, rate, totalHours, capped, items, top: items.slice(0,priorityCount), rest: items.slice(priorityCount), effort };
+}
+
+export function adminTimeSummary(report) {
+  const declared = report.answers.adminHours === 'more' ? 'ponad 20' : report.answers.adminHours;
+  const problems = report.totalHours === null ? '' :
+    ' Wskazane problemy to szacunkowo ' + Math.round(report.totalHours / 48) + ' godzin tygodniowo w całej firmie.';
+  return 'Sprawy administracyjne zajmują Ci ok. ' + declared + ' godzin tygodniowo.' + problems;
 }
 
 export function leadRating(preference, totalHours) {
@@ -332,8 +406,9 @@ export function leadRating(preference, totalHours) {
 export function answerRows(answers) {
   return questionSequence(answers).map(step => {
     const value = questionValue(answers,step);
-    const label = questionLabel(step);
-    return [label, Array.isArray(value) ? value.map(id => answerLabel(step.key,id)).join(', ') : answerLabel(step.key,value)];
+    const label = questionLabel(step,answers.team);
+    return [label, Array.isArray(value) ? value.map(id => answerLabel(step.key,id,answers.team)).join(', ') :
+      answerLabel(step.key,value,answers.team)];
   });
 }
 export function reportSummary(report) {
@@ -342,11 +417,11 @@ export function reportSummary(report) {
 
 export function makeExample() {
   return {
-    team: '2-5', industry: 'services', workload: '75', problems: ['inquiries','copying','status'],
+    team: '2-5', industry: 'services', adminHours: '10', problems: ['inquiries','copying','status'],
     channels: ['email','excel'], absence: 'issues', tools: 'me', history: 'returned', barrier: 'time',
     scales: {
       inquiries: { frequency: 'weekly-several', duration: '15', error: 'lost' },
-      copying: { frequency: 'daily', duration: '60', error: 'complaint' },
+      copying: { frequency: 'daily', duration: '45', error: 'complaint' },
       status: { frequency: 'weekly', duration: '15', error: 'none' }
     }, note: ''
   };
@@ -368,7 +443,10 @@ export function aiInput(report) {
       return PROBLEMS[id].label+' ('+details+')';
     }).join('; '),
     volume:null, minutes:null, timeBasis:'unknown', waitingMinutes:null, goal:'',
-    context: 'Branża: '+answerLabel('industry',answers.industry)+'. Zespół: '+answerLabel('team',answers.team)+'. Nieobecność: '+answerLabel('absence',answers.absence)+'. Dotychczasowe próby: '+answerLabel('history',answers.history)+'.',
+    context: 'Branża: '+answerLabel('industry',answers.industry)+'. Zespół: '+answerLabel('team',answers.team)+
+      '. Nieobecność: '+answerLabel('absence',answers.absence,answers.team)+
+      '. Dotychczasowe próby: '+answerLabel('history',answers.history)+
+      '. Czas na administrację: '+answerLabel('adminHours',answers.adminHours)+'.',
     followUp:{ completed:false, questions:[], answers:[] }
   };
 }
