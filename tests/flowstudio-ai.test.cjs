@@ -392,7 +392,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const unavailable=await openReport();
     assert.deepEqual(unavailable.data,{enabled:false});
     assert.equal(await unavailable.page.getByRole('button',{name:aiButton,exact:true}).count(),0);
-    assert.equal(await unavailable.page.getByRole('heading',{name:'Pakiet startowy (AI)'}).count(),0);
+    const materials=unavailable.page.getByRole('region',{name:'Dodatkowe materiały (AI)'});
+    assert.equal(await materials.getByRole('button',{name:/^Przygotuj pakiet/}).count(),0);
     await unavailable.page.route(origin+'/api/analyze',route=>route.continue({
       headers:{...route.request().headers(),'x-vercel-forwarded-for':'192.0.2.112'}
     }));
@@ -470,9 +471,11 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(await page.getByRole('button',{name:/^Punkt 1:/,pressed:true}).count(),1);
     assert.equal(await button('Przygotuj pakiet dla punktu 1').count(),1);
     await page.getByRole('button',{name:/^Punkt 2:/}).click();
-    const panel=page.getByRole('complementary',{name:'Pakiet startowy (AI)'});
+    const panel=page.getByRole('region',{name:'Dodatkowe materiały (AI)'});
+    assert.equal(await panel.locator('#ai-panel-slot button').count(),1);
+    assert.equal(await panel.getByRole('button',{name:'Przygotuj pakiet dla punktu 2'}).count(),1);
     async function requestKit(choice,expected){
-      await panel.getByRole('button',{name:choice,exact:true}).click();
+      await panel.locator('#starter-panel-slot').getByRole('button',{name:choice,exact:true}).click();
       const consentDialog=page.getByRole('dialog',{name:'Pakiet startowy dla punktu 2'});
       const consent=consentDialog.getByRole('checkbox');
       assert.equal(await consent.isChecked(),false);
@@ -742,13 +745,14 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
-  assert.equal(await page.locator('.pdf-note').innerText(),'Plik PDF pokazuje wariant 50% (106 godz. rocznie).');
+  assert.equal(await page.getByText('Plik PDF pokazuje wariant 50%',{exact:false}).count(),0);
   const pending=page.waitForEvent('download');
   await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
   const pdfPath=await (await pending).path();
   const text=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/gu,' ');
   assert.ok(text.includes('Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.'));
   assert.doesNotMatch(text,/o trzy czwarte/);
+  assert.match(text,/Punkt 1 · Dziś i po zmianie/);
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
   const example=logic.makeExample();
   async function resume(answers){
@@ -761,7 +765,62 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   assert.equal(await page.locator('#annual-hours').textContent(),'6,0–10 godz. rocznie');
   await resume({...example,problems:['owner'],scales:{owner:{frequency:'daily'}}});
   assert.equal(await line.count(),0);
-  assert.equal(await page.locator('.pdf-note').count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się w budżecie na telefonie', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  await page.route('**/api/status',route=>route.fulfill({json:{enabled:true}}));
+  await page.goto(origin+'/?przyklad');
+  const materials=page.getByRole('region',{name:'Dodatkowe materiały (AI)'});
+  await materials.getByRole('button',{name:aiButton,exact:true}).waitFor();
+  assert.equal(await materials.getByRole('heading').count(),1);
+  assert.equal(await materials.getByRole('button').count(),2);
+
+  const priorities=page.locator('.priority-flow > .rec');
+  assert.equal(await priorities.count(),3);
+  assert.equal(await priorities.locator('.rec-details[open]').count(),0);
+  for(const priority of await priorities.all()){
+    assert.ok(await priority.getByText('Pierwszy krok:',{exact:true}).isVisible());
+    assert.ok(await priority.getByText('Jak sprawdzić efekt:',{exact:true}).isVisible());
+    assert.ok(await priority.getByText('Uzasadnienie',{exact:true}).isHidden());
+    assert.ok(await priority.locator('.comparison').isHidden());
+  }
+  const first=priorities.first();
+  await first.getByText('Pokaż szczegóły',{exact:true}).click();
+  assert.ok(await first.getByText('Uzasadnienie',{exact:true}).isVisible());
+  assert.ok(await first.locator('.comparison').isVisible());
+  await first.getByText('Pokaż szczegóły',{exact:true}).click();
+  for(const height of [650,844]){
+    await page.setViewportSize({width:390,height});
+    await page.evaluate(()=>window.scrollTo(0,0));
+    const {screens,words}=await page.evaluate(async()=>{
+      await document.fonts.ready;
+      const segmenter=new Intl.Segmenter('pl',{granularity:'word'});
+      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      const closed=[...document.querySelectorAll('details:not([open])')];
+      const range=document.createRange();
+      let words=0;
+      for(let node=walker.nextNode();node;node=walker.nextNode()){
+        const element=node.parentElement;
+        if(element.closest('script,style,.sr-only,[hidden]')||closed.some(detail=>
+          detail.contains(element)&&!detail.querySelector(':scope > summary').contains(element)))continue;
+        for(const word of segmenter.segment(node.data)){
+          if(!word.isWordLike)continue;
+          range.setStart(node,word.index);
+          range.setEnd(node,word.index+word.segment.length);
+          if([...range.getClientRects()].some(rect=>rect.width&&rect.height&&rect.top<innerHeight&&rect.bottom>0))words++;
+        }
+      }
+      return {screens:document.documentElement.scrollHeight/innerHeight,words};
+    });
+    assert.ok(screens<=5,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
+    assert.ok(words<=60,`Pierwszy ekran zawiera ${words} słów`);
+  }
   assert.deepEqual(errors,[]);
 });
 
@@ -1388,7 +1447,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   assert.equal(await page.locator('.landing,.landing-nav').count(),0);
   assert.equal(await page.locator('#annual-hours').textContent(),hours+' rocznie');
   assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
-  assert.deepEqual(await page.locator('.recommendations .rec-action > p:first-of-type > strong').allTextContents(),titles);
+  assert.deepEqual(await page.locator('.priority-flow .rec-title').allTextContents(),titles);
   await page.setViewportSize({width:1440,height:900});
   async function checkSummary(locator,fontSize){
     const metrics=await locator.first().evaluate(el=>{

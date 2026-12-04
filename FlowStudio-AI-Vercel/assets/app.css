@@ -115,7 +115,6 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 
 /* Raport: podsumowanie */
 .report-head{margin-bottom:20px}
-.report-head .lead{margin-bottom:0}
 .tag{display:inline-block;border:1.5px dashed var(--muted);color:var(--muted);padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px;margin:0 0 10px}
 .report-context{font:700 15px/1.4 var(--text);color:var(--muted);margin:0 0 14px;letter-spacing:0}
 .annual{padding:0}
@@ -141,7 +140,6 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .breakdown li:last-child{border-bottom:0;font-weight:700}
 .breakdown li>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .report-download{margin-top:20px}
-.pdf-note{margin:8px 0 0}
 .pdf-success{margin:0;color:var(--green);font-weight:700}
 .pdf-success:not(:empty){margin-top:8px}
 
@@ -159,12 +157,12 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .dependence-marker{position:absolute;top:50%;left:var(--marker);width:20px;height:20px;transform:translate(-50%,-50%);border:3px solid var(--sheet);border-radius:50%;background:var(--marker-color);box-shadow:0 0 0 1.5px var(--marker-color)}
 .dependence-scale{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;color:var(--muted)}
 .dependence p{margin:10px 0 0}
+.dependence .dependence-details{margin-bottom:0}
 
 /* Raport: priorytety jako przebieg */
 .recommendations{margin-top:20px}
 .recommendations > .rec-intro{margin-bottom:8px}
 .recommendations > .rec-intro h2{margin-bottom:6px}
-.problem-quote{font:400 15px/1.45 var(--text);color:var(--muted);margin:0 0 6px;letter-spacing:0}
 .priority-flow{position:relative;margin-top:22px}
 .rec{position:relative;padding:0 0 28px 54px}
 .priority-flow > .rec:not(:last-child)::before{content:"";position:absolute;left:17px;top:40px;bottom:4px;width:2px;background:repeating-linear-gradient(var(--green) 0 6px,transparent 6px 11px)}
@@ -172,11 +170,6 @@ fieldset{border:0;margin:0;min-width:0;padding:0}
 .rec h3{margin:4px 0 6px;font-size:21px}
 .rec-value{display:inline-block;color:var(--ink);font-weight:700;font-size:14px;margin:0 0 12px;padding:2px 8px;background:var(--marker-soft);border-radius:4px}
 main:has(.annual-value-neutral) .rec-value{padding-inline:0;background:none}
-.rec-action{margin:4px 0 12px}
-.rec-action h4{font:700 13px/1.3 var(--text);color:var(--muted);margin:0 0 2px;letter-spacing:0}
-.rec-action>p:first-of-type{margin-bottom:6px}
-.rec-action>p:first-of-type strong{font:700 18px/1.3 var(--display);color:var(--green)}
-.rec-action .small{margin-top:8px;padding:8px 12px;border-left:3px solid var(--marker-edge);background:#FFFBE6;border-radius:0 6px 6px 0;color:var(--ink)}
 .rec h4{margin-top:14px}
 .rec p{margin-bottom:8px;max-width:68ch}
 .rec details.rec-details{margin:12px 0 0}
@@ -211,12 +204,16 @@ details.extra>div{padding-bottom:12px}
 .recommendations > details.extra .rec{padding-left:54px;margin-top:12px}
 
 /* AI */
-.inline-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 18px 54px;padding:14px 16px;border-radius:var(--r-ctl);background:var(--tint)}
-.inline-cta p{margin:0;font-weight:700}
+.priority-actions{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:flex-start}
+.priority-actions .contact-promise{margin:5px 0 0}
 .ai-panel{margin:4px 0 0 54px;padding:16px;border:1.5px dashed var(--green);border-radius:var(--r-ctl);background:var(--sheet);box-shadow:none}
 .ai-panel p{margin-bottom:12px}
 .ai-panel h3{font-size:17px}
-.starter-panel{margin-top:12px;overflow-wrap:anywhere}
+.ai-result-title{margin-top:14px}
+.materials-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.materials-actions > :empty{display:none}
+.materials-actions > div{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.materials-actions > div:has(.state-panel, .starter-results, ul){flex-basis:100%}
 .starter-results{display:grid;gap:12px;margin-top:16px}
 .starter-material{min-width:0;padding:14px;border:1px solid var(--rule);border-radius:var(--r-ctl);background:var(--tint)}
 .starter-material h4{margin:0 0 8px}
@@ -263,6 +260,7 @@ details.extra>div{padding-bottom:12px}
 .priority-option{justify-content:flex-start;text-align:left;width:100%;border-color:var(--rule)}
 .priority-option[aria-pressed="true"]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:var(--tint)}
 .contact-intro{display:grid;gap:24px;margin-top:16px}
+.contact-profile .profile-details{margin:0}
 .contact-profile{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:start;gap:16px}
 .profile-photo{width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:50%;color:var(--green);background:var(--tint);box-shadow:0 0 0 3px var(--sheet),0 0 0 4.5px var(--green);font-weight:700}
 .profile-photo > *{grid-area:1/1}
@@ -289,11 +287,24 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   html{scroll-padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   main{margin-top:20px}
   .card,.question,.hero{padding:18px}
-  .rec{padding-left:46px}
+  .recommendations{padding:14px}
+  .priority-flow{margin-top:12px}
+  .rec{padding:0 0 12px;font-size:15px;line-height:1.38}
+  .rec p{margin-bottom:5px}
+  .recovery-line{margin-top:10px}
+  .report-tools{margin-top:8px}
+  .help{margin-top:12px}
+  .rec h3{padding-left:42px;min-height:32px;align-content:center;font-size:19px}
+  .rec-value{margin-bottom:6px}
+  .rec details.rec-details{margin-top:8px}
   .rec-node{width:32px;height:32px;font-size:16px}
-  .priority-flow > .rec:not(:last-child)::before{left:15px;top:36px}
-  .ai-panel,.inline-cta,.priority-picker{margin-left:0}
-  .recommendations > details.extra .rec{padding-left:46px}
+  .priority-flow > .rec:not(:last-child)::before{display:none}
+  .ai-panel,.priority-picker{margin-left:0}
+  .first-step-picker{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+  .first-step-picker .btn{justify-content:center;text-align:center;padding-inline:4px}
+  .priority-option-title{display:none}
+  .contact-intro{gap:16px}
+  .recommendations > details.extra .rec{padding-left:0}
   .contact-grid{grid-template-columns:minmax(0,1fr)}
   .top{min-height:54px}
   .actions .btn{flex-grow:1}
