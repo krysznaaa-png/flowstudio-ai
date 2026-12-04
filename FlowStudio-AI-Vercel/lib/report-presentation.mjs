@@ -87,9 +87,12 @@ export const publicAdvisorContact = {
 export const BOOKING_URL = 'https://cal.com/krystyna-kulakowska/30min';
 
 export function advisorBookingUrl(index, title, example = false) {
-  if (!BOOKING_URL.trim()) return '';
-  const url = new URL(BOOKING_URL);
-  url.searchParams.set('notes', `Punkt ${index + 1}: ${title}${example ? ' (przykład)' : ''}`);
+  const address = BOOKING_URL.trim();
+  if (!/^https:\/\/[^/\\]/i.test(address)) return '';
+  let url;
+  try { url = new URL(address); }
+  catch { return ''; }
+  if (index !== undefined) url.searchParams.set('notes', `Punkt ${index + 1}: ${title}${example ? ' (przykład)' : ''}`);
   return url.href;
 }
 
@@ -97,7 +100,7 @@ export function advisorMailto(subject) {
   return 'mailto:' + publicAdvisorContact.email + '?subject=' + encodeURIComponent(subject);
 }
 
-const moneyFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
+const wholeNumberFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
 const industryNames = {
   services: 'Firma usługowa',
   trade: 'Firma handlowa',
@@ -115,7 +118,7 @@ export function reportContext(answers) {
 export function annualHeadline(report, amountSpace = ' ') {
   if (report.totalHours === null) return noTimeEstimate;
   if (report.rate === null) return 'Brak oszacowania kosztu';
-  return ['≈', moneyFormat.format(report.totalHours * report.rate), 'zł'].join(amountSpace) + ' rocznie';
+  return ['≈', wholeNumberFormat.format(report.totalHours * report.rate), 'zł'].join(amountSpace) + ' rocznie';
 }
 
 export function isNeutralAnnualCost(report) {
@@ -131,10 +134,15 @@ export function timedItems(report) {
   return report.items.filter(item => Number.isFinite(item.hours));
 }
 
-export function recoveryHeadline(report) {
+export function recoveryHalfHoursText(report) {
   if (report.totalHours === null) return '';
   const hours = timedItems(report).reduce((sum, item) => sum + item.hours, 0);
-  return 'Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. ' + pointHoursText(hours / 2) + ' godz. rocznie.';
+  return annualHoursHeadline(hours / 2);
+}
+
+export function recoveryHeadline(report) {
+  const hours = recoveryHalfHoursText(report);
+  return hours ? 'Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. ' + hours + '.' : '';
 }
 
 export function recoveryHeadlineFor(report, share) {
@@ -143,8 +151,10 @@ export function recoveryHeadlineFor(report, share) {
   const reduction = { 0.25: 'o jedną czwartą', 0.75: 'o trzy czwarte' }[share];
   if (!reduction) throw new RangeError('Nieznany wariant odzysku godzin.');
   const hours = report.totalHours * share;
+  const [low, high] = [hours * .75, hours * 1.25].map(value => wholeNumberFormat.format(value));
+  const range = low === high ? low : low + '–' + high;
   return 'Szacunkowo, jeśli skrócisz tę pracę ' + reduction + ', odzyskasz ok. ' +
-    pointHoursText(hours) + ' godz. rocznie (przedział: ' + hoursText(hours) + ').';
+    pointHoursText(hours) + ' godz. rocznie (przedział: ' + range + ' godz.).';
 }
 
 // Each after-step points to the today-step it replaces. Unpaired steps

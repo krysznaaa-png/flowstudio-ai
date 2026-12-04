@@ -35,22 +35,38 @@ function allowedOrigin(req) {
   }
 }
 
-function limitRequests(keys, now = Date.now()) {
+function reserveAttempts(keys, now) {
   if (attempts.size > 2000) {
     for (const [key, entry] of attempts) {
       if (entry.until <= now) attempts.delete(key);
     }
-    if (attempts.size > 2500) return false;
+    if (attempts.size > 2500) return { retryAt: now + windowMs };
   }
+  let retryAt = 0;
   for (const key of keys) {
     const entry = attempts.get(key);
-    if (entry?.until > now && entry.count >= 5) return false;
+    if (entry?.until > now && entry.count >= 5) retryAt = Math.max(retryAt, entry.until);
   }
-  for (const key of keys) {
-    const previous = attempts.get(key);
-    attempts.set(key, previous?.until > now ? { ...previous, count:previous.count+1 } : { count:1, until:now+windowMs });
+  if (retryAt) return { retryAt };
+  const reservations = keys.map(key => {
+    let entry = attempts.get(key);
+    if (!entry || entry.until <= now) {
+      entry = { count:0, until:now+windowMs };
+      attempts.set(key, entry);
+    }
+    entry.count++;
+    return [key, entry];
+  });
+  return { reservations };
+}
+
+function releaseAttempts(reservations) {
+  for (const [key, entry] of reservations) {
+    // Po wygaśnięciu okna pod tym samym kluczem może być już nowy licznik.
+    if (attempts.get(key) !== entry) continue;
+    entry.count--;
+    if (entry.count === 0) attempts.delete(key);
   }
-  return true;
 }
 
 function readContact(input) {
@@ -193,8 +209,12 @@ module.exports = async function handler(req,res) {
   }
   const ip = field(String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown'),100);
   const destination = contact?.email || recipient;
-  if (!limitRequests(['ip:'+ip,'email:'+destination.toLowerCase()])) {
-    return res.status(429).json({ error:'Za dużo prób wysyłki. Spróbuj ponownie za kwadrans.' });
+  const now = Date.now();
+  const { retryAt, reservations } = reserveAttempts(['ip:'+ip,'email:'+destination.toLowerCase()],now);
+  if (retryAt) {
+    const retryAfter = Math.ceil((retryAt-now)/1000);
+    res.setHeader('Retry-After',String(retryAfter));
+    return res.status(429).json({ error:'Za dużo prób wysyłki.', retryAfter });
   }
   try {
     const report = logic.buildReport(answers,logic.assumedHourlyRate);
@@ -209,11 +229,19 @@ module.exports = async function handler(req,res) {
       ].join('\n')
     };
     const idempotency = 'flowstudio/'+crypto.createHash('sha256').update(action+'|'+recipient+'|'+input.requestId).digest('hex');
-    const sent = await fetch('https://api.resend.com/emails',{
-      method:'POST', signal:AbortSignal.timeout(12000),
-      headers:{ Authorization:'Bearer '+settings.key,'Content-Type':'application/json','Idempotency-Key':idempotency },
-      body:JSON.stringify({ ...message,from:settings.from,to:[recipient],attachments:[{ filename:'FlowStudio-raport.pdf',content:pdf.toString('base64') }] })
-    });
+    const timeout = AbortSignal.timeout(12000);
+    let sent;
+    try {
+      sent = await fetch('https://api.resend.com/emails',{
+        method:'POST', signal:timeout,
+        headers:{ Authorization:'Bearer '+settings.key,'Content-Type':'application/json','Idempotency-Key':idempotency },
+        body:JSON.stringify({ ...message,from:settings.from,to:[recipient],attachments:[{ filename:'FlowStudio-raport.pdf',content:pdf.toString('base64') }] })
+      });
+    } catch (error) {
+      if (timeout.aborted || error.name === 'TimeoutError') releaseAttempts(reservations);
+      throw error;
+    }
+    if (sent.status >= 500) releaseAttempts(reservations);
     if (!sent.ok) throw new Error('mail provider failure');
     return res.status(200).json({ sent:true });
   } catch {
