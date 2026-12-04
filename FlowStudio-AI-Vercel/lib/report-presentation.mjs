@@ -86,10 +86,10 @@ export const publicAdvisorContact = {
 };
 export const BOOKING_URL = 'https://cal.com/krystyna-kulakowska/30min';
 
-export function advisorBookingUrl(index, title) {
+export function advisorBookingUrl(index, title, example = false) {
   if (!BOOKING_URL.trim()) return '';
   const url = new URL(BOOKING_URL);
-  url.searchParams.set('notes', `Punkt ${index + 1}: ${title}`);
+  url.searchParams.set('notes', `Punkt ${index + 1}: ${title}${example ? ' (przykład)' : ''}`);
   return url.href;
 }
 

@@ -1,6 +1,6 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, BOOKING_URL, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -252,7 +252,7 @@ function pickPriority(id) {
   root.querySelectorAll('[data-priority]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.priority===id)));
   root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=advisorLabel(report);});
   const bookingLink=root.querySelector('#kontakt .booking-link');
-  if(bookingLink)bookingLink.href=advisorBookingUrl(index,report.top[index].title);
+  if(bookingLink)bookingLink.href=advisorBookingUrl(index,report.top[index].title,state.example);
   syncStarterPanel();
 }
 function directContact() {
@@ -267,7 +267,7 @@ function bookingLink(url, label, className) {
 }
 function contactCard(report) {
   const index=priorityIndex(report);
-  const bookingUrl=advisorBookingUrl(index,report.top[index].title);
+  const bookingUrl=advisorBookingUrl(index,report.top[index].title,state.example);
   return '<section class="card help no-print" id="kontakt"><h2>Porozmawiajmy o pierwszym kroku</h2>'+
     '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
     '<img src="assets/krystyna.jpg" width="76" height="76" alt="Krystyna Kułakowska" hidden></div><div>'+
@@ -353,7 +353,7 @@ function privacyNotice(action) {
   const details=action==='advisor'
     ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' '+retention+' '+rights
     : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' '+retention+' Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
-  const bookingNotice=action==='advisor'
+  const bookingNotice=action==='advisor'&&BOOKING_URL.trim()
     ? ' Rezerwacja terminu odbywa się w zewnętrznej usłudze Cal.com, która przetwarza dane podane przy rezerwacji zgodnie ze swoją <a href="https://cal.com/privacy" target="_blank" rel="noopener noreferrer">polityką prywatności</a>.'
     : '';
   return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+bookingNotice+' <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">Prywatność<span class="sr-only"> (otwiera się w nowej karcie)</span></a></div></details>';
@@ -379,7 +379,7 @@ function optionalPreferenceField(key) {
 function advisorForm() {
   const report=currentReport(), index=priorityIndex(report), point=report.top[index];
   if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Wysłano punkt '+(index+1)+': '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
-    bookingLink(advisorBookingUrl(index,point.title),'Umów termin rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
+    bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów termin rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
   return '<section class="card narrow"><h1 tabindex="-1">'+contactLabel(priorityIndex(currentReport()))+'</h1>'+
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+

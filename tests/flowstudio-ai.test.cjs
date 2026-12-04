@@ -914,13 +914,14 @@ test('wejście z zewnętrznego artykułu daje trzy odsłony z czystymi ścieżka
     .map(path=>({path,event:{type:'pageview',url:origin+path}})));
 });
 
-test('Cal.com otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adresu', async t=>{
+test('Cal.com oznacza przykład, otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adresu', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
   t.after(()=>browser.close());
   const context=await browser.newContext({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
-  const {top}=logic.buildReport(logic.makeExample(),100);
+  const exampleAnswers=logic.makeExample();
+  const {top}=logic.buildReport(exampleAnswers,100);
   const bookingAddress='https://cal.com/krystyna-kulakowska/30min';
   const requests=[];
   await context.route(url=>url.origin==='https://cal.com',async route=>{
@@ -933,9 +934,20 @@ test('Cal.com otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adres
     document.addEventListener('securitypolicyviolation',event=>window.cspViolations.push(event.effectiveDirective));
   });
 
-  for(const bookingEnabled of [true,false]){
+  const scenarios=[
+    {example:true,bookingEnabled:true},
+    {example:false,bookingEnabled:true},
+    {example:true,bookingEnabled:false},
+  ];
+  for(const {example,bookingEnabled} of scenarios){
     const page=await context.newPage();
     page.on('pageerror',error=>errors.push(error));
+    const requestCount=requests.length;
+    if(!example){
+      await page.goto(origin);
+      await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
+        JSON.stringify({stage:'report',surveyRevision:2,answers})),{...exampleAnswers,note:'Prywatna odpowiedź z ankiety'});
+    }
     if(!bookingEnabled){
       await page.route('**/lib/report-presentation.mjs',async route=>{
         const response=await route.fetch();
@@ -945,14 +957,17 @@ test('Cal.com otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adres
         await route.fulfill({response,body:source.replace(setting,"const BOOKING_URL = '';")});
       });
     }
-    const response=await page.goto(origin+'/?przyklad');
+    const response=await page.goto(origin+(example?'/?przyklad':'/?raport'));
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
     await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+    assert.equal(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible(),example);
     const reportLink=page.locator('#kontakt').getByRole('link',{name:/^albo od razu wybierz termin w kalendarzu/});
     const checkUrl=(address,index)=>{
       const url=new URL(address);
       assert.equal(url.origin+url.pathname,bookingAddress);
-      assert.deepEqual([...url.searchParams],[['notes',`Punkt ${index+1}: ${top[index].title}`]]);
+      assert.equal(url.hash,'');
+      const suffix=example?' (przykład)':'';
+      assert.deepEqual([...url.searchParams],[['notes',`Punkt ${index+1}: ${top[index].title}${suffix}`]]);
     };
     const checkBooking=async link=>{
       assert.equal(await link.isVisible(),true);
@@ -968,14 +983,22 @@ test('Cal.com otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adres
     };
     if(bookingEnabled)checkUrl(await reportLink.getAttribute('href'),0);
     await page.locator('[data-action=pick-priority]').nth(1).click();
-    assert.equal(requests.length,bookingEnabled?0:2);
+    assert.equal(requests.length,requestCount);
     if(bookingEnabled)await checkBooking(reportLink);
     else assert.equal(await reportLink.count(),0);
 
     await page.locator('.inline-cta [data-action=advisor]').click();
     const form=page.locator('#advisor-form');
-    await form.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
-    assert.equal(await form.getByRole('link',{name:'polityką prywatności',exact:true}).getAttribute('href'),'https://cal.com/privacy');
+    const privacyNotice=form.locator('details').filter({hasText:'Jak przetwarzam Twoje dane'});
+    await privacyNotice.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
+    const bookingPolicy=privacyNotice.getByRole('link',{name:'polityką prywatności',exact:true});
+    if(bookingEnabled){
+      assert.match(await privacyNotice.innerText(),/Rezerwacja terminu odbywa się w zewnętrznej usłudze Cal\.com/);
+      assert.equal(await bookingPolicy.getAttribute('href'),'https://cal.com/privacy');
+    }else{
+      assert.doesNotMatch(await privacyNotice.innerText(),/Cal\.com/);
+      assert.equal(await bookingPolicy.count(),0);
+    }
     await form.getByLabel('Imię',{exact:true}).fill('Przykładowa Anna');
     await form.getByLabel('E-mail',{exact:true}).fill('anna@example.test');
     await form.locator('input[name=mail-consent]').check();
@@ -987,7 +1010,7 @@ test('Cal.com otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adres
     assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
     await page.close();
   }
-  assert.equal(requests.length,2);
+  assert.equal(requests.length,4);
   assert.deepEqual(errors,[]);
 });
 
