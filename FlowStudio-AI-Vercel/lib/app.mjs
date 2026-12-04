@@ -27,12 +27,14 @@ let starter = null;
 let showSelf = false;
 let pdfDownload = null;
 let recoveryShare = 0.5;
-let confirmRestart = false;
+let confirmation = null;
+let deletionNotice = '';
 let mailChecking = false;
 let mailChecked = false;
 let contactDraft = {};
 let restoringHistory = false;
 let historyStack = [];
+let historyGeneration = history.state?.generation ?? 0;
 let renderedStage = '';
 let advisorTrigger = -1;
 let cleanupLanding;
@@ -56,6 +58,10 @@ try {
   }
 } catch { storageAvailable = false; }
 
+function hasStoredDiagnosis() {
+  try { return localStorage.getItem(storageKey)!==null; }
+  catch { return false; }
+}
 function save() {
   if (state.example || state.stage === 'start') return;
   const {answers,preference,priority,step,stage}=state;
@@ -100,22 +106,32 @@ function choices(step,value) {
     return '<label><input type="'+(q.multiple?'checkbox':'radio')+'" name="answer" value="'+esc(option.id)+'" '+(checked?'checked':'')+' '+(limit&&!checked?'disabled':'')+'><span>'+esc(nb(option.label))+'</span></label>';
   }).join('')+'</fieldset>';
 }
-function restartConfirmation() {
-  const message=saved?.stage==='report'?'Nowa diagnoza zastąpi zapisaną w tej przeglądarce.':'Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.';
-  return '<div class="confirm-restart" role="group" aria-labelledby="confirm-restart-text"><p id="confirm-restart-text" tabindex="-1">'+message+'</p>'+
+function confirmationPanel(type,message,label) {
+  const id='confirm-'+type;
+  return '<div class="confirm-restart" role="group" aria-labelledby="'+id+'-text"><p id="'+id+'-text" tabindex="-1">'+message+'</p>'+
     '<p class="small quiet">Tego nie da się cofnąć.</p><div class="actions">'+
-    button('Tak, zacznij od nowa','confirm-restart',true)+button('Anuluj','cancel-restart')+'</div></div>';
+    button(label,id,true)+button('Anuluj','cancel-'+type)+'</div></div>';
 }
 const landingStartButton = (arrow=false) => `<button type="button" class="btn p" data-action="start">Rozpocznij diagnozę${arrow?'<span class="ar" aria-hidden="true">→</span>':''}</button>`;
 
 function start() {
   const unfinished=saved?.stage==='survey';
   let resume='';
-  if(confirmRestart&&saved)resume=restartConfirmation();
+  if(confirmation==='restart'&&saved){
+    const message=saved.stage==='report'?'Nowa diagnoza zastąpi zapisaną w tej przeglądarce.':'Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.';
+    resume=confirmationPanel('restart',message,'Tak, zacznij od nowa');
+  }
   else if(unfinished)resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
     button('Dokończ diagnozę','resume',true)+button('Zacznij od nowa','restart')+'</div></aside>';
   else if(saved?.stage==='report')resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
     button('Wróć do zapisanej diagnozy','resume')+'</div></aside>';
+
+  let deletion='';
+  if(confirmation!=='restart'&&hasStoredDiagnosis()){
+    deletion=confirmation==='delete'
+      ? confirmationPanel('delete','Usunąć zapisane odpowiedzi i raport z tej przeglądarki?','Tak, usuń')
+      : '<button type="button" class="text-link delete-diagnosis" data-action="delete-diagnosis">Usuń zapisaną diagnozę z tej przeglądarki</button>';
+  }
 
   const booking=BOOKING_URL.trim()
     ? '<p class="landing-booking">'+bookingLink(BOOKING_URL,'albo od razu umów termin w kalendarzu','booking-link')+'</p>'
@@ -132,6 +148,8 @@ function start() {
         <p class="intro">Odpowiadasz na pytania o to, co dziś zabiera Ci czas. Dostajesz szacunek godzin i&nbsp;kosztu w&nbsp;skali roku oraz 3&nbsp;priorytety z&nbsp;pierwszym krokiem na ten tydzień.</p>
         <ul class="facts"><li>Ok. 5 minut</li><li>Bez logowania</li><li>Raport PDF</li></ul>
         ${resume}
+        ${deletion}
+        ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">
           ${unfinished?'':landingStartButton(true)}
           <button type="button" class="btn s" data-action="example">Zobacz fikcyjny przykład</button>
@@ -761,7 +779,7 @@ function revealResult(report) {
   requestAnimationFrame(tick);
 }
 const sameEntry=(a,b)=>Boolean(a&&b)&&a.stage===b.stage&&Boolean(a.example)===Boolean(b.example)&&(a.stage!=='survey'||a.step===b.step);
-const historyEntry=()=>({flowstudio:1,stage:state.stage,step:state.step,example:state.example});
+const historyEntry=()=>({flowstudio:1,stage:state.stage,step:state.step,example:state.example,generation:historyGeneration});
 function historyUrl(entry) {
   const query=entry.stage==='survey'?'?krok='+(entry.step+1):
     entry.stage==='report'?(entry.example?'?przyklad':'?raport'):entry.stage==='contact'?(entry.example?'?przyklad&kontakt':'?kontakt'):'';
@@ -784,7 +802,9 @@ function maxStep(answers) {
   return first===-1?path.length-1:first;
 }
 function restoreEntry(entry) {
-  confirmRestart=false;
+  confirmation=null;
+  const obsolete=(entry.generation??0)!==historyGeneration;
+  if(obsolete)entry={stage:'start',example:false};
   if(dialog.open)dialog.close();
   if(starterDialog.open)starterDialog.close();
   if(Boolean(entry.example)!==Boolean(state.example)){
@@ -799,8 +819,8 @@ function restoreEntry(entry) {
     state.step=Math.min(Math.max(0,entry.stage==='survey'?entry.step:Infinity),maxStep(state.answers));
   }else state.stage=entry.stage==='contact'?'contact':'report';
   const actual=historyEntry();
-  if(!sameEntry(actual,entry)){
-    try{history.replaceState({...actual,depth:history.state?.depth??0},'',historyUrl(actual));}catch{}
+  if(obsolete||!sameEntry(actual,entry)){
+    try{history.replaceState({...actual,depth:obsolete?0:history.state?.depth??0},'',historyUrl(actual));}catch{}
   }
   save();
   restoringHistory=true;
@@ -815,6 +835,7 @@ function goBackTo(target,apply) {
 function render(focus=false,{report,html,animate=false}={}) {
   cleanupLanding?.();
   cleanupLanding=undefined;
+  if(state.stage!=='start')deletionNotice='';
   if(state.stage==='start'){
     root.innerHTML=start();
     cleanupLanding=mountLanding();
@@ -849,7 +870,7 @@ function render(focus=false,{report,html,animate=false}={}) {
   }
 }
 function go(stage,options) {
-  confirmRestart=false;mailChecked=false;
+  confirmation=null;mailChecked=false;
   state.stage=stage;save();render(true,options);
 }
 function resetResults() {
@@ -859,6 +880,37 @@ function resetResults() {
 function resetTransient() {
   recoveryShare=0.5;showSelf=false;
   resetResults();
+}
+function discardLocalDiagnosis() {
+  saved=null;
+  state=fresh();
+  confirmation=null;
+  contactDraft={};
+  resetTransient();
+  for(const modal of [dialog,starterDialog]){
+    if(modal.open)modal.close();
+    modal.replaceChildren();
+  }
+  // Po usunięciu starsze wpisy Wstecz/Dalej nie mogą otwierać diagnozy.
+  historyGeneration++;
+  const entry=historyEntry();
+  historyStack=[entry];
+  try{history.replaceState({...entry,depth:0},'',historyUrl(entry));}catch{}
+}
+function deleteLocalDiagnosis() {
+  let removed=false;
+  try{
+    localStorage.removeItem('__va_attribution');
+    localStorage.removeItem(storageKey);
+    removed=true;
+  }catch{}
+  confirmation=null;
+  if(removed)discardLocalDiagnosis();
+  deletionNotice=removed
+    ? 'Dane z tej przeglądarki zostały usunięte.'
+    : 'Nie udało się usunąć zapisu z tej przeglądarki.';
+  render();
+  document.getElementById('deletion-notice')?.focus();
 }
 function scrollToPriorities() {
   const heading=document.getElementById('report-priorities');
@@ -1147,19 +1199,29 @@ document.addEventListener('click',event=>{
     event.preventDefault();
   }
   if(action==='scroll-priorities'&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();scrollToPriorities();}
-  if(action==='home'){save();state={...state,stage:'start'};render(true);}
+  if(action==='home'){save();confirmation=null;state={...state,stage:'start'};render(true);}
   if((action==='start'||action==='restart')&&saved){
-    confirmRestart=true;render();
+    confirmation='restart';render();
     document.getElementById('confirm-restart-text')?.focus();
-  }else if(action==='start'||action==='restart'||(action==='confirm-restart'&&confirmRestart)){
-    confirmRestart=false;state=fresh();resetTransient();contactDraft={};go('survey');
+  }else if(action==='start'||action==='restart'||(action==='confirm-restart'&&confirmation==='restart')){
+    state=fresh();resetTransient();contactDraft={};go('survey');
   }
   if(action==='cancel-restart'){
-    confirmRestart=false;render();
+    confirmation=null;render();
     (root.querySelector('[data-action="restart"]')??root.querySelector('.cta [data-action="start"]'))?.focus();
   }
-  if(action==='example'){state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
+  if(action==='delete-diagnosis'&&hasStoredDiagnosis()){
+    confirmation='delete';deletionNotice='';render();
+    document.getElementById('confirm-delete-text')?.focus();
+  }
+  if(action==='cancel-delete'){
+    confirmation=null;render();
+    root.querySelector('[data-action="delete-diagnosis"]')?.focus();
+  }
+  if(action==='confirm-delete'&&confirmation==='delete')deleteLocalDiagnosis();
+  if(action==='example'){confirmation=null;state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
   if(action==='resume' && saved){
+    confirmation=null;
     const draft=structuredClone(saved);resetTransient();state=draft;
     if(state.stage==='report'&&!answeredAll(state.answers))state.stage='survey';
     save();render(true);
@@ -1216,6 +1278,16 @@ try{
 trackPage();
 addEventListener('popstate',event=>{
   if(event.state?.flowstudio){restoreEntry(event.state);trackPage();}
+});
+addEventListener('storage',event=>{
+  if(event.key!==storageKey||event.newValue!==null||event.storageArea!==localStorage)return;
+  discardLocalDiagnosis();
+  render();
+});
+addEventListener('pageshow',event=>{
+  if(!event.persisted||!saved||!storageAvailable||hasStoredDiagnosis())return;
+  discardLocalDiagnosis();
+  render();
 });
 addEventListener('beforeunload',event=>{
   const typed=['name','email','company','phone'].some(key=>contactDraft[key]?.trim());

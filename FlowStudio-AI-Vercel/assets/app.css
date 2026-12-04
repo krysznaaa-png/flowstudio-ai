@@ -537,6 +537,8 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 .landing .landing-nav .btn{min-height:42px;padding-inline:16px;font-size:15px}
 .landing .author img{flex:none}
 .landing .hero-text .cta{margin-top:16px}
+.landing .delete-diagnosis{margin-top:8px;text-align:left}
+.landing .deletion-notice{margin-top:12px}
 .landing .landing-contact-hint{margin-top:16px;color:var(--muted)}
 .landing .booking-link{color:#E9F0EC}
 .landing .landing-booking{margin-top:16px}
