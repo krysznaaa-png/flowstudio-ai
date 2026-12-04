@@ -1390,6 +1390,9 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   assert.match(await profile.innerText(),/Reguły diagnozy przygotowała Krystyna Kułakowska, Senior System Analyst/);
   const preview=page.locator('#raport');
   const mobileExample=page.locator('#start .facts + .hero-example');
+  const mobileEstimate=mobileExample.locator('.hero-example-hours');
+  const mobileIntro=page.locator('.hero-text .intro-mobile');
+  const desktopIntro=page.locator('.hero-text .intro-desktop');
   const titles=await preview.locator('.preview-priorities strong').allTextContents();
   assert.equal(titles.length,3);
   assert.equal(await preview.locator('details').count(),0);
@@ -1409,16 +1412,23 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     if(width>860){
       assert.ok(await preview.isVisible());
       assert.ok(await mobileExample.isHidden());
+      assert.ok(await mobileIntro.isHidden());
+      assert.ok(await desktopIntro.isVisible());
       assert.deepEqual(await preview.locator('.preview-priorities strong').allTextContents(),titles);
     }else{
       assert.ok(await preview.isHidden());
-      assert.ok(await mobileExample.locator('p').isVisible());
-      assert.equal(await mobileExample.locator('strong').innerText(),hours+' rocznie');
-      assert.match(await mobileExample.locator('p').innerText(),/^Przykład: firma usługowa \(2–5 osób\) traci na takich sprawach .+\.$/);
+      assert.ok(await desktopIntro.isHidden());
+      assert.ok(await mobileIntro.isVisible());
+      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Dostaniesz szacunek godzin i kosztu oraz 3 priorytety na start.');
+      assert.ok(await mobileExample.getByText('Przykład',{exact:true}).isVisible());
+      assert.ok(await mobileExample.getByText('firma usługowa, 2–5 osób',{exact:true}).isVisible());
+      assert.ok(await mobileEstimate.isVisible());
+      assert.equal(await mobileEstimate.innerText(),hours+' rocznie');
+      assert.ok((await example.boundingBox()).height>=44);
     }
   }
 
-  const mobileHours=await mobileExample.locator('strong').innerText();
+  const mobileHours=await mobileEstimate.innerText();
   assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
