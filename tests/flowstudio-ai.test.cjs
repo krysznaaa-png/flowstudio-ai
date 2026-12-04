@@ -724,68 +724,103 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
   });
 });
 
-test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t=>{
+test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PDF', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
   t.after(()=>browser.close());
   const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:320,height:844}});
   page.on('pageerror',error=>errors.push(error));
-  await page.goto(origin);
-  await page.getByRole('button',{name:'Zobacz przykładowy raport'}).click();
-  const group=page.getByRole('radiogroup',{name:'O ile skrócisz tę pracę?'});
-  const radio=name=>group.getByRole('radio',{name,exact:true});
-  const line=page.locator('#recovery-sentence');
-  const half='Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.';
-  await group.waitFor();
-  assert.equal(await radio('50%').isChecked(),true);
+  await page.goto(origin+'/?przyklad');
+  const line=page.locator('.recovery-line');
+  const half='Jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.';
+  assert.equal(await page.locator('#annual-value').textContent(),'15\u00a0900–26\u00a0500 zł rocznie');
+  assert.equal(await page.locator('#annual-hours').textContent(),'159–265 godz. rocznie');
+  assert.equal(await page.locator('.annual-range, .recovery-switch').count(),0);
   assert.equal(await line.innerText(),half);
-  assert.equal(await line.getAttribute('aria-live'),'polite');
+  assert.equal(await page.locator('.priority-flow + .recovery-line').count(),1);
   for(const width of [320,390]){
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    for(const option of await group.getByRole('radio').all())assert.ok((await option.boundingBox()).height>=44);
   }
-  await radio('50%').focus();
-  await group.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-  const beforeArrow=await page.evaluate(()=>scrollY);
-  await radio('50%').press('ArrowLeft');
-  assert.equal(await page.evaluate(()=>scrollY),beforeArrow);
-  assert.equal(await radio('25%').isChecked(),true);
-  assert.ok((await line.innerText()).includes('ok. 53 godz. rocznie'));
-  assert.match(await line.innerText(),/przedział: 40–66 godz\./);
-  await radio('25%').press('Tab');
-  assert.equal(await group.evaluate(el=>el.contains(document.activeElement)),false);
-  await page.keyboard.press('Shift+Tab');
-  assert.equal(await radio('25%').evaluate(el=>el===document.activeElement),true);
-  await group.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-  const beforeClick=await page.evaluate(()=>scrollY);
-  await radio('75%').click();
-  assert.equal(await radio('75%').isChecked(),true);
-  assert.equal(await radio('75%').evaluate(el=>el===document.activeElement),true);
-  assert.equal(await page.evaluate(()=>scrollY),beforeClick);
-  assert.ok((await line.innerText()).includes('o trzy czwarte, odzyskasz ok. 159 godz. rocznie'));
-  assert.match(await line.innerText(),/przedział: 119–199 godz\./);
   assert.equal(await page.locator('.pdf-note').innerText(),'Plik PDF pokazuje wariant 50% (106 godz. rocznie).');
   const pending=page.waitForEvent('download');
   await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
   const pdfPath=await (await pending).path();
   const text=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/gu,' ');
-  assert.ok(text.includes(half));
+  assert.ok(text.includes('Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.'));
   assert.doesNotMatch(text,/o trzy czwarte/);
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
-  const examples=logic.makeExample();
+  const example=logic.makeExample();
   async function resume(answers){
     await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
       JSON.stringify({stage:'report',surveyRevision:3,answers})),answers);
     await page.goto(origin);
-    await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
+    await page.getByRole('button',{name:'Wróć do raportu'}).click();
   }
-  await resume(examples);
-  assert.equal(await radio('50%').isChecked(),true);
-  await resume({...examples,problems:['owner'],scales:{owner:{frequency:'daily'}}});
-  assert.equal(await group.count(),0);
+  await resume({...example,problems:['inquiries'],scales:{inquiries:{frequency:'weekly',duration:'15',error:'none'}}});
+  assert.equal(await page.locator('#annual-hours').textContent(),'6,0–10 godz. rocznie');
+  await resume({...example,problems:['owner'],scales:{owner:{frequency:'daily'}}});
   assert.equal(await line.count(),0);
   assert.equal(await page.locator('.pdf-note').count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('ankieta pokazuje wybór, czeka 600 ms od jego zmiany i nie przewija wielokrotnego wyboru', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:390,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  const now=new Date('2026-01-01T10:00:00Z');
+  await page.clock.install({time:now});
+  await page.goto(origin);
+  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).first().click();
+  await page.clock.pauseAt(new Date(now.getTime()+10000));
+  const action=page.locator('.question [data-action="next"]');
+  const options=page.locator('.question input[name="answer"]');
+  const step=()=>new URL(page.url()).search;
+  const select=index=>options.nth(index).evaluate(element=>element.click());
+  assert.equal(await action.isVisible(),false);
+  assert.equal(await page.locator('.question-buttons').evaluate(element=>getComputedStyle(element).position),'static');
+
+  await select(0);
+  assert.equal(await options.first().isChecked(),true);
+  await page.clock.runFor(450);
+  assert.equal(step(),'?krok=1');
+  await select(1);
+  assert.equal(await options.nth(1).isChecked(),true);
+  assert.equal(await action.isVisible(),false);
+  await page.clock.runFor(599);
+  assert.equal(step(),'?krok=1');
+  await page.clock.runFor(1);
+  assert.equal(step(),'?krok=2');
+
+  await page.goBack();
+  assert.equal(step(),'?krok=1');
+  assert.equal(await options.nth(1).isChecked(),true);
+  assert.equal(await action.isVisible(),true);
+  await action.evaluate(element=>element.click());
+  await select(0);
+  await page.clock.runFor(600);
+  await select(0);
+  await page.clock.runFor(600);
+  assert.equal(step(),'?krok=4');
+  assert.equal(await options.first().getAttribute('type'),'checkbox');
+  assert.equal(await action.isVisible(),true);
+  assert.equal(await action.isDisabled(),true);
+  await select(0);
+  await select(1);
+  await page.clock.runFor(800);
+  assert.equal(step(),'?krok=4');
+  assert.equal(await page.locator('.question input[name="answer"]:checked').count(),2);
+  assert.equal(await action.isEnabled(),true);
+  const position=await page.locator('.question-buttons').evaluate(element=>({
+    top:element.getBoundingClientRect().top,
+    end:element.previousElementSibling.getBoundingClientRect().bottom
+  }));
+  assert.ok(position.top>=position.end);
+  await action.evaluate(element=>element.click());
+  assert.equal(step(),'?krok=5');
   assert.deepEqual(errors,[]);
 });
 
@@ -800,7 +835,8 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   async function answerAndNext(){
     await page.locator('input[name="answer"]').first().focus();
     await page.keyboard.press('Space');
-    await page.getByRole('button',{name:'Dalej'}).click();
+    const next=Number(new URL(page.url()).searchParams.get('krok'))+1;
+    await page.waitForURL(origin+'/?krok='+next);
   }
 
   await page.goto(origin);
@@ -838,7 +874,9 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.equal(await hero.getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).count(),0);
   assert.ok(await hero.getByRole('button',{name:'Dokończ diagnozę',exact:true}).isVisible());
   assert.ok(await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).isVisible());
-  assert.ok(await hero.getByRole('button',{name:'Usuń zapisaną diagnozę z tej przeglądarki',exact:true}).isVisible());
+  assert.equal(await hero.locator('[data-action="delete-diagnosis"]').count(),0);
+  await page.getByText('Gdzie trafiają moje odpowiedzi?',{exact:true}).click();
+  assert.ok(await page.locator('#local-data-faq [data-action="delete-diagnosis"]').isVisible());
 
   await page.setViewportSize({width:1024,height:844});
   await hero.getByRole('button',{name:'Zacznij od nowa',exact:true}).click();
@@ -874,7 +912,9 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.equal(await title(),'Twoja diagnoza firmy');
 
   await page.goto(origin);
-  await page.locator('#start .cta').getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  assert.ok(await hero.getByRole('button',{name:'Wróć do raportu',exact:true}).isVisible());
+  assert.equal(await hero.getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).count(),0);
+  await hero.getByRole('button',{name:'Zacznij od nowa',exact:true}).click();
   assert.ok(await page.getByText('Nowa diagnoza zastąpi zapisaną w tej przeglądarce.').isVisible());
   await page.getByRole('button',{name:'Anuluj'}).click();
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).waitFor();
@@ -1022,9 +1062,9 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
   assert.ok(await cta.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
 
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).click();
-  await page.locator('#start .cta').getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.getByRole('button',{name:'Zacznij od nowa',exact:true}).click();
   await page.getByRole('button',{name:'Anuluj'}).click();
-  await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
+  await page.getByRole('button',{name:'Wróć do raportu'}).click();
   await cta.click();
   assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'Anna');
 
@@ -1260,7 +1300,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('h1').count(),1);
   assert.equal(await page.locator('body > header').count(),1);
-  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#FFFFFF');
+  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#f7f8f2');
   await page.getByRole('link',{name:'Przejdź do treści'}).focus();
   await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'app');
@@ -1320,6 +1360,15 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     }
   }
 
+  assert.ok(await profile.isHidden());
+  assert.ok(await page.locator('.hero-text .privacy').isHidden());
+  assert.ok(await preview.locator('.preview-first').isHidden());
+  assert.equal(await preview.locator('.preview-caption').innerText(),'rocznie, przy 100 zł/godz.');
+  assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
+    const {width,height}=element.getBoundingClientRect();
+    return [width,height,getComputedStyle(element).borderRadius];
+  }),[120,120,'50%']);
+  assert.ok((await booking.boundingBox()).height>=44);
   await navigation.getByRole('link',{name:'Jak to działa',exact:true}).click();
   assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   const footer=page.getByRole('contentinfo');
@@ -1337,7 +1386,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   assert.deepEqual(await stored(),before);
   await page.goto(origin+'/?przyklad');
   assert.equal(await page.locator('.landing,.landing-nav').count(),0);
-  assert.equal(await page.locator('.annual-range').textContent(),`Przedział szacunku: ${hours}, czyli ${amount}`);
+  assert.equal(await page.locator('#annual-hours').textContent(),hours+' rocznie');
+  assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
   assert.deepEqual(await page.locator('.recommendations .rec-action > p:first-of-type > strong').allTextContents(),titles);
   await page.setViewportSize({width:1440,height:900});
   async function checkSummary(locator,fontSize){
@@ -1412,7 +1462,9 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   await page.getByLabel('Imię',{exact:true}).fill('Imię do usunięcia');
   await page.getByLabel('E-mail',{exact:true}).fill('rozmowa@example.test');
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).click();
-  assert.ok(await button('Wróć do zapisanej diagnozy').isVisible());
+  assert.ok(await button('Wróć do raportu').isVisible());
+  assert.equal(await deleteButton.count(),0);
+  await page.getByText('Gdzie trafiają moje odpowiedzi?',{exact:true}).click();
   assert.ok(await deleteButton.isVisible());
   await page.evaluate(()=>history.replaceState(history.state,'','/?utm_source=test#kontakt'));
   const oldUrl=page.url();
@@ -1538,7 +1590,7 @@ test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla s
   assert.match((await heading.innerText()).replace(/\s/gu,' '),/^Ile godzin w typowym tygodniu/);
   assert.equal(new URL(page.url()).search,'?krok=3');
   assert.equal(await page.locator('input[name=answer]:checked').count(),0);
-  assert.equal(await page.getByRole('button',{name:'Dalej'}).isDisabled(),true);
+  assert.equal(await page.locator('[data-action=next]').isVisible(),false);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('flowstudio-company-diagnosis-v1')));
   assert.equal(saved.surveyRevision,3);
   assert.equal(saved.stage,'survey');
@@ -1563,7 +1615,7 @@ test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla s
 
   await page.locator('input[name=answer][value="5"]').focus();
   await page.keyboard.press('Space');
-  await page.getByRole('button',{name:'Dalej'}).click();
+  await page.waitForURL(origin+'/?krok=4');
   assert.equal(await page.locator('input[value=roles],input[value=owner]').count(),0);
   assert.equal(await page.locator('input[name=answer]').count(),6);
   await page.goto(origin+'/?krok=6');
@@ -1579,11 +1631,15 @@ test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla s
   await save(solo,3);
   await page.goto(origin+'/?raport');
   await page.getByText(logic.cappedTimeNote,{exact:true}).waitFor();
-  assert.match(await page.locator('main').innerText(),/Sprawy administracyjne zajmują Ci do 5 godzin tygodniowo\. Wskazane problemy to szacunkowo 5 godzin tygodniowo\./);
+  const adminSummary=page.getByText(/^Sprawy administracyjne zajmują Ci do 5 godzin tygodniowo/);
+  assert.ok(await adminSummary.isHidden());
+  await page.getByText('Jak liczymy?',{exact:true}).click();
+  assert.match(await adminSummary.innerText(),/Wskazane problemy to szacunkowo 5 godzin tygodniowo\./);
   assert.equal(await page.getByText(logic.buildOnHistoryNote,{exact:true}).count(),1);
   await save({...solo,team:'2-5'},3);
   await page.goto(origin+'/?raport');
   assert.equal(await page.getByText(logic.cappedTimeNote,{exact:true}).count(),0);
+  await page.getByText('Jak liczymy?',{exact:true}).click();
   assert.match(await page.locator('main').innerText(),/szacunkowo 38 godzin tygodniowo/);
   const timeWarning=page.getByText(logic.implausibleTimeNote,{exact:true});
   assert.equal(await timeWarning.count(),0);
