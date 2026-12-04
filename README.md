@@ -41,6 +41,13 @@ Silnik reguł działa w przeglądarce. Przeglądarka generuje też PDF do pobran
 - Każde z tych wywołań ma własną, domyślnie odznaczoną zgodę i podgląd danych. Do OpenAI trafiają wybrane odpowiedzi, informacje z nich wynikające i tytuły priorytetów. Aplikacja pomija pola kontaktowe i dodatkową notatkę.
 - Funkcje wywołują OpenAI z `store: false`, żądają odpowiedzi według schematu JSON i sprawdzają wynik po stronie serwera. Każdy z dwóch endpointów ma osobny limit pięciu prób z jednego IP na 15 minut, liczony w pamięci instancji.
 
+## Bezpieczniki AI
+
+- `/api/analyze` dobiera kandydatów z [katalogu praktyk](docs/KATALOG-PRAKTYK.md) dla każdego zgłoszonego problemu. Uwzględnia wielkość firmy, branżę, źródła informacji i nasilenie problemu. Pomija tytuły, które są już w raporcie.
+- Model wybiera identyfikator z przekazanej listy i podaje krótkie uzasadnienie oraz klucze odpowiedzi. Serwer sprawdza każdą propozycję i pobiera z katalogu treść, sposób sprawdzenia efektu i źródło.
+- Kiedy OpenAI jest niedostępne lub żadna propozycja nie przejdzie kontroli, aplikacja pokazuje praktyki z katalogu bez uzasadnienia modelu.
+- `npm run eval:ai` sprawdza 15 fikcyjnych profili z prawdziwym OpenAI. Używa `OPENAI_API_KEY` z lokalnego środowiska. Ewaluacja działa poza CI.
+
 ## Prywatność i bezpieczeństwo
 
 - Odpowiedzi i postęp diagnozy zapisują się w tej przeglądarce. Wysyłka do AI, wysyłka raportu na własny adres i przekazanie prośby o rozmowę mają oddzielne zgody i podgląd przekazywanych danych.
@@ -51,9 +58,10 @@ Silnik reguł działa w przeglądarce. Przeglądarka generuje też PDF do pobran
 
 ## Jakość
 
-- [Testy silnika](tests/engine.test.mjs) obejmują 32 zaliczane przypadki i 3 przypadki oznaczone jako `TODO`. W tym zestawie 12 zapisanych wcześniej scenariuszy (testy golden) pozwala porównać ranking, godziny i kwoty.
-- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) raportuje 14 zaliczonych pozycji, w tym 10 scenariuszy w Chromium. Sprawdza między innymi zgody, wysyłkę z atrapami usług, PDF, analitykę, politykę CSP, stronę prywatności i nawigację Wstecz/Dalej w przeglądarce.
-- [GitHub Actions](.github/workflows/tests.yml) uruchamia oba zestawy dla pull requestów do `main` i zmian na tej gałęzi. Historię pracy przez pull requesty pokazują m.in. [PR #1 o prywatności](https://github.com/krysznaaa-png/flowstudio-ai/pull/1) i [PR #2 o analityce](https://github.com/krysznaaa-png/flowstudio-ai/pull/2).
+- [Testy silnika](tests/engine.test.mjs) obejmują 12 scenariuszy golden do porównania rankingu, godzin i kwot. Trzy przypadki są oznaczone jako `TODO`.
+- [Testy katalogu](tests/ai-practices.test.mjs) sprawdzają dane praktyk, dobór dla ponad 20 000 profili i kontrolę uzasadnień.
+- [Zestaw integracyjny i przeglądarkowy](tests/flowstudio-ai.test.cjs) sprawdza między innymi zgody, wskazówki i wysyłkę z atrapami usług, PDF, analitykę, politykę CSP, stronę prywatności i nawigację Wstecz/Dalej.
+- [GitHub Actions](.github/workflows/tests.yml) uruchamia trzy zestawy dla pull requestów do `main` i zmian na tej gałęzi.
 - Interfejs wspiera obsługę klawiaturą, widoczny fokus, przechodzenie fokusu po zmianie widoku i komunikaty dla czytników ekranu. Testy obejmują również układ przy szerokości 320 px.
 
 ## Uruchomienie lokalne i testy
@@ -64,13 +72,14 @@ Do podglądu statycznej aplikacji uruchom w katalogu głównym repozytorium serw
 python3 -m http.server 8000 --directory FlowStudio-AI-Vercel
 ```
 
-Do uruchomienia obu zestawów użyj Node.js 22, tak jak w CI. Zainstaluj też OpenSSL i `pdftotext` z pakietu Poppler. Poniższe polecenia wykonaj z katalogu głównego repozytorium.
+Do uruchomienia testów użyj Node.js 22, tak jak w CI. Zainstaluj też OpenSSL i `pdftotext` z pakietu Poppler. Poniższe polecenia wykonaj z katalogu głównego repozytorium.
 
 ```sh
 npm ci --prefix FlowStudio-AI-Vercel
 npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
 npm run test:engine
+npm run test:ai
 node --test tests/flowstudio-ai.test.cjs
 ```
 

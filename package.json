@@ -2,6 +2,8 @@
   "name": "flowstudio-ai",
   "private": true,
   "scripts": {
-    "test:engine": "node --test tests/engine.test.mjs"
+    "test:engine": "node --test tests/engine.test.mjs",
+    "test:ai": "node --test tests/ai-practices.test.mjs",
+    "eval:ai": "node tests/ai-eval/run.mjs"
   }
 }

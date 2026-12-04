@@ -1,6 +1,7 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
 import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
+import { practiceProfile, BASED_ON_LABELS, LEGAL_NOTE } from './ai-practices.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -428,15 +429,30 @@ function statusPanel(kind,message,action='') {
 }
 function aiPanel() {
   const empty=ai.error===noAiSuggestions;
-  return '<aside class="no-print ai-panel"><p>Liczby i priorytety liczy reguła, a AI może dodać do 3 wskazówek dopasowanych do Twoich odpowiedzi. Wyślemy je tylko po Twojej zgodzie.</p>'+
-    (ai.busy?statusPanel('loading','AI przygotowuje dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
-      ai.error&&!empty?statusPanel('error',ai.error,'open-ai'):button('Poproś AI o dodatkowe wskazówki','open-ai'))+
+  const withAi=ai.suggestions.some(finding=>finding.origin==='ai');
+  return '<aside class="no-print ai-panel"><p>Liczby i priorytety liczy reguła. Możesz dostać do 3 dodatkowych wskazówek z katalogu praktyk dopasowanych do Twoich odpowiedzi.</p>'+
+    (ai.busy?statusPanel('loading','Przygotowuję dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
+      ai.error&&!empty?statusPanel('error',ai.error,'open-ai'):
+        button(aiEnabled?'Poproś AI o dodatkowe wskazówki':'Pokaż dodatkowe praktyki','open-ai'))+
     (empty?statusPanel('empty',ai.error):'')+
-    (ai.suggestions.length?'<h3 style="margin-top:14px">Dodatkowe propozycje AI</h3><ul>'+ai.suggestions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'</aside>';
+    (ai.suggestions.length?'<h3 style="margin-top:14px">'+(withAi?'Dodatkowe propozycje AI':'Dodatkowe praktyki')+'</h3>'+
+      (withAi?'<p class="small">Propozycja AI. Sprawdź przed wdrożeniem.</p>':'')+
+      '<ul>'+ai.suggestions.map(aiSuggestion).join('')+'</ul>':'')+'</aside>';
+}
+function aiSuggestion(finding) {
+  const basedOn=(finding.basedOn||[]).map(key=>BASED_ON_LABELS[key]).filter(Boolean);
+  return '<li><strong>'+esc(finding.recommendationTitle)+'</strong>'+
+    (finding.proposedStep?' — '+esc(finding.proposedStep):'')+
+    (finding.origin==='ai'?'<p class="small">'+esc(finding.businessReason)+'</p>'+
+      '<p class="small">Na podstawie: '+esc(basedOn.join(', '))+'</p>':
+      finding.origin==='catalog'?'<p class="small">Z katalogu praktyk FlowStudio</p>':'')+
+    (finding.successMetric?'<p class="small">Jak sprawdzić efekt: '+esc(finding.successMetric)+'</p>':'')+
+    (finding.source?'<p class="small">Źródło: '+esc(finding.source)+'</p>':'')+
+    (finding.legal?'<p class="small">'+esc(LEGAL_NOTE)+'</p>':'')+'</li>';
 }
 function syncAiPanel() {
   const slot=document.getElementById('ai-panel-slot');
-  if(slot)slot.innerHTML=aiEnabled?aiPanel():'';
+  if(slot)slot.innerHTML=aiPanel();
 }
 function starterMaterials(kit) {
   const examples=kit.exampleRows.map((row,index)=>'<strong class="small">Wiersz '+(index+1)+' · przykład fikcyjny</strong>'+
@@ -967,11 +983,13 @@ function aiDataPreview(input, extraRows=[]) {
 }
 function openAi() {
   const input=aiInput(currentReport());
-  dialog.innerHTML='<form id="ai-form"><h2 id="ai-title">Pozwól AI przygotować dodatkowe wskazówki</h2>'+
-    '<p>Po Twojej zgodzie nasz serwer przekaże do OpenAI poniższe odpowiedzi i tytuły propozycji z raportu. Raport i jego obliczenia są gotowe.</p>'+
+  dialog.innerHTML='<form id="ai-form"><h2 id="ai-title">'+
+    (aiEnabled?'Pozwól AI przygotować dodatkowe wskazówki':'Dobierz dodatkowe praktyki z katalogu')+'</h2>'+
+    '<p>Po Twojej zgodzie serwer dobierze praktyki do poniższych odpowiedzi. Gdy analiza AI jest dostępna, serwer przekaże do OpenAI poniższe odpowiedzi i tytuły propozycji z raportu. Raport i jego obliczenia są gotowe.</p>'+
     aiDataPreview(input)+
-    '<label class="consent"><input name="ai-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do analizy AI.</label>'+
-    '<div class="actions"><button type="button" class="btn" data-action="close-ai">Anuluj</button><button type="submit" class="btn primary">Wyślij do analizy AI</button></div></form>';
+    '<label class="consent"><input name="ai-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych w celu dobrania praktyk, także z użyciem AI, jeśli jest dostępne.</label>'+
+    '<div class="actions"><button type="button" class="btn" data-action="close-ai">Anuluj</button><button type="submit" class="btn primary">'+
+    (aiEnabled?'Wyślij do analizy AI':'Pokaż praktyki')+'</button></div></form>';
   dialog.showModal();
 }
 function openStarterKit() {
@@ -1038,24 +1056,12 @@ async function copyStarterMessage(message) {
     status.textContent='Tekst został zaznaczony. Użyj polecenia Kopiuj w przeglądarce.';
   }
 }
-function formatAiSuggestion(finding) {
-  const clean=text=>{
-    const value=typeof text==='string'?text.trim().replace(/^Usprawnij:\s*/i,''):'';
-    return /^dodaj czynność (przed|po) tym krokiem[.!]?$/i.test(value)?'':value;
-  };
-  const title=clean(finding.recommendationTitle), step=clean(finding.proposedStep);
-  if(!title||!step||title===step)return step||title;
-  const words=text=>text.toLocaleLowerCase('pl').match(/[\p{L}\p{N}]+/gu)||[];
-  const titleWords=words(title), stepWords=words(step);
-  const sameStart=titleWords.length>=3&&titleWords.slice(0,3).join(' ')===stepWords.slice(0,3).join(' ');
-  const containsTitle=titleWords.length>0&&(' '+stepWords.join(' ')+' ').includes(' '+titleWords.join(' ')+' ');
-  return sameStart||containsTitle?step:title+' — '+step;
-}
 async function requestAi(form) {
-  if(!aiEnabled || !form.elements.namedItem('ai-consent').checked || ai.busy)return;
+  if(!form.elements.namedItem('ai-consent').checked || ai.busy)return;
   const flight={busy:true,suggestions:[],error:''};
   ai=flight;
-  const input=aiInput(currentReport());
+  const report=currentReport();
+  const input={...aiInput(report),profile:practiceProfile(report.answers)};
   dialog.close();
   syncAiPanel();
   try {
@@ -1066,8 +1072,9 @@ async function requestAi(form) {
     if(!response.ok)throw new Error();
     const result=await response.json();
     if(!Array.isArray(result.plan?.findings))throw new Error();
-    const suggestions=result.plan.findings.filter(x=>typeof x.recommendationTitle==='string' && x.recommendationTitle.trim())
-      .slice(0,3).map(formatAiSuggestion).filter(Boolean);
+    const suggestions=result.plan.findings.filter(x=>['ai','catalog'].includes(x?.origin) &&
+      typeof x.recommendationTitle==='string' && x.recommendationTitle.trim())
+      .slice(0,3);
     track('ai_wskazowki');
     if(ai===flight)ai={busy:false,suggestions,error:suggestions.length?'':noAiSuggestions};
   }catch{
@@ -1265,7 +1272,7 @@ document.addEventListener('click',event=>{
   if(action==='contact-back'||action==='return-report')goBackTo({stage:'report'},()=>go('report'));
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
   if(action==='download-pdf')requestPdf();
-  if(action==='open-ai'&&aiEnabled)openAi();
+  if(action==='open-ai')openAi();
   if(action==='open-starter')openStarterKit();
   if(action==='starter-csv'&&starter?.kit)starterCsv(starter.kit);
   if(action==='starter-copy'&&starter?.kit)copyStarterMessage(starter.kit.messageTemplate);
