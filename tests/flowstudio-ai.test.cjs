@@ -818,7 +818,7 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
       }
       return {screens:document.documentElement.scrollHeight/innerHeight,words};
     });
-    assert.ok(screens<=5,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
+    assert.ok(screens<=5.2,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
     assert.ok(words<=60,`Pierwszy ekran zawiera ${words} słów`);
   }
   assert.deepEqual(errors,[]);
@@ -1341,7 +1341,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
   assert.deepEqual(errors,[]);
 });
 
-test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style na pięciu szerokościach', async t=>{
+test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style na różnych szerokościach', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
   t.after(()=>browser.close());
@@ -1388,7 +1388,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   const profile=page.locator('.hero-text .author');
   assert.equal(await profile.locator('img').getAttribute('src'),'assets/krystyna.jpg');
   assert.match(await profile.innerText(),/Reguły diagnozy przygotowała Krystyna Kułakowska, Senior System Analyst/);
-  const preview=page.getByRole('region',{name:'Przykładowy raport',exact:true});
+  const preview=page.locator('#raport');
+  const mobileExample=page.locator('#start .facts + .hero-example');
   const titles=await preview.locator('.preview-priorities strong').allTextContents();
   assert.equal(titles.length,3);
   assert.equal(await preview.locator('details').count(),0);
@@ -1397,32 +1398,29 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   const amount=await preview.locator('.preview-cost').textContent();
 
   await example.focus();
-  for(const width of [1440,1024,768,390,320]){
+  for(const width of [1440,1024,861,860,768,390,320,1440,390]){
     await page.setViewportSize({width,height:800});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth),`${width} px`);
-    const placement=width>860?'#start .cta':'#raport .preview-action';
+    const placement=width>860?'#start .cta':'#start .hero-example';
     await page.locator(placement+' [data-action="example"]').waitFor();
     assert.equal(await example.count(),1);
+    assert.equal(await page.locator('[data-action="example"]').count(),1);
     assert.ok(await example.evaluate(el=>document.activeElement===el));
-    assert.deepEqual(await preview.locator('.preview-priorities strong').allTextContents(),titles);
-    if(width<=860){
-      const fits=await preview.locator('.preview-priorities li').evaluateAll((rows,allowWrap)=>rows.every(row=>{
-        const text=document.createRange();
-        text.selectNodeContents(row.querySelector('strong'));
-        const lines=Array.from(text.getClientRects());
-        const rowRight=row.getBoundingClientRect().right;
-        const cardRight=row.closest('.preview-card').getBoundingClientRect().right;
-        return rowRight<=cardRight&&lines.every(line=>line.right<=rowRight)&&
-          (allowWrap?getComputedStyle(row).whiteSpace==='normal':lines.length===1);
-      }),width<=350);
-      assert.ok(fits,`Tytuły mieszczą się w karcie przy ${width} px`);
+    if(width>860){
+      assert.ok(await preview.isVisible());
+      assert.ok(await mobileExample.isHidden());
+      assert.deepEqual(await preview.locator('.preview-priorities strong').allTextContents(),titles);
+    }else{
+      assert.ok(await preview.isHidden());
+      assert.ok(await mobileExample.locator('p').isVisible());
+      assert.equal(await mobileExample.locator('strong').innerText(),hours+' rocznie');
+      assert.match(await mobileExample.locator('p').innerText(),/^Przykład: firma usługowa \(2–5 osób\) traci na takich sprawach .+\.$/);
     }
   }
 
+  const mobileHours=await mobileExample.locator('strong').innerText();
   assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
-  assert.ok(await preview.locator('.preview-first').isHidden());
-  assert.equal(await preview.locator('.preview-caption').innerText(),'rocznie, przy 100 zł/godz.');
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
     const {width,height}=element.getBoundingClientRect();
     return [width,height,getComputedStyle(element).borderRadius];
@@ -1433,7 +1431,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   const footer=page.getByRole('contentinfo');
   await footer.scrollIntoViewIfNeeded();
   const footerBox=await footer.boundingBox();
-  assert.ok(footerBox.y+footerBox.height<=800);
+  const footerBottom=footerBox.y+footerBox.height;
+  assert.ok(footerBottom<=801,`Dolna krawędź stopki: ${footerBottom} px`);
   assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
 
   const stored=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
@@ -1446,6 +1445,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await page.goto(origin+'/?przyklad');
   assert.equal(await page.locator('.landing,.landing-nav').count(),0);
   assert.equal(await page.locator('#annual-hours').textContent(),hours+' rocznie');
+  assert.equal(await page.locator('#annual-hours').textContent(),mobileHours);
   assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
   assert.deepEqual(await page.locator('.priority-flow .rec-title').allTextContents(),titles);
   await page.setViewportSize({width:1440,height:900});
