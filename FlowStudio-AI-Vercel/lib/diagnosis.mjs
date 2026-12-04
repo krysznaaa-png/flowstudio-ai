@@ -335,8 +335,9 @@ export function buildReport(input, inputRate = null) {
     return { ...problem, hours };
   });
   const rawHours = problems.reduce((sum,item) => sum + (item.hours ?? 0),0);
-  const annualLimit = adminHoursLimit[answers.adminHours] * 48;
-  const capped = answers.team === 'solo' && rawHours > annualLimit;
+  const weeklyLimit = adminHoursLimit[answers.adminHours];
+  const annualLimit = weeklyLimit * 48;
+  const capped = answers.team === 'solo' && Math.round(rawHours / 48) > weeklyLimit;
   const scale = capped ? annualLimit / rawHours : 1;
   const ranked = problems.map(problem => {
     const data = answers.scales[problem.id];

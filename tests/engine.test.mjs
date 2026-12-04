@@ -177,6 +177,13 @@ test('limit godzin w wariancie solo skaluje wyniki przed rankingiem', () => {
   assert.equal(solo.items.find(item=>item.id==='schedule').hours,540*(240/1140));
   assert.equal(adminTimeSummary(solo),'Sprawy administracyjne zajmują Ci ok. 5 godzin tygodniowo. Wskazane problemy to szacunkowo 5 godzin tygodniowo w całej firmie.');
   assert.equal(buildReport({...answers,team:'solo',adminHours:'more'},100).capped,false);
+  const atRoundedLimit = buildReport({...answers,team:'solo',scales:{
+    inquiries:{frequency:'daily',duration:'45',error:'none'},
+    schedule:{frequency:'weekly',duration:'90',error:'none'}
+  }},100);
+  assert.equal(atRoundedLimit.totalHours,252);
+  assert.equal(atRoundedLimit.capped,false);
+  assert.match(adminTimeSummary(atRoundedLimit),/szacunkowo 5 godzin tygodniowo/);
 });
 
 test('trzeci kanał porządkuje rejestr, a pamięć łączy się z regułą nieobecności tylko raz', () => {
