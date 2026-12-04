@@ -1,7 +1,7 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
 import { PROBLEMS, SURVEY_SECTIONS, surveyQuestion, costSectionHint, teamFrequencyHint,
-  migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
+  migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
 import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 import { practiceProfile, BASED_ON_LABELS, LEGAL_NOTE } from './ai-practices.mjs';
 
@@ -271,7 +271,7 @@ function start() {
         <details><summary>Czy muszę zakładać konto?</summary><p>Nie. Raport widzisz od razu po ostatnim pytaniu i&nbsp;możesz go pobrać jako PDF.</p></details>
         <details><summary>Gdzie trafiają moje odpowiedzi?</summary><p>Zostają w&nbsp;tej przeglądarce. Wysyłasz je tylko wtedy, gdy poprosisz o&nbsp;wskazówki AI, raport na e-mail albo rozmowę.</p></details>
         <details><summary>Skąd biorą się liczby w&nbsp;raporcie?</summary><p>Częstotliwość × czas jednego przypadku × 48 tygodni w&nbsp;roku. Nie wliczamy utraconych klientów ani opóźnionych płatności, więc to raczej dolna granica.</p></details>
-        <details><summary>Co dzieje się po raporcie?</summary><p>Wdrażasz pierwszy krok sam albo prosisz o&nbsp;rozmowę o&nbsp;wybranym priorytecie.</p></details>
+        <details><summary>Co dzieje się po raporcie?</summary><p>Wdrażasz pierwszy krok samodzielnie albo prosisz o&nbsp;rozmowę o&nbsp;wybranym priorytecie.</p></details>
       </div>
     </div>
   </section>
@@ -596,7 +596,8 @@ function annualEstimate(result) {
     '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)?' annual-value-neutral':'')+'">'+esc(annualHeadline(result,'\u00a0'))+'</strong></div>'+
     '<span class="sr-only">'+hours+'</span><strong id="annual-hours" class="annual-hours" aria-hidden="true">'+hours+'</strong>'+
     '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli '+esc(moneyText(result.totalHours,result.rate))+'</p>'+
-    '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+summaryLink+
+    '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
+    (result.implausible?'<p class="annual-assumption">'+esc(implausibleTimeNote)+'</p>':'')+summaryLink+
     (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>'+
     '<div id="annual-recovery"><div class="recovery-scenarios no-print" data-quarter="'+esc(recoveryHeadlineFor(result,0.25))+
     '" data-three-quarters="'+esc(recoveryHeadlineFor(result,0.75))+'"><p id="recovery-sentence" class="recovery-line" aria-live="polite" aria-atomic="true">'+esc(recoveryHeadlineFor(result,recoveryShare))+'</p></div>'+

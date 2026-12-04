@@ -82,4 +82,14 @@ test('kontrola uzasadnienia AI', () => {
   assert.ok(reasonProblems('Ustal to z zespołem.', solo).includes('team_word_for_solo'));
   assert.ok(reasonProblems('Zoptymalizuj procesy.', team).includes('generic'));
   assert.ok(reasonProblems('x'.repeat(241), team).includes('too_long'));
+  assert.ok(reasonProblems('Już raz próbowałeś to uporządkować.', team).includes('gendered'));
+  assert.ok(reasonProblems('Robisz to sama każdego dnia.', solo).includes('gendered'));
+  assert.deepEqual(reasonProblems('Robisz to samodzielnie, a dane trafiają do poczty.', solo), []);
+  assert.deepEqual(reasonProblems('Właściciel odpowiada na pytania.', team), []);
+});
+
+test('teksty katalogu bez form ujawniających płeć adresata', () => {
+  const gendered = /(łeś|łaś|łbyś|łabyś)(?![a-ząćęłńóśźż])|prowadzisz firmę sam|pracujesz sam(?![a-ząćęłńóśźż])|zrobi sam(?![a-ząćęłńóśźż])/i;
+  for (const p of PRACTICES) for (const key of ['title','action','notWhen','check'])
+    assert.ok(!gendered.test(p[key]), p.id + ' ' + key + ': ' + p[key]);
 });

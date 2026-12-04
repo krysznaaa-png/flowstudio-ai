@@ -34,6 +34,7 @@ const instructions = [
   'Jesteś polskojęzycznym analitykiem procesów biznesowych. Dobierz praktyki do odpowiedzi tej firmy.',
   'Dla każdego kroku wybierz najwyżej jedną praktykę, wyłącznie z kandydatów tego kroku. Możesz pominąć krok, jeśli żadna nie pasuje.',
   'reason: jedno lub dwa zdania, do 240 znaków, wyjaśniające, dlaczego praktyka pasuje do odpowiedzi firmy. Odwołuj się tylko do podanych odpowiedzi.',
+  'Nie używaj form ujawniających płeć adresata, np. „zrobiłeś”, „sam”; pisz bezosobowo lub w czasie teraźniejszym.',
   'W reason nie używaj cyfr, procentów, obietnic oszczędności ani ogólników typu „usprawnij” i „zoptymalizuj”. Nazwy programów i marek podawaj tylko wtedy, gdy użytkownik je wskazał. Dla firmy jednoosobowej nie pisz o zespole ani pracownikach.',
   'basedOn: podaj od jednego do trzech różnych kluczy odpowiedzi, na których opierasz uzasadnienie. Użyj tylko kluczy odpowiadających podanym danym. Pomiń duration. Nie używaj error dla kroku bez podanego skutku.',
   'Nie powtarzaj ani nie parafrazuj existingPriorities. Nie zmieniaj treści praktyk z katalogu.',
