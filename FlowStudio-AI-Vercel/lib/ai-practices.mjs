@@ -208,7 +208,7 @@ const MATRIX = {
   }
 };
 
-// Gdzie lądują informacje (pytanie „channels”) → praktyki dodatkowe.
+// Gdzie trafiają informacje (pytanie „channels”) → praktyki dodatkowe.
 const CHANNEL_BOOST = {
   inquiries: { email:['INQ-03'], chat:['INQ-09'], notebook:['INQ-02'], memory:['INQ-02'] },
   copying: { notebook:['CPY-04'], excel:['CPY-08'], system:['CPY-09'], memory:['CPY-01'] },
@@ -313,7 +313,7 @@ export function reasonProblems(text, profile) {
 }
 
 export const BASED_ON_LABELS = {
-  team: 'wielkość firmy', industry: 'branża', channels: 'gdzie lądują informacje', absence: 'co by było pod Twoją nieobecność',
+  team: 'wielkość firmy', industry: 'branża', channels: 'gdzie trafiają informacje', absence: 'co by było pod Twoją nieobecność',
   history: 'wcześniejsze próby', barrier: 'co utrudnia zmianę', frequency: 'jak często to się zdarza', duration: 'ile trwa jeden przypadek', error: 'skutek problemu'
 };
 

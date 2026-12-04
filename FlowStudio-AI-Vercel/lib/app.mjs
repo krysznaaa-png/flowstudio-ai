@@ -1,6 +1,6 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
-import { PROBLEMS, SURVEY_SECTIONS, surveyQuestion, costSectionHint, teamFrequencyHint,
+import { SURVEY_SECTIONS, surveyQuestion, costSectionHint, teamFrequencyHint,
   migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
 import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 import { practiceProfile, BASED_ON_LABELS, LEGAL_NOTE } from './ai-practices.mjs';
@@ -118,7 +118,31 @@ function confirmationPanel(type,message,label) {
     '<p class="small quiet">Tego nie da się cofnąć.</p><div class="actions">'+
     button(label,id,true)+button('Anuluj','cancel-'+type)+'</div></div>';
 }
-const landingStartButton = (arrow=false) => `<button type="button" class="btn p" data-action="start">Rozpocznij diagnozę${arrow?'<span class="ar" aria-hidden="true">→</span>':''}</button>`;
+const landingStartButton = () => `<button type="button" class="btn p" data-action="start">Rozpocznij diagnozę${icon('move-right')}</button>`;
+
+function landingReportPreview() {
+  const report = buildReport(normalizeAnswers(makeExample()), assumedHourlyRate);
+  const hours = esc(hoursText(report.totalHours)).replace(/ (godz\.)$/, ' <small>$1</small>');
+  const first = report.top[0];
+  const firstStep = first.id === 'copying'
+    ? 'Wypisz miejsca, w których zapisujesz te same dane. Wybierz jedno główne.'
+    : first.first;
+
+  return `<section class="preview-frame" id="raport" aria-labelledby="h-raport">
+    <div class="preview-card">
+      <header class="preview-header"><h2 id="h-raport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg>Przykładowy raport</h2><span>Dane fikcyjne</span></header>
+      <dl class="preview-metrics">
+        <div><dt>Czas na zgłoszone problemy</dt><dd class="preview-hours">${hours}</dd><dd class="preview-period">w skali roku</dd></div>
+        <div><dt>Szacowany koszt</dt><dd class="preview-cost">${esc(moneyText(report.totalHours,report.rate))}</dd><dd class="preview-period">rocznie przy ${esc(report.rate)} zł/godz.</dd></div>
+      </dl>
+      <div class="preview-first"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M7 20V4m0 1h11l-2.5 3.5L18 12H7"/></svg></span><div><h3>Pierwszy krok</h3><p>${esc(nb(firstStep))}</p></div></div>
+      <ol class="preview-priorities" role="list" aria-label="Priorytety">
+        ${report.top.map((item,index)=>`<li><span class="preview-rank" aria-hidden="true">${index+1}</span><strong>${esc(nb(item.title))}</strong></li>`).join('')}
+      </ol>
+      <div class="preview-action"><button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
+    </div>
+  </section>`;
+}
 
 function start() {
   const unfinished=saved?.stage==='survey';
@@ -148,103 +172,33 @@ function start() {
     : '';
 
   return `
-  <section id="start" class="ground" aria-labelledby="h-start">
-    <div class="wrap grid">
+  <section id="start" aria-labelledby="h-start">
+    <div class="wrap hero-layout">
       <div class="hero-text" id="kontakt">
-        <h1 id="h-start" tabindex="-1">Diagnoza procesów dla&nbsp;małych firm</h1>
-        <p class="intro">Odpowiadasz na pytania o to, co dziś zabiera Ci czas. Dostajesz szacunek godzin i&nbsp;kosztu w&nbsp;skali roku oraz 3&nbsp;priorytety z&nbsp;pierwszym krokiem na ten tydzień.</p>
-        <ul class="facts"><li>Ok. 5 minut</li><li>Bez logowania</li><li>Raport PDF</li></ul>
+        <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
+        <p class="intro">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
         ${resume}
         ${deletion}
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
-        <div class="cta">
-          ${unfinished?'':landingStartButton(true)}
-          <button type="button" class="btn s" data-action="example">Zobacz fikcyjny przykład</button>
-        </div>
-        ${contactHint}
+        <div class="cta">${unfinished?'':landingStartButton()}</div>
+        <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg>Raport PDF</li></ul>
+        <p class="privacy">Odpowiedzi zostają w&nbsp;tej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
         <p class="author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Reguły diagnozy przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>
+        ${contactHint}
       </div>
-      <div class="hero-app">
-        <div class="app" role="group" aria-label="Podgląd ankiety">
-          <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b>Diagnoza</b><span>· Twoja firma</span></div>
-          <div class="app-body" id="demo"></div>
-        </div>
-      </div>
+      ${landingReportPreview()}
     </div>
   </section>
 
-  <section id="raport" aria-labelledby="h-raport">
+  <section id="jak" aria-labelledby="h-jak">
     <div class="wrap">
-      <div class="head">
-        <div><h2 id="h-raport">Raport z&nbsp;godzinami, kosztem i&nbsp;priorytetami</h2>
-        <p class="intro">Na górze widzisz, ile czasu rocznie zabierają zgłoszone problemy. Niżej – co zmienić najpierw i&nbsp;jak będzie wyglądać praca po zmianie.</p></div>
-      </div>
-      <div class="app pre" id="rep">
-        <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b>Raport</b><span>· fikcyjna firma usługowa, 2–5 osób</span></div>
-        <div class="report">
-          <div class="rep-l">
-            <p class="lbl">Czas na zgłoszone problemy</p>
-            <p class="big">129–215 godz.</p>
-            <p class="money">12 900–21 500 zł rocznie<small>przy 100 zł za godzinę pracy właściciela (założenie)</small></p>
-            <ol class="prio" aria-label="Priorytety">
-              <li><span class="node">1</span><div><b>Wpisuj te same dane tylko raz</b><span>105–175 godz. rocznie</span></div></li>
-              <li><span class="node">2</span><div><b>Zbieraj zapytania w&nbsp;jednym miejscu</b><span>18–30 godz. rocznie</span></div></li>
-              <li><span class="node">3</span><div><b>Informuj klienta, kiedy dostanie wiadomość</b><span>6–10 godz. rocznie</span></div></li>
-            </ol>
-          </div>
-          <div class="rep-r">
-            <p class="lbl">Priorytet 1 · zajmie 60–90 min</p>
-            <h3>Wpisuj te same dane tylko raz</h3>
-            <p class="first">Wypisz wszystkie miejsca, w&nbsp;które wpisujesz te same dane, i&nbsp;ustal jedno główne. Pozostałe tylko z&nbsp;niego korzystają.</p>
-            <div class="flow">
-              <div class="col"><h4>Dziś</h4><ol>
-                <li>Odbierasz dane</li>
-                <li>Zapisujesz je w&nbsp;pierwszym miejscu</li>
-                <li class="strike"><span class="t">Przepisujesz je do kolejnego</span><span class="sr-only"> (krok znika)</span></li>
-              </ol></div>
-              <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg></div>
-              <div class="col"><h4>Po zmianie</h4><ol>
-                <li>Odbierasz dane</li>
-                <li class="hl"><span class="t">Zapisujesz je raz w&nbsp;głównym miejscu</span><span class="sr-only"> (krok się zmienia)</span></li>
-                <li class="has-new">Korzystasz z&nbsp;tego samego zapisu<span class="new">nowy</span></li>
-              </ol></div>
-            </div>
-            <div class="legend" aria-hidden="true"><span><del>przekreślone</del>: znika</span><span><span class="lm">zakreślone</span>: zmienia się</span><span><span class="ln">nowy</span>: dodany krok</span></div>
-          </div>
-        </div>
-      </div>
-      <p class="example-note">Dane fikcyjne. Liczby policzone tymi samymi regułami, które liczą Twój raport.</p>
-    </div>
-  </section>
-
-  <section id="jak" class="ground" aria-labelledby="h-jak">
-    <div class="wrap">
-      <div class="head"><div><h2 id="h-jak">Jak działa diagnoza</h2>
-      <p class="intro">Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły. AI dodaje wskazówki tylko wtedy, gdy o&nbsp;nie poprosisz.</p></div></div>
-      <div class="cards">
-        <article class="card">
-          <div class="viz" aria-hidden="true"><div class="chips"><span class="chip">Zapytania giną</span><span class="chip">Przepisuję dane</span><span class="chip">Grafik się rozjeżdża</span><span class="chip">Faktury po terminie</span><span class="chip">Kto za co odpowiada?</span><span class="chip">Klienci dopytują</span></div></div>
-          <h3>Pyta o&nbsp;Twoją firmę</h3>
-          <p>Od 10 do 18 pytań: zespół, branża, gdzie lądują informacje i&nbsp;jak często wraca każdy problem.</p>
-        </article>
-        <article class="card">
-          <div class="viz" aria-hidden="true"><div class="formula"><div class="eq"><span>częstotliwość</span>×<span>czas przypadku</span>×<span>48 tyg.</span></div><div class="res">= godziny rocznie</div></div></div>
-          <h3>Liczy czas i&nbsp;koszt regułą</h3>
-          <p>Koszt to godziny × 100 zł za godzinę pracy (założenie). To szacunek, nie wycena księgowa.</p>
-        </article>
-        <article class="card">
-          <div class="viz" aria-hidden="true">
-            <svg viewBox="0 0 300 150"><g fill="none" stroke="#B9C8BF" stroke-width="2"><path id="l1" d="M90 75 C150 75 150 32 205 32"/><path id="l2" d="M90 75 L205 75"/><path id="l3" d="M90 75 C150 75 150 118 205 118"/></g>
-              <rect x="22" y="55" width="68" height="40" rx="8" fill="#2E5B45"/><text x="56" y="80" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="Instrument Sans,sans-serif">Raport</text>
-              <g font-family="Instrument Sans,sans-serif" font-size="12" font-weight="700" fill="#15302A"><rect x="205" y="18" width="78" height="28" rx="6" fill="#FFF5BF" stroke="#E8CF4A"/><text x="244" y="36" text-anchor="middle">Wskazówka</text><rect x="205" y="61" width="78" height="28" rx="6" fill="#FFF5BF" stroke="#E8CF4A"/><text x="244" y="79" text-anchor="middle">Wskazówka</text><rect x="205" y="104" width="78" height="28" rx="6" fill="#FFF5BF" stroke="#E8CF4A"/><text x="244" y="122" text-anchor="middle">Wskazówka</text></g>
-              <circle class="pulse pulse-top" r="4" fill="#2E5B45"/><circle class="pulse pulse-middle" r="4" fill="#2E5B45"/><circle class="pulse pulse-bottom" r="4" fill="#2E5B45"/>
-            </svg>
-          </div>
-          <h3>Dodaje wskazówki AI za zgodą</h3>
-          <p>Do 3 dodatkowych propozycji dopasowanych do odpowiedzi. Przed wysłaniem widzisz, jakie dane trafią do AI.</p>
-        </article>
-      </div>
-      <p class="privacy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Odpowiedzi zostają w&nbsp;Twojej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
+      <h2 id="h-jak">Jak to działa</h2>
+      <p class="intro">Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły. AI dodaje wskazówki tylko wtedy, gdy o&nbsp;nie poprosisz.</p>
+      <ol class="landing-steps">
+        <li><span aria-hidden="true">1</span><div><h3>Opowiedz o&nbsp;firmie</h3><p>Wskaż, co się powtarza i&nbsp;ile czasu zajmuje.</p></div></li>
+        <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz szacunek godzin i&nbsp;kolejność zmian.</p></div></li>
+        <li><span aria-hidden="true">3</span><div><h3>Zrób pierwszy krok</h3><p>Wybierz usprawnienie na ten tydzień.</p></div></li>
+      </ol>
     </div>
   </section>
 
@@ -257,7 +211,7 @@ function start() {
         <p class="intro">Od 4 lat łączę analizę biznesową i&nbsp;systemową: modeluję procesy, zbieram wymagania i&nbsp;projektuję integracje. Reguły tej diagnozy opierają się na tej pracy.</p>
         <ul class="certs" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul>
         <p class="talk">Po przeczytaniu raportu możesz poprosić o&nbsp;<b>rozmowę o&nbsp;wybranym punkcie</b>. Wysyłasz wybrany punkt, swoje odpowiedzi z&nbsp;ankiety i&nbsp;dane kontaktowe – po zgodzie i&nbsp;z&nbsp;podglądem tego, co do mnie trafi.</p>
-        ${landingStartButton(true)}
+        ${landingStartButton()}
         ${booking}
       </div>
     </div>
@@ -276,126 +230,59 @@ function start() {
     </div>
   </section>
 
-  <section id="koniec" class="ground" aria-labelledby="h-koniec">
+  <section id="koniec" aria-labelledby="h-koniec">
     <div class="wrap">
-      <h2 class="close" id="h-koniec">Plan na pierwszy tydzień w&nbsp;<span class="mk">5&nbsp;minut</span></h2>
+      <h2 class="close" id="h-koniec">Plan na pierwszy tydzień w&nbsp;5&nbsp;minut</h2>
       <div class="close-row">
         <p>Bez logowania. Na końcu dostajesz 3 priorytety i&nbsp;raport PDF do pobrania.</p>
-        ${landingStartButton(true)}
+        ${landingStartButton()}
       </div>
     </div>
-  </section>
-  <div class="phonebar">${landingStartButton()}</div>`;
+  </section>`;
 }
+
 function mountLanding() {
   document.body.classList.add('landing');
   const controller = new AbortController();
   const { signal } = controller;
-  const controls = document.createElement('div');
-  controls.className = 'landing-nav';
-  controls.innerHTML = `<nav class="links" id="landing-menu" aria-label="Sekcje strony">
-    <a href="#raport">Raport</a><a href="#jak">Jak działa</a><a href="#autorka">Autorka</a><a href="#pytania">Pytania</a>
-  </nav><button class="menu-btn" type="button" aria-expanded="false" aria-controls="landing-menu">Menu</button>${landingStartButton()}`;
-  document.querySelector('.header-inner').append(controls);
-  const menu = controls.querySelector('nav');
-  const toggle = controls.querySelector('.menu-btn');
-  function setMenu(open) {
-    menu.classList.toggle('open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'Zamknij' : 'Menu';
-    if (!open) toggle.focus({preventScroll:true});
-  }
-  toggle.addEventListener('click', () => setMenu(!menu.classList.contains('open')), {signal});
-  menu.addEventListener('click', event => {
+  const navigation = document.createElement('nav');
+  navigation.className = 'landing-nav';
+  navigation.setAttribute('aria-label','Sekcje strony');
+  navigation.innerHTML = '<a href="#jak">Jak to działa</a><a href="#autorka">Autorka</a>';
+  document.querySelector('.header-inner').append(navigation);
+  navigation.addEventListener('click', event => {
     const link = event.target.closest('a');
-    if (!link) return;
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (menu.classList.contains('open')) setMenu(false);
     document.getElementById(link.hash.slice(1)).scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth'});
   }, {signal});
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menu.classList.contains('open')) {
-      event.preventDefault();
-      setMenu(false);
-    }
-  }, {signal});
+
+  const compact = matchMedia('(max-width: 860px)');
+  const example = root.querySelector('[data-action="example"]');
+  const heroActions = root.querySelector('.cta');
+  const previewActions = root.querySelector('.preview-action');
+  function positionExample() {
+    const placement = compact.matches ? previewActions : heroActions;
+    if (example.parentElement === placement) return;
+    const focused = document.activeElement === example;
+    placement.append(example);
+    if (focused) example.focus({preventScroll:true});
+  }
+  positionExample();
+  compact.addEventListener('change',positionExample,{signal});
 
   const footer = document.querySelector('body > footer');
   const previousFooter = footer.innerHTML;
   footer.innerHTML = '<div class="wrap foot"><span><span translate="no">FlowStudio AI</span> · Krystyna Kułakowska, Senior System Analyst</span><a href="./prywatnosc.html">Prywatność</a></div>';
-  mountLandingDemo(root.querySelector('#demo'), signal);
-
-  const report = root.querySelector('#rep');
-  let observer;
-  if (reducedMotion.matches || !('IntersectionObserver' in window)) report.classList.remove('pre');
-  else {
-    observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        report.classList.remove('pre');
-        observer.disconnect();
-      }
-    }, {rootMargin:'0px 0px -15% 0px'});
-    observer.observe(report);
-  }
 
   return () => {
     controller.abort();
-    observer?.disconnect();
-    controls.remove();
+    navigation.remove();
     footer.innerHTML = previousFooter;
     document.body.classList.remove('landing');
   };
 }
-function mountLandingDemo(demo, signal) {
-  const problems = ['inquiries','copying','roles','invoices','schedule','status'].map(id => ({
-    id,label:PROBLEMS[id].label
-  }));
-  const frequencies = QUESTIONS.frequency.options;
-  let step = 0;
-  let picked = [1];
-  let frequency = null;
 
-  function option(label, selected, index, single, disabled=false) {
-    return `<button type="button" class="opt${single?' radio':''}" data-demo-option="${index}" aria-pressed="${selected}"${disabled?' disabled':''}><span class="box" aria-hidden="true"></span>${esc(label)}</button>`;
-  }
-  const next = (index, disabled) => `<button type="button" class="btn p" data-demo-step="${index}"${disabled?' disabled':''}>Dalej</button>`;
-  const back = '<button type="button" class="ghost" data-demo-step="0">← Wstecz</button>';
-
-  function draw(focusQuestion) {
-    const first = step === 0;
-    const progress = `<div class="prog"><span>Pytanie ${first?4:7}</span><span>Twoja firma</span></div><div class="track" aria-hidden="true"><span class="${first?'step-problems':'step-frequency'}"></span></div>`;
-    if (first) {
-      const options = problems.map(({label},index) => option(label,picked.includes(index),index,false,!picked.includes(index)&&picked.length>=3)).join('');
-      demo.innerHTML = progress + `<p class="q" tabindex="-1">${esc(QUESTIONS.problems.label)}</p><div class="opts">${options}</div>
-        <div class="app-actions">${next(1,!picked.length)}<span class="hint">Zaznaczono: ${picked.length} z 3</span></div>`;
-    } else if (step === 1) {
-      const options = frequencies.map(({label},index) => option(label,frequency===index,index,true)).join('');
-      demo.innerHTML = progress + `<p class="q" tabindex="-1">${esc(PROBLEMS[problems[picked[0]].id].frequencyText)}</p><p class="hint">Wybierz jedną odpowiedź.</p><div class="opts single">${options}</div>
-        <div class="app-actions">${next(2,frequency===null)}${back}</div>`;
-    } else {
-      demo.innerHTML = progress + `<div class="done"><p class="q" tabindex="-1">Tak wygląda diagnoza</p><p>Pełna wersja zadaje jeszcze kilka pytań i od razu pokazuje raport z 3 priorytetami.</p>
-        <div class="app-actions">${landingStartButton(true)}${back}</div></div>`;
-    }
-    if (focusQuestion) demo.querySelector('.q').focus({preventScroll:true});
-  }
-
-  demo.addEventListener('click', event => {
-    const stepButton = event.target.closest('[data-demo-step]');
-    if (stepButton) {
-      step = Number(stepButton.dataset.demoStep);
-      draw(true);
-      return;
-    }
-    const answer = event.target.closest('[data-demo-option]');
-    if (!answer) return;
-    const index = Number(answer.dataset.demoOption);
-    if (step === 0) picked = picked.includes(index) ? picked.filter(value => value !== index) : [...picked,index];
-    else frequency = index;
-    draw(false);
-    demo.querySelector(`[data-demo-option="${index}"]`)?.focus({preventScroll:true});
-  }, {signal});
-  draw(false);
-}
 function survey() {
   const path=questionSequence(state.answers);
   state.step=Math.min(state.step,path.length-1);
