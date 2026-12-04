@@ -135,7 +135,13 @@ const landingIndustry = {
 function landingExampleSummary(report, hours) {
   const {team, industry} = report.answers;
   const size = team === 'solo' ? '1 osoba' : answerLabel('team',team).toLowerCase() + ' osób';
-  return `<div class="hero-example"><p>${esc(nb('Przykład: '+landingIndustry[industry]+' ('+size+') traci na takich sprawach'))} <strong>${esc(hours)} rocznie</strong>.</p></div>`;
+  return `<div class="hero-example">
+    <div class="hero-example-copy">
+      <p class="hero-example-label">Przykład</p>
+      <p class="hero-example-hours">${esc(hours)} rocznie</p>
+      <p class="hero-example-company">${esc(landingIndustry[industry])}, ${esc(size)}</p>
+    </div>
+  </div>`;
 }
 
 function landingReportPreview(report, hourRange) {
@@ -194,7 +200,8 @@ function start() {
       <div class="hero-text" id="kontakt">
         <p class="eyebrow">Diagnoza procesów dla małych firm</p>
         <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
-        <p class="intro">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
+        <p class="intro intro-desktop">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
+        <p class="intro intro-mobile">Dostaniesz szacunek godzin i&nbsp;kosztu oraz 3 priorytety na start.</p>
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
