@@ -318,13 +318,21 @@ function mountLanding() {
   const mobileExample = root.querySelector('.hero-example');
   const previewCard = root.querySelector('.preview-card');
   const chart = previewCard.querySelector('.hero-example-chart');
+  // Gdy zmiana szerokości ukrywa sekcję z przyciskiem, przeglądarka zdejmuje z niego fokus,
+  // zanim przeniesiemy go w nowe miejsce – zapamiętujemy to, żeby fokus wrócił.
+  let restoreExampleFocus = false;
+  example.addEventListener('focusout', event => {
+    restoreExampleFocus = !event.relatedTarget && example.offsetParent === null;
+  }, {signal});
+  example.addEventListener('focusin', () => { restoreExampleFocus = false; }, {signal});
   function positionExample() {
     const chartPlacement = compact.matches ? mobileExample : previewCard;
     if (chart.parentElement !== chartPlacement) chartPlacement.append(chart);
     const placement = compact.matches ? mobileExample : heroActions;
     if (example.parentElement === placement) return;
-    const focused = document.activeElement === example;
+    const focused = document.activeElement === example || restoreExampleFocus;
     placement.append(example);
+    restoreExampleFocus = false;
     if (focused) example.focus({preventScroll:true});
   }
   positionExample();
