@@ -599,6 +599,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .landing { --pad: 14px; }
   .landing .facts { gap: 3px 7px; }
   .landing .preview-frame { padding-inline: 11px; }
+  .landing .preview-priorities li { white-space: normal; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing *,.landing *::before,.landing *::after { animation: none !important; transition: none !important; }
