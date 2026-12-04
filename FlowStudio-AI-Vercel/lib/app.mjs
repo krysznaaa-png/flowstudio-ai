@@ -109,9 +109,10 @@ function restartConfirmation() {
 const landingStartButton = (arrow=false) => `<button type="button" class="btn p" data-action="start">Rozpocznij diagnozę${arrow?'<span class="ar" aria-hidden="true">→</span>':''}</button>`;
 
 function start() {
+  const unfinished=saved?.stage==='survey';
   let resume='';
   if(confirmRestart&&saved)resume=restartConfirmation();
-  else if(saved?.stage==='survey')resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
+  else if(unfinished)resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
     button('Dokończ diagnozę','resume',true)+button('Zacznij od nowa','restart')+'</div></aside>';
   else if(saved?.stage==='report')resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
     button('Wróć do zapisanej diagnozy','resume')+'</div></aside>';
@@ -132,7 +133,7 @@ function start() {
         <ul class="facts"><li>Ok. 5 minut</li><li>Bez logowania</li><li>Raport PDF</li></ul>
         ${resume}
         <div class="cta">
-          ${landingStartButton(true)}
+          ${unfinished?'':landingStartButton(true)}
           <button type="button" class="btn s" data-action="example">Zobacz fikcyjny przykład</button>
         </div>
         ${contactHint}
@@ -321,7 +322,7 @@ function mountLanding() {
   };
 }
 function mountLandingDemo(demo, signal) {
-  const problems = ['Zapytania i oferty giną','Ręcznie przepisuję dane z miejsca na miejsce','Nie wiem, kto za co odpowiada','Faktury i rozliczenia zabierają za dużo czasu','Grafik i zlecenia się rozjeżdża','Klienci dopytują o status swojej sprawy'];
+  const problems = ['Zapytania i oferty giną','Ręcznie przepisuję dane z miejsca na miejsce','Nie wiem, kto za co odpowiada','Faktury i rozliczenia zabierają za dużo czasu','Grafik i zlecenia się rozjeżdżają','Klienci dopytują o status swojej sprawy'];
   const frequencies = ['Codziennie','Kilka razy w tygodniu','Raz w tygodniu lub rzadziej'];
   let step = 0;
   let picked = [1];

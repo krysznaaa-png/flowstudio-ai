@@ -693,10 +693,22 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   await page.getByRole('button',{name:'Wstecz'}).click();
   await page.goBack();
   assert.equal(query(),'');
-  assert.ok(await page.getByRole('button',{name:'Dokończ diagnozę'}).isVisible());
 
   const stored=()=>page.evaluate(()=>localStorage.getItem('flowstudio-company-diagnosis-v1'));
   const before=await stored();
+  assert.equal(JSON.parse(before).stage,'survey');
+  await page.reload();
+  const hero=page.locator('#start .hero-text');
+  assert.equal(await hero.getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).count(),0);
+  assert.ok(await hero.getByRole('button',{name:'Dokończ diagnozę',exact:true}).isVisible());
+  assert.ok(await hero.getByRole('button',{name:'Zobacz fikcyjny przykład',exact:true}).isVisible());
+
+  await page.setViewportSize({width:1024,height:844});
+  await page.getByRole('banner').getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).click();
+  assert.ok(await page.getByText('Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.').isVisible());
+  await page.getByRole('button',{name:'Anuluj'}).click();
+  assert.equal(await stored(),before);
+  await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'Zacznij od nowa'}).click();
   assert.ok(await page.getByText('Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.').isVisible());
   assert.equal(await page.evaluate(()=>document.activeElement.id),'confirm-restart-text');
@@ -1062,6 +1074,7 @@ test('landing izoluje podgląd, style i nawigację oraz mieści się na pięciu 
 
   const demo=page.getByRole('group',{name:'Podgląd ankiety',exact:true});
   assert.equal(await demo.locator('[aria-live]').count(),0);
+  assert.equal(await demo.locator('[data-demo-option]').nth(4).innerText(),'Grafik i zlecenia się rozjeżdżają');
   await page.evaluate(()=>localStorage.setItem('landing-test-marker','zapis przed podglądem'));
   const stored=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
   const before=await stored();
