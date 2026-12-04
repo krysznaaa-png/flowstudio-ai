@@ -1,6 +1,6 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, BOOKING_URL, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
+import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -133,8 +133,9 @@ function start() {
       : '<button type="button" class="text-link delete-diagnosis" data-action="delete-diagnosis">Usuń zapisaną diagnozę z tej przeglądarki</button>';
   }
 
-  const booking=BOOKING_URL.trim()
-    ? '<p class="landing-booking">'+bookingLink(BOOKING_URL,'albo od razu umów termin w kalendarzu','booking-link')+'</p>'
+  const bookingUrl=advisorBookingUrl();
+  const booking=bookingUrl
+    ? '<p class="landing-booking">'+bookingLink(bookingUrl,'albo od razu umów termin w kalendarzu','booking-link')+'</p>'
     : '';
   const contactHint=location.hash==='#kontakt'
     ? '<p class="landing-contact-hint">Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.</p>'
@@ -587,7 +588,7 @@ function reportScreen(result) {
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
-    (result.totalHours===null?'':'<p class="small quiet pdf-note">Plik PDF zawsze pokazuje wariant 50%.</p>')+'<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
+    (result.totalHours===null?'':'<p class="small quiet pdf-note">Plik PDF pokazuje wariant 50% ('+esc(recoveryHalfHoursText(result))+').</p>')+'<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
@@ -616,7 +617,7 @@ function privacyNotice(action) {
   const details=action==='advisor'
     ? 'Dane (imię, e-mail, opcjonalnie firma i telefon, odpowiedzi z ankiety) przetwarzam wyłącznie, by odpowiedzieć na Twoją prośbę o rozmowę, na podstawie Twojej zgody (art. 6 ust. 1 lit. a RODO). Odbiorcami są dostawcy hostingu (Vercel) i poczty e-mail (Resend).'+aiRecipient+' '+retention+' '+rights
     : 'Adres e-mail i odpowiedzi z ankiety wykorzystuję tylko do wysłania Ci raportu, za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Odbiorcy to Vercel i Resend.'+aiRecipient+' '+retention+' Na podany adres możesz wycofać zgodę oraz poprosić o dostęp do danych, ich poprawienie lub usunięcie. Możesz złożyć skargę do Prezesa UODO.';
-  const bookingNotice=action==='advisor'&&BOOKING_URL.trim()
+  const bookingNotice=action==='advisor'&&advisorBookingUrl()
     ? ' Rezerwacja terminu odbywa się w zewnętrznej usłudze Cal.com, która przetwarza dane podane przy rezerwacji zgodnie ze swoją <a href="https://cal.com/privacy" target="_blank" rel="noopener noreferrer">polityką prywatności</a>.'
     : '';
   return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+bookingNotice+' <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">Prywatność<span class="sr-only"> (otwiera się w nowej karcie)</span></a></div></details>';
@@ -1074,6 +1075,12 @@ async function requestAi(form) {
   }
   if(state.stage==='report')syncAiPanel();
 }
+function mailLimitMessage(retryAfter) {
+  const nextMinute=new Date(Math.ceil((Date.now()+retryAfter*1000)/60000)*60000);
+  if(!Number.isFinite(retryAfter)||retryAfter<0||!Number.isFinite(nextMinute.getTime()))return 'Za dużo prób wysyłki. Spróbuj ponownie później.';
+  const time=new Intl.DateTimeFormat('pl-PL',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(nextMinute);
+  return 'Za dużo prób wysyłki. Spróbuj ponownie po godz. '+time+'.';
+}
 async function sendMail(form,action) {
   if(!form.elements.namedItem('mail-consent').checked || form.dataset.busy || mailUnavailable(action))return;
   const result=currentReport();
@@ -1088,12 +1095,17 @@ async function sendMail(form,action) {
   const receipts=sent;
   button.textContent='Wysyłam…';
   status.innerHTML=statusPanel('loading','Wysyłamy wiadomość z Twoim raportem.');
+  let rateLimited=false;
   try{
     const response=await fetch('/api/send-report',{
       method:'POST',headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
       body:JSON.stringify({...data,consent:true,requestId:flight.id,requestTime:flight.time}),signal:AbortSignal.timeout(20000)
     });
     const result=await response.json().catch(()=>({}));
+    if(response.status===429){
+      rateLimited=true;
+      throw new Error(mailLimitMessage(result.retryAfter));
+    }
     if(!response.ok || result.sent!==true){
       const message=response.status===503&&action==='advisor'?'Wysyłka e-mail jest chwilowo niedostępna.':result.error;
       throw new Error(message||'Nie udało się potwierdzić wysyłki.');
@@ -1111,11 +1123,14 @@ async function sendMail(form,action) {
     }
   }catch(error){
     if(form.isConnected){
-      const fallback=action==='advisor'?directContact():'';
+      const fallback=rateLimited||action==='advisor'?directContact():'';
       const message=error.name==='TimeoutError'?'Nie udało się potwierdzić wysyłki.':error.message;
       const lostFocus=document.activeElement===document.body||form.contains(document.activeElement);
-      status.innerHTML=statusPanel('error',message,'retry-mail')+fallback;
-      if(lostFocus)status.querySelector('[data-action="retry-mail"]')?.focus({preventScroll:true});
+      status.innerHTML=statusPanel('error',message,rateLimited?'':'retry-mail')+fallback;
+      if(lostFocus){
+        if(rateLimited){status.tabIndex=-1;status.focus({preventScroll:true});}
+        else status.querySelector('[data-action="retry-mail"]')?.focus({preventScroll:true});
+      }
       status.scrollIntoView({block:'nearest'});
     }
   }finally{delete form.dataset.busy;button.disabled=mailUnavailable(action);button.textContent=initial;}

@@ -625,6 +625,7 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   assert.equal(await page.evaluate(()=>scrollY),beforeArrow);
   assert.equal(await radio('25%').isChecked(),true);
   assert.ok((await line.innerText()).includes('ok. 43 godz. rocznie'));
+  assert.match(await line.innerText(),/przedział: 32–54 godz\./);
   await radio('25%').press('Tab');
   assert.equal(await group.evaluate(el=>el.contains(document.activeElement)),false);
   await page.keyboard.press('Shift+Tab');
@@ -636,6 +637,8 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   assert.equal(await radio('75%').evaluate(el=>el===document.activeElement),true);
   assert.equal(await page.evaluate(()=>scrollY),beforeClick);
   assert.ok((await line.innerText()).includes('o trzy czwarte, odzyskasz ok. 129 godz. rocznie'));
+  assert.match(await line.innerText(),/przedział: 97–161 godz\./);
+  assert.equal(await page.locator('.pdf-note').innerText(),'Plik PDF pokazuje wariant 50% (86 godz. rocznie).');
   const pending=page.waitForEvent('download');
   await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
   const pdfPath=await (await pending).path();
@@ -655,6 +658,7 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   await resume({...examples,problems:['owner'],scales:{owner:{frequency:'daily'}}});
   assert.equal(await group.count(),0);
   assert.equal(await line.count(),0);
+  assert.equal(await page.locator('.pdf-note').count(),0);
   assert.deepEqual(errors,[]);
 });
 
@@ -747,6 +751,80 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.ok(await page.getByText('Nowa diagnoza zastąpi zapisaną w tej przeglądarce.').isVisible());
   await page.getByRole('button',{name:'Anuluj'}).click();
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).waitFor();
+  assert.deepEqual(errors,[]);
+});
+
+test('limit wysyłki pomija błędy 5xx i timeout Resend oraz zwraca pozostały czas', async t=>{
+  const endpoint=freshEndpoint(path.join(app,'api/send-report.js'));
+  const testEnv={RESEND_API_KEY:'local-resend-test-key',FLOWSTUDIO_MAIL_FROM:'report@example.test'};
+  const original=Object.fromEntries(Object.keys(testEnv).map(name=>[name,process.env[name]]));
+  t.after(()=>{for(const [name,value] of Object.entries(original)){if(value===undefined)delete process.env[name];else process.env[name]=value;}});
+  Object.assign(process.env,testEnv);
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  const started=Date.now();
+  let now=started, providerStatus=503, providerCalls=0;
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(url,'https://api.resend.com/emails');
+    providerCalls++;
+    if(providerStatus==='timeout')throw new DOMException('Przekroczono czas wysyłki','TimeoutError');
+    return new Response(null,{status:providerStatus});
+  });
+  function send(ip='192.0.2.50',email='raport@example.test'){
+    const request=analysisRequest(null,ip);
+    request.body={action:'self',email,consent:true,requestId:crypto.randomUUID(),requestTime:now,answers:logic.makeExample()};
+    return call(endpoint,request);
+  }
+  for(let i=0;i<6;i++)assert.equal((await send()).code,502);
+  providerStatus='timeout';
+  assert.equal((await send()).code,502);
+  providerStatus=200;
+  for(let i=0;i<5;i++)assert.equal((await send()).code,200);
+  now+=12500;
+  for(const [ip,email] of [['192.0.2.51','raport@example.test'],['192.0.2.50','inny@example.test']]){
+    const limited=await send(ip,email);
+    assert.equal(limited.code,429);
+    assert.equal(limited.body.retryAfter,888);
+    assert.equal(limited.headers['Retry-After'],'888');
+  }
+  assert.equal(providerCalls,12);
+  now=started+15*60*1000;
+  assert.equal((await send()).code,200);
+});
+
+test('formularze po 429 pokazują godzinę i kontakt bez przycisku ponowienia', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',timezoneId:'Europe/Warsaw'});
+  page.on('pageerror',error=>errors.push(error));
+  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
+  const actions=[];
+  await page.route('**/api/send-report',route=>{
+    if(route.request().method()==='GET')return route.fulfill({json:{advisor:true,self:true}});
+    actions.push(route.request().postDataJSON().action);
+    return route.fulfill({status:429,json:{error:'Za dużo prób wysyłki.',retryAfter:600}});
+  });
+  await page.goto(origin+'/?przyklad');
+  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
+
+  for(const [action,submit] of [['self','Wyślij mój raport'],['advisor','Wyślij diagnozę']]){
+    if(action==='advisor'){
+      await page.locator('.inline-cta [data-action=advisor]').click();
+      await page.getByLabel('Imię',{exact:true}).fill('Anna');
+      await page.getByLabel('E-mail',{exact:true}).fill('rozmowa@example.test');
+    }
+    const form=page.locator('#'+action+'-form');
+    await form.locator('input[name=mail-consent]').check();
+    await form.getByRole('button',{name:submit,exact:true}).click();
+    const status=form.locator('#'+action+'-status');
+    await status.getByText('Za dużo prób wysyłki. Spróbuj ponownie po godz. 13:10.',{exact:true}).waitFor();
+    assert.equal(await status.getByRole('button',{name:'Spróbuj ponownie'}).count(),0);
+    assert.match(await status.getByRole('link',{name:'krysznaaa@gmail.com'}).getAttribute('href'),/^mailto:krysznaaa@gmail\.com\?/);
+    assert.match(await status.getByRole('link',{name:'LinkedIn'}).getAttribute('href'),/^https:\/\/www\.linkedin\.com\/in\//);
+  }
+  assert.deepEqual(actions,['self','advisor']);
   assert.deepEqual(errors,[]);
 });
 
@@ -932,7 +1010,7 @@ test('wejście z zewnętrznego artykułu daje trzy odsłony z czystymi ścieżka
     .map(path=>({path,event:{type:'pageview',url:origin+path}})));
 });
 
-test('Cal.com oznacza przykład, otwiera wybrany punkt w nowej karcie i znika po wyłączeniu adresu', async t=>{
+test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub błędnym adresie', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
   t.after(()=>browser.close());
@@ -953,11 +1031,14 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt w nowej karcie i znika po
   });
 
   const scenarios=[
-    {example:true,bookingEnabled:true},
-    {example:false,bookingEnabled:true},
-    {example:true,bookingEnabled:false},
+    {example:true,address:bookingAddress},
+    {example:false,address:bookingAddress},
+    {example:true,address:''},
+    {example:true,address:'https://['},
+    {example:true,address:'http://cal.com/krystyna-kulakowska/30min'},
   ];
-  for(const {example,bookingEnabled} of scenarios){
+  for(const {example,address} of scenarios){
+    const bookingEnabled=address===bookingAddress;
     const page=await context.newPage();
     page.on('pageerror',error=>errors.push(error));
     const requestCount=requests.length;
@@ -972,7 +1053,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt w nowej karcie i znika po
         const source=await response.text();
         const setting=`const BOOKING_URL = '${bookingAddress}';`;
         assert.ok(source.includes(setting));
-        await route.fulfill({response,body:source.replace(setting,"const BOOKING_URL = '';")});
+        await route.fulfill({response,body:source.replace(setting,`const BOOKING_URL = ${JSON.stringify(address)};`)});
       });
       await page.goto(origin);
       assert.equal(await page.getByRole('link',{name:/albo od razu umów termin w kalendarzu/}).count(),0);

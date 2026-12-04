@@ -6,6 +6,12 @@
   },
   "redirects": [
     {
+      "source": "/api/:path(.*)",
+      "has": [{ "type": "host", "value": "flowstudio-ai-navy\\.vercel\\.app" }],
+      "destination": "https://flowstudio.krystynakulakowska.pl/api/:path*",
+      "statusCode": 308
+    },
+    {
       "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "flowstudio-ai-navy\\.vercel\\.app" }],
       "destination": "https://flowstudio.krystynakulakowska.pl/:path*",

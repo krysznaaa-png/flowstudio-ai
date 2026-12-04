@@ -95,7 +95,9 @@ test('scenariusze odzysku godzin korzystają z pełnej sumy i zachowują dotychc
       const expected = half * (share === 0.25 ? 0.5 : 1.5);
       assert.ok(headline.includes(phrase), name);
       assert.ok(headline.includes('ok. ' + format.format(expected) + ' godz. rocznie'), name);
-      assert.ok(headline.includes(hoursText(expected)), name);
+      const range = headline.match(/\(przedział: (.+ godz\.)\)\.$/);
+      assert.ok(range, name);
+      assert.deepEqual(readRange(range[1], ' godz.'), [Math.round(expected * .75), Math.round(expected * 1.25)], name);
     }
   }
 });
@@ -176,6 +178,11 @@ test('konfiguracja Vercel przekierowuje starą domenę i zachowuje nagłówki or
   const config = JSON.parse(readFileSync(new URL('../FlowStudio-AI-Vercel/vercel.json', import.meta.url), 'utf8'));
   assert.equal(config.version, 2);
   assert.deepEqual(config.redirects, [{
+    source: '/api/:path(.*)',
+    has: [{ type: 'host', value: 'flowstudio-ai-navy\\.vercel\\.app' }],
+    destination: 'https://flowstudio.krystynakulakowska.pl/api/:path*',
+    statusCode: 308,
+  }, {
     source: '/:path(.*)',
     has: [{ type: 'host', value: 'flowstudio-ai-navy\\.vercel\\.app' }],
     destination: 'https://flowstudio.krystynakulakowska.pl/:path*',
