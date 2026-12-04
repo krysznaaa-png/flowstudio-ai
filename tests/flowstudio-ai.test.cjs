@@ -702,6 +702,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.equal(await hero.getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).count(),0);
   assert.ok(await hero.getByRole('button',{name:'Dokończ diagnozę',exact:true}).isVisible());
   assert.ok(await hero.getByRole('button',{name:'Zobacz fikcyjny przykład',exact:true}).isVisible());
+  assert.ok(await hero.getByRole('button',{name:'Usuń zapisaną diagnozę z tej przeglądarki',exact:true}).isVisible());
 
   await page.setViewportSize({width:1024,height:844});
   await page.getByRole('banner').getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).click();
@@ -1130,6 +1131,109 @@ test('landing izoluje podgląd, style i nawigację oraz mieści się na pięciu 
   assert.deepEqual(errors,[]);
 });
 
+test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia historię diagnozy', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
+  const consoleErrors=[];
+  page.on('pageerror',error=>errors.push(error));
+  page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+  await page.addInitScript(()=>{
+    window.cspViolations=[];
+    document.addEventListener('securitypolicyviolation',event=>window.cspViolations.push(event.effectiveDirective));
+  });
+  await page.route('**/_vercel/insights/script.js',route=>route.fulfill({contentType:'text/javascript',body:''}));
+  await page.route('**/api/status',route=>route.fulfill({json:{enabled:true}}));
+  await page.route('**/api/send-report',route=>route.fulfill({json:{advisor:true,self:true}}));
+  await page.route('**/api/analyze',route=>route.fulfill({json:{plan:{findings:[{recommendationTitle:'Wskazówka do usunięcia'}]}}}));
+  await page.route('**/api/starter-kit',route=>route.fulfill({json:{kit:starterKit}}));
+
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const deleteButton=button('Usuń zapisaną diagnozę z tej przeglądarki');
+  const focused=locator=>locator.evaluate(el=>document.activeElement===el);
+  const storage=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+  const response=await page.goto(origin);
+  assert.equal(response.headers()['content-security-policy'],cspPolicy);
+  assert.equal(await deleteButton.count(),0);
+
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  await page.evaluate(answers=>{
+    localStorage.setItem('flowstudio-company-diagnosis-v1',JSON.stringify({stage:'report',surveyRevision:2,answers}));
+    localStorage.setItem('__va_attribution','do usunięcia');
+    localStorage.setItem('other-preference','zostaje');
+  },{...logic.makeExample(),note:'Odpowiedź do usunięcia'});
+  await page.goto(origin+'/?raport');
+  await button(aiButton).click();
+  const aiDialog=page.getByRole('dialog');
+  await aiDialog.getByRole('checkbox').check();
+  await aiDialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
+  await page.getByText('Wskazówka do usunięcia',{exact:true}).waitFor();
+  await button('Przygotuj pakiet dla punktu 1').click();
+  const kitDialog=page.getByRole('dialog',{name:'Pakiet startowy dla punktu 1'});
+  await kitDialog.getByRole('checkbox').check();
+  await kitDialog.getByRole('button',{name:'Przygotuj pakiet',exact:true}).click();
+  const kitResult=page.getByRole('heading',{name:'Twój pakiet startowy'});
+  await kitResult.waitFor();
+  await button('Wyślij raport na mój e-mail').click();
+  await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
+  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.getByLabel('Imię',{exact:true}).fill('Imię do usunięcia');
+  await page.getByLabel('E-mail',{exact:true}).fill('rozmowa@example.test');
+  await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).click();
+  assert.ok(await button('Wróć do zapisanej diagnozy').isVisible());
+  assert.ok(await deleteButton.isVisible());
+  await page.evaluate(()=>history.replaceState(history.state,'','/?utm_source=test#kontakt'));
+  const oldUrl=page.url();
+  const historyLength=await page.evaluate(()=>history.length);
+  const before=await storage();
+
+  await deleteButton.click();
+  const confirmation=page.getByText('Usunąć zapisane odpowiedzi i raport z tej przeglądarki?',{exact:true});
+  assert.ok(await focused(confirmation));
+  await button('Anuluj').click();
+  assert.ok(await focused(deleteButton));
+  assert.deepEqual(await storage(),before);
+  assert.equal(page.url(),oldUrl);
+
+  await deleteButton.click();
+  await button('Tak, usuń').click();
+  const status=page.getByRole('status').filter({hasText:'Dane z tej przeglądarki zostały usunięte.'});
+  assert.ok(await focused(status));
+  assert.deepEqual(await storage(),{'other-preference':'zostaje'});
+  assert.equal(page.url(),origin+'/');
+  assert.equal(await page.evaluate(()=>history.length),historyLength);
+  assert.equal(await deleteButton.count(),0);
+  assert.deepEqual(await page.locator('#ai-dialog, #starter-dialog').allTextContents(),['','']);
+  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
+
+  for(let i=0;i<2;i++){
+    await page.goBack();
+    await page.waitForURL(origin+'/');
+    assert.equal(await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).count(),0);
+    assert.equal(await page.locator('#advisor-form, input[name="answer"]').count(),0);
+    assert.deepEqual(await storage(),{'other-preference':'zostaje'});
+  }
+
+  await button('Zobacz fikcyjny przykład').click();
+  await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+  assert.equal(await page.getByText('Wskazówka do usunięcia',{exact:true}).count(),0);
+  assert.equal(await kitResult.count(),0);
+  await button('Wyślij raport na mój e-mail').click();
+  assert.equal(await page.getByLabel('Twój e-mail',{exact:true}).inputValue(),'');
+  await page.locator('.inline-cta [data-action=advisor]').click();
+  assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'');
+  assert.equal(await page.getByLabel('E-mail',{exact:true}).inputValue(),'');
+  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
+  await page.goto(origin+'/?raport');
+  await page.reload();
+  assert.equal(page.url(),origin+'/');
+  assert.equal(await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).count(),0);
+  assert.deepEqual(await storage(),{'other-preference':'zostaje'});
+  assert.deepEqual(consoleErrors,[]);
+  assert.deepEqual(errors,[]);
+});
+
 test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 px', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
@@ -1145,6 +1249,10 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
   await page.getByRole('heading',{name:'Prywatność',level:1}).waitFor();
   assert.equal(page.url(),origin+'/prywatnosc.html');
+  const localPrivacy=page.locator('section').filter({has:page.getByRole('heading',{name:'Co zostaje w przeglądarce?'})});
+  const instructions=await localPrivacy.locator('p').allTextContents();
+  const buttonIndex=instructions.findIndex(p=>p.includes('Na stronie startowej użyj przycisku »Usuń zapisaną diagnozę z tej przeglądarki«'));
+  assert.ok(buttonIndex>=0&&buttonIndex<instructions.findIndex(p=>p.includes('W ustawieniach przeglądarki')));
   const bookingPrivacy=page.locator('section').filter({has:page.getByRole('heading',{name:'Rezerwacja rozmowy w Cal.com'})});
   assert.equal(await bookingPrivacy.getByRole('link',{name:'polityką prywatności'}).getAttribute('href'),'https://cal.com/privacy');
   await page.evaluate(()=>document.fonts.ready);
