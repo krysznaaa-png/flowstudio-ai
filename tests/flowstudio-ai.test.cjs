@@ -668,7 +668,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   }
 
   await page.goto(origin);
-  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.locator('#start .cta').getByRole('button',{name:'Rozpocznij diagnozę'}).click();
   assert.equal(query(),'?krok=1');
   const first=await title();
   await answerAndNext();
@@ -693,10 +693,22 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   await page.getByRole('button',{name:'Wstecz'}).click();
   await page.goBack();
   assert.equal(query(),'');
-  assert.ok(await page.getByRole('button',{name:'Dokończ diagnozę'}).isVisible());
 
   const stored=()=>page.evaluate(()=>localStorage.getItem('flowstudio-company-diagnosis-v1'));
   const before=await stored();
+  assert.equal(JSON.parse(before).stage,'survey');
+  await page.reload();
+  const hero=page.locator('#start .hero-text');
+  assert.equal(await hero.getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).count(),0);
+  assert.ok(await hero.getByRole('button',{name:'Dokończ diagnozę',exact:true}).isVisible());
+  assert.ok(await hero.getByRole('button',{name:'Zobacz fikcyjny przykład',exact:true}).isVisible());
+
+  await page.setViewportSize({width:1024,height:844});
+  await page.getByRole('banner').getByRole('button',{name:'Rozpocznij diagnozę',exact:true}).click();
+  assert.ok(await page.getByText('Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.').isVisible());
+  await page.getByRole('button',{name:'Anuluj'}).click();
+  assert.equal(await stored(),before);
+  await page.setViewportSize({width:390,height:844});
   await page.getByRole('button',{name:'Zacznij od nowa'}).click();
   assert.ok(await page.getByText('Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.').isVisible());
   assert.equal(await page.evaluate(()=>document.activeElement.id),'confirm-restart-text');
@@ -725,7 +737,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.equal(await title(),'Twoja diagnoza firmy');
 
   await page.goto(origin);
-  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.locator('#start .cta').getByRole('button',{name:'Rozpocznij diagnozę'}).click();
   assert.ok(await page.getByText('Nowa diagnoza zastąpi zapisaną w tej przeglądarce.').isVisible());
   await page.getByRole('button',{name:'Anuluj'}).click();
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).waitFor();
@@ -799,7 +811,7 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
   assert.ok(await cta.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}));
 
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).click();
-  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.locator('#start .cta').getByRole('button',{name:'Rozpocznij diagnozę'}).click();
   await page.getByRole('button',{name:'Anuluj'}).click();
   await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
   await cta.click();
@@ -840,7 +852,7 @@ test('analityka Hobby liczy etapy i pomija dane formularza oraz odpowiedzi', asy
   });
   await page.route('**/_vercel/insights/script.js',r=>r.fulfill({contentType:'application/javascript',body:''}));
   await page.goto(origin+'/?email=test@example.com#Anna');
-  await page.getByRole('button',{name:'Rozpocznij diagnozę'}).click();
+  await page.locator('#start .cta').getByRole('button',{name:'Rozpocznij diagnozę'}).click();
   await page.locator('.choices label').first().click();
   await page.waitForURL('**/?krok=2');
   await page.goBack();
@@ -956,6 +968,8 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt w nowej karcie i znika po
         assert.ok(source.includes(setting));
         await route.fulfill({response,body:source.replace(setting,"const BOOKING_URL = '';")});
       });
+      await page.goto(origin);
+      assert.equal(await page.getByRole('link',{name:/albo od razu umów termin w kalendarzu/}).count(),0);
     }
     const response=await page.goto(origin+(example?'/?przyklad':'/?raport'));
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
@@ -1014,6 +1028,108 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt w nowej karcie i znika po
   assert.deepEqual(errors,[]);
 });
 
+test('landing izoluje podgląd, style i nawigację oraz mieści się na pięciu szerokościach', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce',viewport:{width:1440,height:900}});
+  const consoleErrors=[];
+  page.on('pageerror',error=>errors.push(error));
+  page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+  await page.addInitScript(()=>{
+    window.cspViolations=[];
+    document.addEventListener('securitypolicyviolation',event=>window.cspViolations.push(event.effectiveDirective));
+  });
+  await page.route('**/_vercel/insights/script.js',route=>route.fulfill({contentType:'text/javascript',body:''}));
+  const response=await page.goto(origin);
+  assert.equal(response.headers()['content-security-policy'],cspPolicy);
+  await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('h1').count(),1);
+  assert.equal(await page.locator('body > header').count(),1);
+  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#FFFFFF');
+  await page.getByRole('link',{name:'Przejdź do treści'}).focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'app');
+
+  const locationBefore=await page.evaluate(()=>[location.href,history.length,history.state]);
+  const navigation=page.getByRole('navigation',{name:'Sekcje strony'});
+  assert.equal(await page.locator('header').getByRole('button',{name:'Rozpocznij diagnozę'}).getAttribute('data-action'),'start');
+  for(const [name,id] of [['Raport','raport'],['Jak działa','jak'],['Autorka','autorka'],['Pytania','pytania']]){
+    await navigation.getByRole('link',{name,exact:true}).click();
+    const sectionTop=await page.locator('#'+id).evaluate(el=>el.getBoundingClientRect().top);
+    assert.ok(sectionTop>=0&&sectionTop<=70,name);
+    assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
+  }
+  const booking=page.getByRole('link',{name:/albo od razu umów termin w kalendarzu/});
+  assert.equal(await booking.getAttribute('href'),'https://cal.com/krystyna-kulakowska/30min');
+  assert.equal(await booking.getAttribute('target'),'_blank');
+  assert.equal(await booking.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await page.locator('#rep').evaluate(el=>el.classList.contains('pre')),false);
+  assert.equal(await page.locator('.pulse').first().evaluate(el=>getComputedStyle(el).display),'none');
+
+  for(const width of [1440,1024,768,390,320]){
+    await page.setViewportSize({width,height:800});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth),`${width} px`);
+  }
+
+  const demo=page.getByRole('group',{name:'Podgląd ankiety',exact:true});
+  assert.equal(await demo.locator('[aria-live]').count(),0);
+  assert.equal(await demo.locator('[data-demo-option]').nth(4).innerText(),'Grafik i zlecenia się rozjeżdżają');
+  await page.evaluate(()=>localStorage.setItem('landing-test-marker','zapis przed podglądem'));
+  const stored=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+  const before=await stored();
+  await demo.getByRole('button',{name:'Zapytania i oferty giną'}).click();
+  await demo.getByRole('button',{name:'Dalej'}).click();
+  assert.match(await demo.locator('.q').innerText(),/jak często/);
+  assert.ok(await demo.locator('.q').evaluate(el=>document.activeElement===el));
+  await demo.getByRole('button',{name:'Codziennie'}).click();
+  await demo.getByRole('button',{name:'Dalej'}).click();
+  assert.equal(await demo.locator('.q').innerText(),'Tak wygląda diagnoza');
+  assert.equal(await demo.getByRole('button',{name:'Rozpocznij diagnozę'}).getAttribute('data-action'),'start');
+  assert.deepEqual(await stored(),before);
+
+  const menu=page.getByRole('button',{name:'Menu',exact:true});
+  await menu.click();
+  await navigation.getByRole('link',{name:'Raport',exact:true}).focus();
+  await page.keyboard.press('Escape');
+  assert.equal(await navigation.isVisible(),false);
+  assert.ok(await menu.evaluate(el=>document.activeElement===el));
+  await menu.click();
+  await navigation.getByRole('link',{name:'Autorka',exact:true}).click();
+  assert.equal(await navigation.isVisible(),false);
+  assert.ok(await menu.evaluate(el=>document.activeElement===el));
+  assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
+  const footer=page.getByRole('contentinfo');
+  const phonebar=page.locator('.phonebar');
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+  const footerBox=await footer.boundingBox();
+  assert.ok(footerBox.y+footerBox.height<=(await phonebar.boundingBox()).y+1);
+  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
+
+  await page.getByRole('button',{name:'Zobacz fikcyjny przykład'}).click();
+  await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+  assert.equal(await page.locator('.landing,.landing-nav,.phonebar').count(),0);
+  await page.setViewportSize({width:1440,height:900});
+  async function checkSummary(locator,fontSize){
+    const metrics=await locator.first().evaluate(el=>{
+      const style=getComputedStyle(el);
+      return [el.getBoundingClientRect().height,style.display,style.fontSize,style.paddingTop,style.paddingBottom];
+    });
+    assert.deepEqual(metrics,[46,'list-item',fontSize,'0px','0px']);
+  }
+  await checkSummary(page.locator('summary').filter({hasText:'Jak liczymy?'}),'16px');
+  await checkSummary(page.locator('.rec-details summary'),'16px');
+  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await checkSummary(page.locator('#self-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
+  await page.locator('.inline-cta [data-action=advisor]').click();
+  await checkSummary(page.locator('#advisor-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
+  assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
+  await page.goto(origin+'/#kontakt');
+  assert.ok(await page.getByText('Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.',{exact:true}).isVisible());
+  assert.deepEqual(consoleErrors,[]);
+  assert.deepEqual(errors,[]);
+});
+
 test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 px', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
@@ -1021,9 +1137,8 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   const page=await browser.newPage({ignoreHTTPSErrors:true,viewport:{width:320,height:700}});
   page.on('pageerror',error=>errors.push(error));
   await page.goto(origin);
-  const explanation=page.locator('details').filter({has:page.getByText('Jak działa diagnoza?',{exact:true})});
-  assert.equal(await explanation.getAttribute('open'),null);
-  await explanation.locator('summary').click();
+  const explanation=page.getByRole('region',{name:'Jak działa diagnoza',exact:true});
+  assert.equal(await explanation.getByRole('heading',{name:'Jak działa diagnoza',exact:true}).isVisible(),true);
   assert.match(await explanation.innerText(),/stałe reguły/);
   const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth);
   assert.ok(await fits());
