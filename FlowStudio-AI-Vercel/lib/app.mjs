@@ -1,4 +1,4 @@
-import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
+import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
 import { SURVEY_SECTIONS, surveyQuestion, costSectionHint, teamFrequencyHint,
   migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
@@ -309,18 +309,20 @@ function recommendation(item,index,sharedConditions,rate) {
   const steps=describeSteps(item);
   const cost=moneyText(item.hours,rate);
   const condition=item.conditions.filter(text=>!sharedConditions.includes(text)).join(' ');
-  const details='<p><strong>Jak zmierzysz efekt?</strong> '+esc(nb(item.measure))+'</p>'+
+  const details='<p><strong>Zgłoszony problem:</strong> '+esc(nb(item.label))+'</p>'+
+    (cost?'<p><strong>Roczny koszt czasu:</strong> '+esc(cost)+'</p>':'')+
+    (item.tip?'<p class="small"><strong>Wskazówka:</strong> '+esc(nb(item.tip))+'</p>':'')+
+    '<p><strong>Ile to zajmie?</strong> '+esc(item.time)+'</p>'+
     '<h4>Uzasadnienie</h4><p>'+esc(nb(item.reason))+'</p>'+
     (condition?'<p class="condition">'+esc(condition)+'</p>':'')+
     '<div class="comparison"><div><h4>Dziś</h4>'+processList(steps.today)+'</div><span class="diagram-arrow">'+icon('move-right')+'</span><div><h4>Po zmianie</h4>'+processList(steps.after)+'</div></div>'+
     (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
     (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
-  return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span>'+esc(item.label)+'</h3>'+
-    (item.hours===null?'':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie, '+esc(cost)+'</p>')+
-    '<div class="rec-action"><h4>Co zrobić</h4><p><strong>'+esc(nb(item.title))+'</strong></p><p>'+esc(nb(item.first))+'</p>'+
-    (item.tip?'<p class="small"><strong>Wskazówka:</strong> '+esc(nb(item.tip))+'</p>':'')+'</div>'+
-    '<p><strong>Ile to zajmie?</strong> '+esc(item.time)+'</p>'+
-    (index===1||index===2?'<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>':details)+'</article>';
+  return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
+    (item.hours===null?'':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
+    '<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>'+
+    '<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
+    '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details></article>';
 }
 function statusPanel(kind,message,action='') {
   const images={loading:'loader-circle',error:'circle-alert',empty:'inbox'};
@@ -331,14 +333,13 @@ function statusPanel(kind,message,action='') {
 function aiPanel() {
   const empty=ai.error===noAiSuggestions;
   const withAi=ai.suggestions.some(finding=>finding.origin==='ai');
-  return '<aside class="no-print ai-panel"><p>Liczby i priorytety liczy reguła. Możesz dostać do 3 dodatkowych wskazówek z katalogu praktyk dopasowanych do Twoich odpowiedzi.</p>'+
-    (ai.busy?statusPanel('loading','Przygotowuję dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
+  return (ai.busy?statusPanel('loading','Przygotowuję dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
       ai.error&&!empty?statusPanel('error',ai.error,'open-ai'):
         button(aiEnabled?'Poproś AI o dodatkowe wskazówki':'Pokaż dodatkowe praktyki','open-ai'))+
     (empty?statusPanel('empty',ai.error):'')+
-    (ai.suggestions.length?'<h3 style="margin-top:14px">'+(withAi?'Dodatkowe propozycje AI':'Dodatkowe praktyki')+'</h3>'+
+    (ai.suggestions.length?'<h4 class="ai-result-title">'+(withAi?'Dodatkowe propozycje AI':'Dodatkowe praktyki')+'</h4>'+
       (withAi?'<p class="small">Propozycja AI. Sprawdź przed wdrożeniem.</p>':'')+
-      '<ul>'+ai.suggestions.map(aiSuggestion).join('')+'</ul>':'')+'</aside>';
+      '<ul>'+ai.suggestions.map(aiSuggestion).join('')+'</ul>':'');
 }
 function aiSuggestion(finding) {
   const basedOn=(finding.basedOn||[]).map(key=>BASED_ON_LABELS[key]).filter(Boolean);
@@ -372,12 +373,10 @@ function syncStarterPanel() {
   const slot=document.getElementById('starter-panel-slot');
   if(!slot || !aiEnabled)return;
   const index=priorityIndex(currentReport());
-  slot.innerHTML='<aside class="ai-panel starter-panel no-print" aria-labelledby="starter-title"><h3 id="starter-title">Pakiet startowy (AI)</h3>'+
-    '<p>Przygotuj tabelę, wzór wiadomości i plan na 5 dni do wybranego punktu.</p>'+
-    (starter?.busy?statusPanel('loading','AI przygotowuje pakiet startowy. Możesz dalej czytać swój raport.'):
+  slot.innerHTML=(starter?.busy?statusPanel('loading','AI przygotowuje pakiet startowy. Możesz dalej czytać swój raport.'):
       starter?.error?statusPanel('error',starter.error,'open-starter'):
         button('Przygotuj pakiet dla punktu '+(index+1),'open-starter'))+
-    (starter?.kit?starterMaterials(starter.kit):'')+'</aside>';
+    (starter?.kit?starterMaterials(starter.kit):'');
 }
 async function checkAiAvailability() {
   try{
@@ -396,7 +395,8 @@ function dependencePanel(answer,team) {
     '<div class="dependence-zones '+level+'" aria-hidden="true"><span class="dependence-zone"></span><span class="dependence-zone"></span><span class="dependence-zone"></span>'+
     (marker===null?'':'<span class="dependence-marker" style="--marker:'+marker+'%"></span>')+'</div>'+
     '<div class="dependence-scale" aria-hidden="true"><span>Niska</span><span>Średnia</span><span>Wysoka</span></div>'+
-    '<p class="quiet">'+esc(nb(text))+'</p>'+(context?'<p class="quiet">'+esc(nb(context))+'</p>':'')+'</section>';
+    '<details class="extra dependence-details"><summary>Co oznacza wynik?</summary><div><p class="quiet">'+esc(nb(text))+'</p>'+
+    (context?'<p class="quiet">'+esc(nb(context))+'</p>':'')+'</div></details></section>';
 }
 function hoursBreakdown(result) {
   if(!result.rest.some(item=>Number.isFinite(item.hours)))return '';
@@ -414,10 +414,14 @@ function priorityIndex(report) {
 function priorityPicker(report) {
   const selectedIndex=priorityIndex(report);
   return '<section class="priority-picker no-print"><h3>Który punkt zrobisz jako pierwszy?</h3>'+
-    '<div class="first-step-picker" role="group" aria-label="Wybór pierwszego kroku">'+report.top.map((item,index)=>
-      '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(index===selectedIndex)+'">'+
-      'Punkt '+(index+1)+': '+esc(item.title)+'</button>').join('')+'</div>'+
-    button('Dodaj do kalendarza','calendar')+'<p class="quiet contact-promise">Wpis całodniowy za trzy dni.</p></section>';
+    '<div class="first-step-picker" role="group" aria-label="Wybór pierwszego kroku">'+report.top.map((item,index)=>{
+      const label='Punkt '+(index+1);
+      return '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(index===selectedIndex)+'" aria-label="'+esc(label+': '+item.title)+'">'+
+        label+'<span class="priority-option-title">: '+esc(item.title)+'</span></button>';
+    }).join('')+'</div>'+
+    '<div class="priority-actions"><div>'+button('Dodaj do kalendarza','calendar')+
+    '<p class="quiet contact-promise">Wpis całodniowy za trzy dni.</p></div>'+
+    '<div class="inline-cta no-print">'+button(advisorLabel(report),'advisor',true)+'</div></div></section>';
 }
 function advisorLabel(report) {
   const index=priorityIndex(report);
@@ -453,8 +457,9 @@ function contactCard(report) {
     '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
     '<img src="assets/krystyna.jpg" width="76" height="76" alt="Krystyna Kułakowska" hidden></div><div>'+
     '<p class="profile-name">Krystyna Kułakowska</p>'+
+    '<details class="extra profile-details"><summary>O autorce</summary><div>'+
     '<p class="quiet">Pomagam małym firmom uporządkować procesy i narzędzia. Od 4 lat analizuję i projektuję systemy, m.in. w energetyce i branży deweloperskiej.</p>'+
-    '<ul class="certifications" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul></div></div>'+
+    '<ul class="certifications" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul></div></details></div></div>'+
     '<div>'+button(advisorLabel(report),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+
     (bookingUrl?'<p class="contact-promise">'+bookingLink(bookingUrl,'albo od razu wybierz termin w kalendarzu','booking-link')+'</p>':'')+'</div></div>'+
     '<div class="actions">'+button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div><div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+'</section>';
@@ -479,22 +484,24 @@ function annualEstimate(result) {
 }
 function reportScreen(result) {
   const recovered=recoveryHalfHoursText(result);
-  const problems=result.answers.problems.map(id=>'„'+answerLabel('problems',id)+'”').join(', ');
   const conditions=result.items.flatMap(item=>item.conditions);
   const sharedConditions=[...new Set(conditions.filter((condition,i)=>conditions.indexOf(condition)!==i))];
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
-    '<h1 tabindex="-1">Twoja diagnoza firmy</h1><p class="lead">'+esc(nb(reportSummary(result)))+'</p></header>'+
+    '<h1 tabindex="-1">Twoja diagnoza firmy</h1></header>'+
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
-    (result.totalHours===null?'':'<p class="small quiet pdf-note">Plik PDF pokazuje wariant 50% ('+esc(recoveryHalfHoursText(result))+').</p>')+'<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
+    '<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
-    '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
+    '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
-    sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
+    (sharedConditions.length?'<details class="extra shared-conditions"><summary>Warunki wdrożenia</summary><div>'+
+      sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div></details>':'')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions,result.rate)).join('')+'</div>'+
     (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(recovered)+'.</p>':'')+priorityPicker(result)+
-    '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(advisorLabel(result),'advisor',true)+'</div><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div>'+
+    '<section class="ai-panel no-print" aria-labelledby="materials-title"><h3 id="materials-title">Dodatkowe materiały (AI)</h3>'+
+    '<p>Dobierz dodatkowe materiały do odpowiedzi z ankiety.</p>'+
+    '<div class="materials-actions"><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div></div></section>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions,result.rate)).join('')+'</div></details>':'')+'</section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
     contactCard(result);
