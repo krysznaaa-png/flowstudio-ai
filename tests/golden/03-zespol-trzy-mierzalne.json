@@ -2,9 +2,8 @@
   "answers": {
     "team": "6-15",
     "industry": "services",
-    "workload": "50",
     "channels": [
-      "phone"
+      "calendar"
     ],
     "absence": "works",
     "tools": "me",
@@ -29,25 +28,35 @@
       },
       "invoices": {
         "frequency": "weekly",
-        "duration": "60",
+        "duration": "45",
         "error": "payment"
       }
-    }
+    },
+    "adminHours": "10"
   },
   "rate": 80,
   "expected": {
-    "totalHours": 54.4,
+    "totalHours": 62.4,
     "rate": 80,
     "top": [
-      "copying",
       "invoices",
+      "copying",
       "status"
     ],
     "costRangePLN": [
-      3264,
-      5440
+      3744,
+      6240
     ],
     "items": [
+      {
+        "id": "invoices",
+        "hours": 36,
+        "score": 51,
+        "costRangePLN": [
+          2160,
+          3600
+        ]
+      },
       {
         "id": "copying",
         "hours": 24,
@@ -55,15 +64,6 @@
         "costRangePLN": [
           1440,
           2400
-        ]
-      },
-      {
-        "id": "invoices",
-        "hours": 28,
-        "score": 43,
-        "costRangePLN": [
-          1680,
-          2800
         ]
       },
       {

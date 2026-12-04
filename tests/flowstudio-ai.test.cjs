@@ -225,7 +225,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const {plan}=result.body;
     assert.deepEqual(plan.followUpQuestions,[]);
     assert.equal(plan.consultationSummary,plan.summary);
-    assert.deepEqual(plan.findings.map(item=>item.stepId),['step-0','step-2']);
+    assert.deepEqual(plan.findings.map(item=>item.stepId),['step-0','step-1','step-2']);
+    assert.deepEqual(plan.findings.map(item=>item.origin),['ai','catalog','ai']);
 
     const submitted=JSON.parse(modelRequest.input[0].content);
     assert.deepEqual(submitted.existingPriorities,data.existingPriorities);
@@ -245,7 +246,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.deepEqual(properties.stepId.enum,input.steps.map(step=>step.id));
     assert.deepEqual(properties.practiceId.enum,[...new Set(candidateIds)]);
     assert.deepEqual(properties.basedOn.items.enum,catalog.BASED_ON);
-    for(const item of plan.findings){
+    for(const item of plan.findings.filter(item=>item.origin==='ai')){
       const source=catalog.practiceById(item.practiceId);
       assert.equal(item.origin,'ai');
       assert.equal(item.recommendationTitle,source.title);
@@ -261,8 +262,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     }
 
     const example=logic.makeExample();
-    const solo=analysisInput(logic.buildReport({...example,team:'solo',problems:['inquiries','owner'],
-      scales:{...example.scales,owner:{frequency:'daily'}}}));
+    const solo=analysisInput(logic.buildReport({...example,team:'solo',problems:['inquiries','visibility'],
+      scales:{...example.scales,visibility:{frequency:'daily'}}}));
     changePlan=plan=>({...plan,findings:[
       {...plan.findings[0],reason:'Ustal to z zespołem.'},
       {...plan.findings[1],basedOn:['error']},
@@ -301,6 +302,21 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(openAiCalls,count);
     now+=15*60*1000;
     assert.equal((await call(analyze,request)).code,200);
+  });
+
+  await t.test('jedna praktyka AI zostaje uzupełniona dwiema praktykami z katalogu w kolejności kroków',async st=>{
+    const original=changePlan;
+    st.after(()=>{changePlan=original;});
+    changePlan=plan=>({...plan,findings:[plan.findings[1]]});
+    const {code,body}=await call(freshEndpoint(analyzePath),analysisRequest(input,'192.0.2.17'));
+    assert.equal(code,200);
+    const {findings}=body.plan;
+    assert.deepEqual(findings.map(item=>item.stepId),['step-0','step-1','step-2']);
+    assert.deepEqual(findings.map(item=>item.origin),['catalog','ai','catalog']);
+    const practiceIds=findings.map(item=>item.practiceId);
+    assert.equal(new Set(practiceIds).size,3);
+    assert.deepEqual(practiceIds,input.profile.problems.map(problem=>catalog.candidatesFor(problem,input.profile)
+      .find(id=>!input.existingPriorities.includes(catalog.practiceById(id).title))));
   });
 
   await t.test('pakiet: zgoda, walidacja, limity, odpowiedzi OpenAI i osobny licznik prób',async()=>{
@@ -422,7 +438,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await catalogLabel.first().waitFor();
     assert.equal(await catalogLabel.count(),input.steps.length);
     planSize=1;
-    const selected=(await run(aiButton,200)).plan.findings[0];
+    const mixed=(await run(aiButton,200)).plan.findings;
+    const selected=mixed[0];
     const practice=catalog.practiceById(selected.practiceId);
     const items=page.locator('#ai-panel-slot li');
     await page.getByText('Propozycja AI. Sprawdź przed wdrożeniem.',{exact:true}).waitFor();
@@ -432,6 +449,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await items.first().getByText('Na podstawie: wielkość firmy, jak często to się zdarza',{exact:true}).waitFor();
     await items.first().getByText('Jak sprawdzić efekt: '+practice.check,{exact:true}).waitFor();
     await items.first().getByText('Źródło: '+practice.source,{exact:true}).waitFor();
+    assert.deepEqual(mixed.map(item=>item.origin),['ai','catalog','catalog']);
+    assert.equal(await catalogLabel.count(),2);
     planSize=3;
     const all=(await run(aiButton,200)).plan.findings;
     await items.nth(2).waitFor();
@@ -712,7 +731,7 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   const group=page.getByRole('radiogroup',{name:'O ile skrócisz tę pracę?'});
   const radio=name=>group.getByRole('radio',{name,exact:true});
   const line=page.locator('#recovery-sentence');
-  const half='Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 86 godz. rocznie.';
+  const half='Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.';
   await group.waitFor();
   assert.equal(await radio('50%').isChecked(),true);
   assert.equal(await line.innerText(),half);
@@ -728,8 +747,8 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   await radio('50%').press('ArrowLeft');
   assert.equal(await page.evaluate(()=>scrollY),beforeArrow);
   assert.equal(await radio('25%').isChecked(),true);
-  assert.ok((await line.innerText()).includes('ok. 43 godz. rocznie'));
-  assert.match(await line.innerText(),/przedział: 32–54 godz\./);
+  assert.ok((await line.innerText()).includes('ok. 53 godz. rocznie'));
+  assert.match(await line.innerText(),/przedział: 40–66 godz\./);
   await radio('25%').press('Tab');
   assert.equal(await group.evaluate(el=>el.contains(document.activeElement)),false);
   await page.keyboard.press('Shift+Tab');
@@ -740,9 +759,9 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   assert.equal(await radio('75%').isChecked(),true);
   assert.equal(await radio('75%').evaluate(el=>el===document.activeElement),true);
   assert.equal(await page.evaluate(()=>scrollY),beforeClick);
-  assert.ok((await line.innerText()).includes('o trzy czwarte, odzyskasz ok. 129 godz. rocznie'));
-  assert.match(await line.innerText(),/przedział: 97–161 godz\./);
-  assert.equal(await page.locator('.pdf-note').innerText(),'Plik PDF pokazuje wariant 50% (86 godz. rocznie).');
+  assert.ok((await line.innerText()).includes('o trzy czwarte, odzyskasz ok. 159 godz. rocznie'));
+  assert.match(await line.innerText(),/przedział: 119–199 godz\./);
+  assert.equal(await page.locator('.pdf-note').innerText(),'Plik PDF pokazuje wariant 50% (106 godz. rocznie).');
   const pending=page.waitForEvent('download');
   await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
   const pdfPath=await (await pending).path();
@@ -753,7 +772,7 @@ test('scenariusz odzysku godzin na ekranie i stałe 50% w pobranym PDF', async t
   const examples=logic.makeExample();
   async function resume(answers){
     await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
-      JSON.stringify({stage:'report',surveyRevision:2,answers})),answers);
+      JSON.stringify({stage:'report',surveyRevision:3,answers})),answers);
     await page.goto(origin);
     await page.getByRole('button',{name:'Wróć do zapisanej diagnozy'}).click();
   }
@@ -836,7 +855,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
 
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
   await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
-    JSON.stringify({stage:'report',surveyRevision:2,answers})),logic.makeExample());
+    JSON.stringify({stage:'report',surveyRevision:3,answers})),logic.makeExample());
   await page.goto(origin+'/?raport');
   assert.equal(await title(),'Twoja diagnoza firmy');
   await page.locator('[data-action="advisor"]').first().click();
@@ -987,7 +1006,7 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
   await page.goto(origin);
   await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
-    JSON.stringify({stage:'report',surveyRevision:2,answers})),logic.makeExample());
+    JSON.stringify({stage:'report',surveyRevision:3,answers})),logic.makeExample());
   await page.goto(origin+'/?raport');
 
   const cta=page.locator('.inline-cta [data-action=advisor]');
@@ -1149,7 +1168,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     if(!example){
       await page.goto(origin);
       await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
-        JSON.stringify({stage:'report',surveyRevision:2,answers})),{...exampleAnswers,note:'Prywatna odpowiedź z ankiety'});
+        JSON.stringify({stage:'report',surveyRevision:3,answers})),{...exampleAnswers,note:'Prywatna odpowiedź z ankiety'});
     }
     if(!bookingEnabled){
       await page.route('**/lib/report-presentation.mjs',async route=>{
@@ -1265,15 +1284,15 @@ test('landing izoluje podgląd, style i nawigację oraz mieści się na pięciu 
 
   const demo=page.getByRole('group',{name:'Podgląd ankiety',exact:true});
   assert.equal(await demo.locator('[aria-live]').count(),0);
-  assert.equal(await demo.locator('[data-demo-option]').nth(4).innerText(),'Grafik i zlecenia się rozjeżdżają');
+  assert.equal(await demo.locator('[data-demo-option]').nth(4).innerText(),'Grafik i terminy zleceń trzeba ciągle poprawiać');
   await page.evaluate(()=>localStorage.setItem('landing-test-marker','zapis przed podglądem'));
   const stored=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
   const before=await stored();
-  await demo.getByRole('button',{name:'Zapytania i oferty giną'}).click();
+  await demo.getByRole('button',{name:'Zapytania od klientów giną albo czekają za długo'}).click();
   await demo.getByRole('button',{name:'Dalej'}).click();
-  assert.match(await demo.locator('.q').innerText(),/jak często/);
+  assert.match(await demo.locator('.q').innerText(),/jak często/i);
   assert.ok(await demo.locator('.q').evaluate(el=>document.activeElement===el));
-  await demo.getByRole('button',{name:'Codziennie'}).click();
+  await demo.getByRole('button',{name:'Mniej więcej raz dziennie'}).click();
   await demo.getByRole('button',{name:'Dalej'}).click();
   assert.equal(await demo.locator('.q').innerText(),'Tak wygląda diagnoza');
   assert.equal(await demo.getByRole('button',{name:'Rozpocznij diagnozę'}).getAttribute('data-action'),'start');
@@ -1351,7 +1370,7 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
 
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
   await page.evaluate(answers=>{
-    localStorage.setItem('flowstudio-company-diagnosis-v1',JSON.stringify({stage:'report',surveyRevision:2,answers}));
+    localStorage.setItem('flowstudio-company-diagnosis-v1',JSON.stringify({stage:'report',surveyRevision:3,answers}));
     localStorage.setItem('__va_attribution','do usunięcia');
     localStorage.setItem('other-preference','zostaje');
   },{...logic.makeExample(),note:'Odpowiedź do usunięcia'});
@@ -1463,5 +1482,88 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   await checkNotice(page.locator('#self-form'));
   await page.locator('.inline-cta [data-action=advisor]').click();
   await checkNotice(page.locator('#advisor-form'));
+  assert.deepEqual(errors,[]);
+});
+
+test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla solo', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,reducedMotion:'reduce'});
+  page.on('pageerror',error=>errors.push(error));
+  const warnings=[];
+  page.on('console',message=>{
+    if(message.type()==='warning'&&message.text().includes('podczas migracji ankiety'))warnings.push(message.text());
+  });
+  const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
+  const old={
+    team:'solo',industry:'services',workload:'50',channels:['phone','email','nieznany-kanal'],absence:'works',
+    problems:['roles','owner','inquiries','copying','schedule'],tools:'employee',history:'no',barrier:'resistance',
+    scales:{
+      roles:{frequency:'daily'},owner:{frequency:'daily'},
+      inquiries:{frequency:'daily',duration:'60',error:'lost'},
+      copying:{frequency:'weekly-several',duration:'more',error:'complaint'},
+      schedule:{frequency:'weekly',duration:'15',error:'none'}
+    },note:'Uwaga z wcześniejszej wersji'
+  };
+  const save=(answers,surveyRevision)=>page.evaluate(({answers,surveyRevision})=>{
+    localStorage.setItem('flowstudio-company-diagnosis-v1',JSON.stringify({
+      stage:'report',surveyRevision,step:14,answers,preference:{expectations:'help',timing:'quarter'},priority:'copying'
+    }));
+  },{answers,surveyRevision});
+  await page.goto(origin);
+  await save(old,2);
+  await page.goto(origin+'/?raport');
+  const heading=page.locator('main h1');
+  assert.match((await heading.innerText()).replace(/\s/gu,' '),/^Ile godzin w typowym tygodniu/);
+  assert.equal(new URL(page.url()).search,'?krok=3');
+  assert.equal(await page.locator('input[name=answer]:checked').count(),0);
+  assert.equal(await page.getByRole('button',{name:'Dalej'}).isDisabled(),true);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('flowstudio-company-diagnosis-v1')));
+  assert.equal(saved.surveyRevision,3);
+  assert.equal(saved.stage,'survey');
+  assert.equal(saved.step,2);
+  assert.deepEqual(saved.preference,{expectations:'help',timing:'quarter'});
+  assert.equal(saved.priority,'copying');
+  assert.equal(saved.answers.note,old.note);
+  assert.equal(saved.answers.adminHours,'');
+  assert.equal('workload' in saved.answers,false);
+  assert.deepEqual(saved.answers.channels,['email']);
+  assert.deepEqual(saved.answers.problems,['inquiries','copying','schedule']);
+  assert.equal(saved.answers.tools,'');
+  assert.equal(saved.answers.barrier,'');
+  assert.deepEqual(saved.answers.scales,{
+    inquiries:{frequency:'daily',duration:'',error:'lost'},
+    copying:{frequency:'weekly-several',duration:'',error:'complaint'},
+    schedule:{frequency:'weekly',duration:'15',error:'none'}
+  });
+  assert.equal(warnings.length,1);
+  assert.match(warnings[0],/channels/);
+  assert.doesNotMatch(warnings[0],/nieznany-kanal/);
+
+  await page.locator('input[name=answer][value="5"]').focus();
+  await page.keyboard.press('Space');
+  await page.getByRole('button',{name:'Dalej'}).click();
+  assert.equal(await page.locator('input[value=roles],input[value=owner]').count(),0);
+  assert.equal(await page.locator('input[name=answer]').count(),6);
+  await page.goto(origin+'/?krok=6');
+  assert.equal((await heading.innerText()).replace(/\s/gu,' '),'Co by się stało, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?');
+  assert.equal(await page.getByText('Klienci i sprawy poczekaliby bez większych strat',{exact:true}).isVisible(),true);
+  await page.goto(origin+'/?krok=17');
+  assert.equal(new URL(page.url()).search,'?krok=8');
+  assert.equal(await page.locator('input[name=answer]:checked').count(),0);
+
+  const example=logic.makeExample();
+  const solo={...example,team:'solo',adminHours:'5',history:'works',channels:['calendar'],problems:['inquiries'],
+    scales:{inquiries:{frequency:'several-daily',duration:'150',error:'none'}}};
+  await save(solo,3);
+  await page.goto(origin+'/?raport');
+  await page.getByText(logic.cappedTimeNote,{exact:true}).waitFor();
+  assert.match(await page.locator('main').innerText(),/Sprawy administracyjne zajmują Ci ok\. 5 godzin tygodniowo\. Wskazane problemy to szacunkowo 5 godzin tygodniowo w całej firmie\./);
+  assert.equal(await page.getByText(logic.buildOnHistoryNote,{exact:true}).count(),1);
+  await save({...solo,team:'2-5'},3);
+  await page.goto(origin+'/?raport');
+  assert.equal(await page.getByText(logic.cappedTimeNote,{exact:true}).count(),0);
+  assert.match(await page.locator('main').innerText(),/szacunkowo 38 godzin tygodniowo/);
   assert.deepEqual(errors,[]);
 });

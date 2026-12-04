@@ -1,4 +1,5 @@
 import { answerLabel, hoursText, moneyText, pointHoursText, noTimeEstimate, annualCostLabel, lowTimeCostNote,
+  adminTimeSummary, cappedTimeNote, buildOnHistoryNote,
   calculationExplanation, rateAssumption, isLowTimeCost, unknownAbsenceNote } from './diagnosis.mjs';
 
 /*
@@ -299,9 +300,12 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         { text: 'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
         ...(lowCost ? [{ text: lowTimeCostNote, color: dark, fontSize: 9, margin: [0, 3, 0, 0] }] : []),
       ], isNeutralAnnualCost(report) ? undefined : lossBg, 7),
+      { text: adminTimeSummary(report), fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
+      ...(report.capped ? [{ text: cappedTimeNote, fontSize: 9, color: muted }] : []),
       pdfDependence(report.answers.absence, report.answers.team),
       { text: 'Priorytety na pierwszy tydzień', fontSize: 17, bold: true, margin: [0, 0, 0, 3] },
       { text: 'To propozycje, nie wdrożenia.', fontSize: 10, color: muted, margin: [0, 0, 0, 6] },
+      ...(report.answers.history === 'works' ? [{ text: buildOnHistoryNote, fontSize: 9, color: muted }] : []),
       ...report.top.map((item, index) => ({
         unbreakable: true,
         margin: [0, 0, 0, 4],

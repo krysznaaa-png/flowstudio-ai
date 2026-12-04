@@ -2,9 +2,8 @@
   "answers": {
     "team": "over-50",
     "industry": "production",
-    "workload": "more",
     "channels": [
-      "phone"
+      "calendar"
     ],
     "absence": "works",
     "tools": "me",
@@ -18,25 +17,26 @@
     ],
     "scales": {
       "invoices": {
-        "frequency": "daily",
-        "duration": "more",
+        "frequency": "several-daily",
+        "duration": "150",
         "error": "lost"
       },
       "copying": {
-        "frequency": "daily",
-        "duration": "more",
+        "frequency": "several-daily",
+        "duration": "150",
         "error": "lost"
       },
       "schedule": {
-        "frequency": "daily",
-        "duration": "more",
+        "frequency": "several-daily",
+        "duration": "150",
         "error": "lost"
       }
-    }
+    },
+    "adminHours": "more"
   },
   "rate": 100,
   "expected": {
-    "totalHours": 900,
+    "totalHours": 5400,
     "rate": 100,
     "top": [
       "invoices",
@@ -44,35 +44,35 @@
       "schedule"
     ],
     "costRangePLN": [
-      67500,
-      112500
+      405000,
+      675000
     ],
     "items": [
       {
         "id": "invoices",
-        "hours": 300,
-        "score": 340,
+        "hours": 1800,
+        "score": 1840,
         "costRangePLN": [
-          22500,
-          37500
+          135000,
+          225000
         ]
       },
       {
         "id": "copying",
-        "hours": 300,
-        "score": 340,
+        "hours": 1800,
+        "score": 1840,
         "costRangePLN": [
-          22500,
-          37500
+          135000,
+          225000
         ]
       },
       {
         "id": "schedule",
-        "hours": 300,
-        "score": 340,
+        "hours": 1800,
+        "score": 1840,
         "costRangePLN": [
-          22500,
-          37500
+          135000,
+          225000
         ]
       }
     ]

@@ -4,27 +4,27 @@ import { aiInput, buildReport, makeExample } from '../../FlowStudio-AI-Vercel/li
 
 // Każdy profil reprezentuje fikcyjną firmę i korzysta z tej samej ścieżki co /api/analyze.
 const cases = [
-  ['solo', 'services', ['inquiries', 'schedule'], ['phone', 'notebook']],
+  ['solo', 'services', ['inquiries', 'schedule'], ['calendar', 'notebook']],
   ['solo', 'trade', ['invoices', 'status'], ['email', 'system']],
-  ['solo', 'ecommerce', ['copying', 'owner'], ['excel', 'memory']],
-  ['2-5', 'services', ['schedule', 'roles', 'inquiries'], ['phone', 'chat']],
+  ['solo', 'ecommerce', ['copying', 'visibility'], ['excel', 'memory']],
+  ['2-5', 'services', ['schedule', 'roles', 'inquiries'], ['calendar', 'chat']],
   ['2-5', 'trade', ['status', 'copying'], ['excel', 'system']],
   ['2-5', 'other', ['owner', 'visibility'], ['memory', 'notebook']],
   ['6-15', 'production', ['roles', 'schedule'], ['notebook', 'system']],
   ['6-15', 'ecommerce', ['invoices', 'inquiries', 'visibility'], ['email', 'excel']],
-  ['6-15', 'services', ['owner', 'status'], ['phone', 'chat']],
+  ['6-15', 'services', ['owner', 'status'], ['calendar', 'chat']],
   ['16-50', 'production', ['copying', 'visibility', 'status'], ['excel', 'system']],
   ['16-50', 'trade', ['inquiries', 'roles'], ['chat', 'email']],
   ['16-50', 'other', ['owner', 'invoices'], ['memory', 'system']],
   ['over-50', 'ecommerce', ['copying', 'inquiries', 'status'], ['system', 'email']],
-  ['over-50', 'production', ['schedule', 'visibility'], ['notebook', 'phone']],
+  ['over-50', 'production', ['schedule', 'visibility'], ['notebook', 'calendar']],
   ['over-50', 'other', ['roles', 'owner', 'invoices'], ['chat', 'excel']],
 ];
 const scales = [
-  { frequency: 'daily', duration: '60', error: 'complaint' },
+  { frequency: 'several-daily', duration: '45', error: 'complaint' },
   { frequency: 'weekly-several', duration: '15', error: 'none' },
-  { frequency: 'weekly', duration: '5', error: 'none' },
-  { frequency: 'weekly-several', duration: 'more', error: 'lost' },
+  { frequency: 'less-weekly', duration: '5', error: 'none' },
+  { frequency: 'weekly-several', duration: '90', error: 'lost' },
   { frequency: 'weekly', duration: '15', error: 'payment' },
 ];
 

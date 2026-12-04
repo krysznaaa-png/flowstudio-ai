@@ -1,5 +1,7 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, reportSummary, makeExample, aiInput } from './diagnosis.mjs';
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
+import { PROBLEMS, SURVEY_SECTIONS, surveyQuestion, costSectionHint, teamFrequencyHint,
+  migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
 import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 import { practiceProfile, BASED_ON_LABELS, LEGAL_NOTE } from './ai-practices.mjs';
 
@@ -8,7 +10,7 @@ const root = document.querySelector('#app');
 const dialog = document.querySelector('#ai-dialog');
 const starterDialog = document.querySelector('#starter-dialog');
 const storageKey = 'flowstudio-company-diagnosis-v1';
-const surveyRevision = 2;
+const surveyRevision = 3;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const nb = value => String(value ?? '').replace(/(^|[\s(„])([aiouwzAIOUWZ])\s+/g,'$1$2\u00a0');
 const esc = value => String(value ?? '').replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
@@ -17,6 +19,7 @@ const noAiSuggestions = 'AI nie znalazło nic ponad raport.';
 const fresh = () => ({ answers:normalizeAnswers(), preference:normalizePreference(), priority:'', step:0, surveyRevision, stage:'start', example:false });
 let state = fresh();
 let saved = null;
+let migratedSurvey = false;
 let storageAvailable = true;
 let mailStatus = null;
 let mailStatusRequest = null;
@@ -43,19 +46,23 @@ let cleanupLanding;
 try {
   const item = JSON.parse(localStorage.getItem(storageKey)||'null');
   if (item?.answers && !item.example) {
-    const answers=normalizeAnswers(item.answers);
+    migratedSurvey=item.surveyRevision!==surveyRevision;
+    const answers=migratedSurvey?migrateSurveyAnswers(item.answers,key=>{
+      console.warn('FlowStudio AI: pominięto nieznaną odpowiedź podczas migracji ankiety.',key);
+    }):normalizeAnswers(item.answers);
     const oldStep=Number.isInteger(item.step)?Math.max(0,item.step):0;
-    const removedRoles=answers.team==='solo' && Array.isArray(item.answers.problems) && item.answers.problems.includes('roles');
-    const previous=removedRoles?normalizeAnswers({...item.answers,team:''}):answers;
-    const legacy=item.surveyRevision!==surveyRevision;
-    const migrated=legacy||removedRoles?migrateSurveyStep(answers,oldStep,{previous,legacy}):oldStep;
+    const migrated=migratedSurvey?migrateSurveyStep(answers,oldStep,{
+      previous:normalizeAnswers({...item.answers,team:''}),legacy:item.surveyRevision!==2
+    }):oldStep;
     const firstUnanswered=questionSequence(answers).findIndex(step=>!hasAnswer(answers,step));
-    const step=Math.max(0,firstUnanswered===-1?migrated:Math.min(migrated,firstUnanswered));
+    const step=migratedSurvey&&firstUnanswered!==-1?firstUnanswered:
+      Math.max(0,firstUnanswered===-1?migrated:Math.min(migrated,firstUnanswered));
     saved = {
       ...fresh(), answers,
       preference:normalizePreference(item.preference), priority:typeof item.priority==='string'?item.priority:'', step,
-      stage:item.stage==='report'?'report':'survey'
+      stage:item.stage==='report'&&(!migratedSurvey||firstUnanswered===-1)?'report':'survey'
     };
+    if(migratedSurvey)localStorage.setItem(storageKey,JSON.stringify(saved));
   }
 } catch { storageAvailable = false; }
 
@@ -85,11 +92,10 @@ function surveyProgressState(path) {
   const total=surveyLength(state.answers);
   return {value:0.1+0.9*(completed/total),remaining:total-completed};
 }
-const sectionNames=['Twoja firma','Co przeszkadza','Jak bardzo to boli','Gotowość do zmian'];
 function surveyProgress(path) {
   const {value,remaining}=surveyProgressState(path);
   const {number,name}=surveySection(path[state.step]);
-  const parts=sectionNames.map((label,i)=>{
+  const parts=SURVEY_SECTIONS.map((label,i)=>{
     const fill=Math.min(1,Math.max(0,value*4-i));
     return '<li class="'+(i===number-1?'current':'')+'"><span class="bar"><i style="--fill:'+fill.toFixed(3)+'"></i></span><span class="name">'+label+'</span></li>';
   }).join('');
@@ -99,10 +105,9 @@ function surveyProgress(path) {
     '<p class="progress-estimate">Zostało ok. '+Math.max(1,Math.ceil(remaining/4))+'&nbsp;min</p></div>';
 }
 function choices(step,value) {
-  const q = QUESTIONS[step.key];
+  const q = surveyQuestion(step.key,state.answers.team);
   const limit = q.max && value?.length >= q.max;
-  const options=step.key==='problems' && state.answers.team==='solo'?q.options.filter(option=>option.id!=='roles'):q.options;
-  return '<fieldset class="choices"><legend class="sr-only">'+esc(questionLabel(step))+'</legend>'+options.map(option => {
+  return '<fieldset class="choices"><legend class="sr-only">'+esc(questionLabel(step,state.answers.team))+'</legend>'+q.options.map(option => {
     const checked=chosen(option.id,value);
     return '<label><input type="'+(q.multiple?'checkbox':'radio')+'" name="answer" value="'+esc(option.id)+'" '+(checked?'checked':'')+' '+(limit&&!checked?'disabled':'')+'><span>'+esc(nb(option.label))+'</span></label>';
   }).join('')+'</fieldset>';
@@ -342,8 +347,10 @@ function mountLanding() {
   };
 }
 function mountLandingDemo(demo, signal) {
-  const problems = ['Zapytania i oferty giną','Ręcznie przepisuję dane z miejsca na miejsce','Nie wiem, kto za co odpowiada','Faktury i rozliczenia zabierają za dużo czasu','Grafik i zlecenia się rozjeżdżają','Klienci dopytują o status swojej sprawy'];
-  const frequencies = ['Codziennie','Kilka razy w tygodniu','Raz w tygodniu lub rzadziej'];
+  const problems = ['inquiries','copying','roles','invoices','schedule','status'].map(id => ({
+    id,label:PROBLEMS[id].label
+  }));
+  const frequencies = QUESTIONS.frequency.options;
   let step = 0;
   let picked = [1];
   let frequency = null;
@@ -358,12 +365,12 @@ function mountLandingDemo(demo, signal) {
     const first = step === 0;
     const progress = `<div class="prog"><span>Pytanie ${first?4:7}</span><span>Twoja firma</span></div><div class="track" aria-hidden="true"><span class="${first?'step-problems':'step-frequency'}"></span></div>`;
     if (first) {
-      const options = problems.map((label,index) => option(label,picked.includes(index),index,false,!picked.includes(index)&&picked.length>=3)).join('');
-      demo.innerHTML = progress + `<p class="q" tabindex="-1">Co Cię dziś najbardziej męczy?</p><p class="hint">Wybierz od 1 do 3.</p><div class="opts">${options}</div>
+      const options = problems.map(({label},index) => option(label,picked.includes(index),index,false,!picked.includes(index)&&picked.length>=3)).join('');
+      demo.innerHTML = progress + `<p class="q" tabindex="-1">${esc(QUESTIONS.problems.label)}</p><div class="opts">${options}</div>
         <div class="app-actions">${next(1,!picked.length)}<span class="hint">Zaznaczono: ${picked.length} z 3</span></div>`;
     } else if (step === 1) {
-      const options = frequencies.map((label,index) => option(label,frequency===index,index,true)).join('');
-      demo.innerHTML = progress + `<p class="q" tabindex="-1">„${esc(problems[picked[0]])}” – jak często to się zdarza?</p><p class="hint">Wybierz jedną odpowiedź.</p><div class="opts single">${options}</div>
+      const options = frequencies.map(({label},index) => option(label,frequency===index,index,true)).join('');
+      demo.innerHTML = progress + `<p class="q" tabindex="-1">${esc(PROBLEMS[problems[picked[0]].id].frequencyText)}</p><p class="hint">Wybierz jedną odpowiedź.</p><div class="opts single">${options}</div>
         <div class="app-actions">${next(2,frequency===null)}${back}</div>`;
     } else {
       demo.innerHTML = progress + `<div class="done"><p class="q" tabindex="-1">Tak wygląda diagnoza</p><p>Pełna wersja zadaje jeszcze kilka pytań i od razu pokazuje raport z 3 priorytetami.</p>
@@ -392,10 +399,12 @@ function mountLandingDemo(demo, signal) {
 function survey() {
   const path=questionSequence(state.answers);
   state.step=Math.min(state.step,path.length-1);
-  const step=path[state.step], q=QUESTIONS[step.key], value=questionValue(state.answers,step);
-  const note=step.key==='barrier' ? '<div class="field"><label for="note">Co jeszcze warto wiedzieć? (opcjonalnie)</label><textarea id="note" rows="2" maxlength="350" aria-describedby="note-hint">'+esc(state.answers.note)+'</textarea><p id="note-hint" class="hint">Bez nazwisk i danych osobowych.</p></div>' : '';
-  return '<div class="narrow">'+surveyProgress(path)+'<section class="question"><h1 tabindex="-1">'+esc(nb(questionLabel(step)))+'</h1>'+
-    (q.multiple?'<p class="hint">'+(q.max?'Wybierz od 1 do 3.':'Możesz wybrać kilka.')+'</p>':'')+
+  const step=path[state.step], {team}=state.answers, q=surveyQuestion(step.key,team), value=questionValue(state.answers,step);
+  const note=step.key==='barrier' ? '<div class="field"><label for="note">Czy coś jeszcze przeszkadza, a nie było tego na liście? (opcjonalnie)</label><textarea id="note" rows="2" maxlength="350" aria-describedby="note-hint">'+esc(state.answers.note)+'</textarea><p id="note-hint" class="hint">Bez nazwisk i danych osobowych.</p></div>' : '';
+  return '<div class="narrow">'+surveyProgress(path)+'<section class="question"><h1 tabindex="-1">'+esc(nb(questionLabel(step,team)))+'</h1>'+
+    (step.problem?'<p class="hint">'+esc(costSectionHint)+'</p>':'')+
+    (step.key==='frequency'&&team!=='solo'?'<p class="hint">'+esc(teamFrequencyHint)+'</p>':'')+
+    (q.hint?'<p class="hint">'+esc(q.hint)+'</p>':'')+
     choices(step,value)+note+'<div class="actions question-buttons">'+
     button(state.step===path.length-1?'Pokaż raport':'Dalej','next',true,hasAnswer(state.answers,step)?'':'disabled')+button(icon('arrow-left')+'Wstecz','back')+'</div></section><p class="small local-note">'+esc(localHint())+'</p></div>';
 }
@@ -602,11 +611,13 @@ function reportScreen(result) {
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
     '<h1 tabindex="-1">Twoja diagnoza firmy</h1><p class="lead">'+esc(nb(reportSummary(result)))+'</p></header>'+
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
-    annualEstimate(result)+
+    '<p class="small">'+esc(adminTimeSummary(result))+'</p>'+
+    (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
     (result.totalHours===null?'':'<p class="small quiet pdf-note">Plik PDF pokazuje wariant 50% ('+esc(recoveryHalfHoursText(result))+').</p>')+'<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
+    (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions,result.rate)).join('')+'</div>'+priorityPicker(result)+
     '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(advisorLabel(result),'advisor',true)+'</div><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div>'+
@@ -690,7 +701,7 @@ function updatePreview(form,action) {
   const result=currentReport(), data=payloadFor(form,action,result);
   const selectedIndex=priorityIndex(result);
   const lines=action==='advisor'?[['Imię',data.contact.name],['E-mail',data.contact.email],['Firma',data.contact.company],
-    ['Telefon',data.contact.phone],['Czego oczekujesz?',answerLabel('expectations',data.preference.expectations)],['Kiedy chcesz zacząć?',answerLabel('timing',data.preference.timing)],
+    ['Telefon',data.contact.phone],[QUESTIONS.expectations.label,answerLabel('expectations',data.preference.expectations)],[QUESTIONS.timing.label,answerLabel('timing',data.preference.timing)],
     ['Punkt do rozmowy','Punkt '+(selectedIndex+1)+': '+result.top[selectedIndex].title]]:[['Adres odbiorcy',data.email]];
   const rows=[...lines,...answerRows(data.answers),...(data.answers.note?[['Dodatkowa uwaga',data.answers.note]]:[]),
     ['Przykład fikcyjny',data.example?'Tak':'Nie']];
@@ -1282,6 +1293,8 @@ document.addEventListener('click',event=>{
 const fromContactLink=location.hash==='#kontakt';
 const params=new URLSearchParams(location.search);
 if(params.has('przyklad'))state={...fresh(),answers:makeExample(),example:true,stage:params.has('kontakt')?'contact':'report'};
+else if(migratedSurvey&&saved?.stage==='survey'&&(params.has('krok')||params.has('raport')||params.has('kontakt')||fromContactLink))
+  state=structuredClone(saved);
 else if(saved&&(params.has('raport')||params.has('kontakt'))&&answeredAll(saved.answers))
   state={...structuredClone(saved),stage:params.has('kontakt')?'contact':'report'};
 else if(saved&&params.has('krok')){

@@ -113,8 +113,21 @@ async function analyzePractices(input, catalog) {
   }
   const { accepted, reasonIssues, rejected } = validateFindings(
     Array.isArray(selected?.findings) ? selected.findings : [], steps, input.profile, catalog);
-  const findings = accepted.length ? accepted : steps.filter(step => step.candidates.length)
-    .map(step => findingFor(step.id, step.candidates[0], catalog));
+  const byStep = new Map(accepted.map(item => [item.stepId, item]));
+  const used = new Set(accepted.map(item => item.practiceId));
+  const findings = [];
+  for (const step of steps) {
+    if (findings.length === 3) break;
+    if (byStep.has(step.id)) {
+      findings.push(byStep.get(step.id));
+      continue;
+    }
+    const practice = step.candidates.find(candidate => !used.has(candidate.id));
+    if (practice) {
+      used.add(practice.id);
+      findings.push(findingFor(step.id, practice, catalog));
+    }
+  }
   const summary = accepted.length && nonempty(selected.summary) ? selected.summary.trim() : fallbackSummary;
   return { plan: { findings, followUpQuestions: [], summary, consultationSummary: summary }, reasonIssues, rejected };
 }

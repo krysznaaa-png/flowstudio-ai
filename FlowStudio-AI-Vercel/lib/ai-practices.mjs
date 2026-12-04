@@ -3,11 +3,13 @@
 // i dopisuje krótkie uzasadnienie. Treść praktyki zawsze pochodzi z katalogu.
 // Źródła i siła dowodu: docs/KATALOG-PRAKTYK.md.
 
-export const CATALOG_VERSION = '2026-12-04';
+export const CATALOG_VERSION = '2026-12-04-ankieta-v3';
 
 export const SIZES = ['solo', '2-5', '6-15', '16-50', 'over-50'];
 export const INDUSTRIES = ['services', 'trade', 'production', 'ecommerce', 'other'];
-export const CHANNELS = ['email', 'phone', 'chat', 'excel', 'notebook', 'system', 'memory'];
+// Ankieta v3: 'excel' = arkusze kalkulacyjne, 'notebook' = papier, 'memory' = nigdzie (tylko pamięć). Opcja 'phone' usunięta.
+export const CHANNELS = ['email', 'chat', 'excel', 'notebook', 'calendar', 'tasks', 'system', 'memory'];
+export const FREQUENCIES = ['several-daily', 'daily', 'weekly-several', 'weekly', 'less-weekly'];
 export const PROBLEM_IDS = ['inquiries', 'copying', 'roles', 'invoices', 'schedule', 'visibility', 'status', 'owner'];
 export const BASED_ON = ['team', 'industry', 'channels', 'absence', 'history', 'barrier', 'frequency', 'duration', 'error'];
 
@@ -208,11 +210,12 @@ const MATRIX = {
 
 // Gdzie lądują informacje (pytanie „channels”) → praktyki dodatkowe.
 const CHANNEL_BOOST = {
-  inquiries: { phone:['INQ-02'], email:['INQ-03'], chat:['INQ-09'], notebook:['INQ-02'], memory:['INQ-02'] },
+  inquiries: { email:['INQ-03'], chat:['INQ-09'], notebook:['INQ-02'], memory:['INQ-02'] },
   copying: { notebook:['CPY-04'], excel:['CPY-08'], system:['CPY-09'], memory:['CPY-01'] },
   status: { memory:['STA-10'], notebook:['STA-02'] },
   owner: { memory:['OWN-01','OWN-03'] },
-  schedule: { notebook:['SCH-07'], memory:['SCH-07'] }
+  schedule: { notebook:['SCH-07'], memory:['SCH-07'], calendar:['SCH-08','SCH-03'], tasks:['SCH-07'] },
+  roles: { tasks:['ROL-07'], calendar:['ROL-09'] }
 };
 
 // Skutek problemu („error”) → praktyka, która trafia w ten skutek.
@@ -228,7 +231,7 @@ const groupOf = team => team === 'solo' || team === '2-5' || team === '6-15' ? t
 const industryOf = industry => industry === 'other' ? 'services' : industry;
 
 export function severity(scale = {}) {
-  if (scale.frequency === 'daily') return 'W';
+  if (scale.frequency === 'several-daily' || scale.frequency === 'daily') return 'W';
   if (scale.frequency === 'weekly-several' && scale.error && scale.error !== 'none') return 'W';
   return 'N';
 }
@@ -273,7 +276,7 @@ export function validProfile(profile) {
   if (!Array.isArray(profile.problems) || profile.problems.length < 1 || profile.problems.length > 3) return false;
   const seen = new Set();
   return profile.problems.every(p => p && PROBLEM_IDS.includes(p.id) && !seen.has(p.id) && seen.add(p.id) &&
-    ['daily','weekly-several','weekly'].includes(p.frequency) &&
+    FREQUENCIES.includes(p.frequency) &&
     (p.error === undefined || p.error === null || ['lost','complaint','payment','none'].includes(p.error)));
 }
 
@@ -300,7 +303,7 @@ export function reasonProblems(text, profile) {
   if (BRANDS.test(text)) issues.push('brand');
   if (SYSTEMS.test(text) && !(profile.channels || []).includes('system')) issues.push('system');
   if (/excel/i.test(text) && !(profile.channels || []).includes('excel')) issues.push('excel');
-  if (/(messenger|whatsapp)/i.test(text) && !(profile.channels || []).includes('chat')) issues.push('chat');
+  if (/(messenger|whatsapp|sms)/i.test(text) && !(profile.channels || []).includes('chat')) issues.push('chat');
   if (GENERIC.test(text)) issues.push('generic');
   if (PROMISES.test(text)) issues.push('promise');
   if (profile.team === 'solo' && TEAM_WORDS.test(text)) issues.push('team_word_for_solo');

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  QUESTIONS, PROBLEMS, adminTimeSummary, answerRows, migrateSurveyAnswers, questionLabel, questionSequence, surveyQuestion,
   buildReport,
   hoursText,
   leadRating,
@@ -137,13 +138,105 @@ test('problemy jakościowe mają godziny null i nie zwiększają sumy', () => {
   assert.ok(comparedMixedReport);
 });
 
-test('raport solo pomija problem „Nie wiem, kto za co odpowiada”', () => {
+test('raport solo pomija problemy ról i wiedzy jednej osoby', () => {
   const solo = fixtures.find(fixture => fixture.answers.team === 'solo' && fixture.answers.problems.includes('roles'));
   assert.ok(solo, 'Zestaw solo powinien zawierać roles w surowych odpowiedziach');
   const report = buildReport(solo.answers, solo.rate);
   assert.ok(report.items.length > 0);
   assert.ok(!report.answers.problems.includes('roles'));
-  assert.ok(report.items.every(item => item.id !== 'roles'));
+  assert.ok(!report.answers.problems.includes('owner'));
+  assert.ok(report.items.every(item => !['roles','owner'].includes(item.id)));
+});
+
+test('nowe skale zachowują 48 tygodni i maksymalnie 18 pytań', () => {
+  const report = buildReport({...makeExample(),scales:{
+    inquiries:{frequency:'several-daily',duration:'15',error:'none'},
+    copying:{frequency:'less-weekly',duration:'150',error:'none'},
+    status:{frequency:'weekly',duration:'5',error:'none'}
+  }},100);
+  assert.equal(report.items.find(item=>item.id==='inquiries').hours,120);
+  assert.equal(report.items.find(item=>item.id==='copying').hours,60);
+  assert.equal(questionSequence(report.answers).length,18);
+  assert.equal(report.totalHours,182.4);
+});
+
+test('limit godzin w wariancie solo skaluje wyniki przed rankingiem', () => {
+  const answers = {...makeExample(),adminHours:'5',problems:['inquiries','schedule'],channels:['calendar'],scales:{
+    inquiries:{frequency:'daily',duration:'150',error:'none'},
+    schedule:{frequency:'several-daily',duration:'45',error:'lost'}
+  }};
+  const team = buildReport(answers,100);
+  const solo = buildReport({...answers,team:'solo'},100);
+  assert.equal(team.totalHours,1140);
+  assert.equal(team.capped,false);
+  assert.deepEqual(team.top.map(item=>item.id),['inquiries','schedule']);
+  assert.equal(solo.totalHours,240);
+  assert.equal(solo.capped,true);
+  assert.deepEqual(solo.top.map(item=>item.id),['schedule','inquiries']);
+  assert.equal(solo.items.find(item=>item.id==='inquiries').hours,600*(240/1140));
+  assert.equal(solo.items.find(item=>item.id==='schedule').hours,540*(240/1140));
+  assert.equal(adminTimeSummary(solo),'Sprawy administracyjne zajmują Ci ok. 5 godzin tygodniowo. Wskazane problemy to szacunkowo 5 godzin tygodniowo w całej firmie.');
+  assert.equal(buildReport({...answers,team:'solo',adminHours:'more'},100).capped,false);
+});
+
+test('trzeci kanał porządkuje rejestr, a pamięć łączy się z regułą nieobecności tylko raz', () => {
+  const baseline = {...makeExample(),problems:['inquiries']};
+  const report = channels => buildReport({...baseline,channels});
+  assert.equal(report(['calendar','tasks']).top[0].id,'inquiries');
+  assert.equal(report(['calendar','tasks','system']).top[0].id,'source-order');
+  assert.equal(report(['memory']).top[0].id,'independence');
+  const both = buildReport({...baseline,channels:['memory','tasks','notebook'],absence:'stops'});
+  assert.deepEqual(both.items.map(item=>item.id),['independence','inquiries','source-order']);
+});
+
+test('teksty pytań są konkretne i wariant solo filtruje niepasujące odpowiedzi', () => {
+  const words = /\{bolączka\}|ogarnia|lądują|rozjeżdżają|wróciliśmy|\bsam\b/iu;
+  for (const [key,question] of Object.entries(QUESTIONS)) {
+    for (const variant of [question,surveyQuestion(key,'solo')]) {
+      for (const label of [variant.label,variant.hint,...variant.options.map(option=>option.label)]) {
+        assert.doesNotMatch(label??'',words,key);
+      }
+    }
+  }
+  for (const [problem,data] of Object.entries(PROBLEMS)) {
+    for (const key of ['frequency','duration','error']) {
+      if (key !== 'frequency'&&qualitativeIds.has(problem)) assert.equal(data[key+'Text'],undefined);
+      else {
+        assert.ok(questionLabel({key,problem}));
+        assert.doesNotMatch(questionLabel({key,problem}),words);
+      }
+    }
+  }
+  for (const [key,hidden] of Object.entries({ problems:['roles','owner'], tools:['employee'], barrier:['resistance'] })) {
+    assert.ok(surveyQuestion(key,'solo').options.every(option=>!hidden.includes(option.id)),key);
+  }
+  assert.match(surveyQuestion('absence','solo').options[0].label,/Klienci i sprawy/);
+  assert.equal(questionLabel({key:'tools'},'solo'),'Kto pomaga Ci w sprawach komputerów i programów?');
+  const solo = normalizeAnswers({...makeExample(),team:'solo'});
+  assert.deepEqual(answerRows(solo).find(([question])=>question===surveyQuestion('tools','solo').label),
+    ['Kto pomaga Ci w sprawach komputerów i programów?','Radzę sobie samodzielnie']);
+});
+
+test('migracja starszych odpowiedzi rozróżnia wycofane opcje i nieznane wartości', () => {
+  const warnings = [];
+  const frequencies = ['daily','weekly-several','weekly'];
+  const durations = ['60','more','5','15'];
+  for (const [index,duration] of durations.entries()) {
+    const frequency = frequencies[index % frequencies.length];
+    const migrated = migrateSurveyAnswers({
+      ...makeExample(),workload:'75',team:'solo',channels:['email','phone','nieznany'],
+      problems:['roles','owner','inquiries'],tools:'employee',barrier:'resistance',
+      scales:{inquiries:{frequency,duration,error:'nieznany'}},
+    },key=>warnings.push(key));
+    assert.equal(migrated.adminHours,'');
+    assert.equal('workload' in migrated,false);
+    assert.deepEqual(migrated.problems,['inquiries']);
+    assert.deepEqual(migrated.channels,['email']);
+    assert.equal(migrated.tools,'');
+    assert.equal(migrated.barrier,'');
+    assert.deepEqual(migrated.scales.inquiries,{frequency,duration:index<2?'':duration,error:''});
+  }
+  assert.deepEqual(warnings,durations.flatMap(()=>['channels','error']));
 });
 
 test('top zawiera najwyżej jedną pozycję z reguły dodatkowej', () => {

@@ -2,10 +2,9 @@
   "answers": {
     "team": "solo",
     "industry": "services",
-    "workload": "50",
     "channels": [
-      "phone",
-      "phone",
+      "notebook",
+      "notebook",
       "nieznany-kanal"
     ],
     "absence": "works",
@@ -29,24 +28,18 @@
       "visibility": {
         "frequency": "weekly"
       }
-    }
+    },
+    "adminHours": "10"
   },
   "rate": 100,
   "expected": {
     "totalHours": null,
     "rate": 100,
     "top": [
-      "owner",
       "visibility"
     ],
     "costRangePLN": null,
     "items": [
-      {
-        "id": "owner",
-        "hours": null,
-        "score": 60,
-        "costRangePLN": null
-      },
       {
         "id": "visibility",
         "hours": null,
