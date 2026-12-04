@@ -301,6 +301,7 @@ export function moneyText(hours, rate) {
 export const pointHoursText = hours => numberFormat.format(hours);
 export const noTimeEstimate = 'Twoje problemy dotyczą organizacji pracy – ich kosztu nie liczymy w godzinach. Zobacz priorytety poniżej.';
 export const cappedTimeNote = 'Szacunek ograniczono do czasu, który według Twojej odpowiedzi zajmują sprawy administracyjne.';
+export const implausibleTimeNote = 'Szacunek przekracza pełny etat tygodniowo. Sprawdź, czy odpowiedzi o częstotliwości i czasie dotyczą całej firmy, a nie sumy wszystkich spraw.';
 export const buildOnHistoryNote = 'Zacznij od rozbudowy tego, co już działa.';
 export const annualCostLabel = 'Wartość czasu poświęcanego na zgłoszone problemy';
 export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
@@ -348,6 +349,7 @@ export function buildReport(input, inputRate = null) {
   }).sort((a,b) => b.score - a.score || (b.hours ?? 0) - (a.hours ?? 0));
   const measured = ranked.filter(item => item.hours !== null);
   const totalHours = capped ? annualLimit : measured.length ? measured.reduce((sum,item) => sum + item.hours,0) : null;
+  const implausible = answers.team === '2-5' && totalHours !== null && totalHours / 48 > 40;
   const recommendations = [...(primaryRule ? [primaryRule] : []), ...ranked];
   const priorityCount = Math.min(3,recommendations.length);
   if (needsIndependence && standaloneSourceOrder) recommendations.push(standaloneSourceOrder);
@@ -384,14 +386,23 @@ export function buildReport(input, inputRate = null) {
       mergeSourceOrder && item.id === 'copying' ? 'Dodatkowy krok: ustal jeden wspólny rejestr i kto sprawdza duplikaty.' : ''].filter(Boolean);
     return { ...item, first, conditions, condition: conditions.join(' ') };
   });
-  return { answers, rate, totalHours, capped, items, top: items.slice(0,priorityCount), rest: items.slice(priorityCount), effort };
+  return { answers, rate, totalHours, capped, implausible, items, top: items.slice(0,priorityCount), rest: items.slice(priorityCount), effort };
+}
+
+export function hoursPhrase(hours) {
+  if (hours < 1) return 'mniej niż godzinę';
+  const n = Math.round(hours);
+  if (n === 1) return '1 godzina';
+  const units = n % 10, lastTwo = n % 100;
+  return n + (units >= 2 && units <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? ' godziny' : ' godzin');
 }
 
 export function adminTimeSummary(report) {
-  const declared = report.answers.adminHours === 'more' ? 'ponad 20' : report.answers.adminHours;
-  const problems = report.totalHours === null ? '' :
-    ' Wskazane problemy to szacunkowo ' + Math.round(report.totalHours / 48) + ' godzin tygodniowo w całej firmie.';
-  return 'Sprawy administracyjne zajmują Ci ok. ' + declared + ' godzin tygodniowo.' + problems;
+  const declared = answerLabel('adminHours',report.answers.adminHours).toLowerCase();
+  const summary = 'Sprawy administracyjne zajmują Ci ' + declared + ' tygodniowo.';
+  if (report.totalHours === null) return summary;
+  const scope = report.answers.team === 'solo' ? '' : ' w całej firmie';
+  return summary + ' Wskazane problemy to szacunkowo ' + hoursPhrase(report.totalHours / 48) + ' tygodniowo' + scope + '.';
 }
 
 export function leadRating(preference, totalHours) {

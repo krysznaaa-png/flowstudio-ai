@@ -1,6 +1,6 @@
 # Katalog praktyk AI – FlowStudio AI
 
-Wersja 2026-12-04. 100 praktyk. Źródło danych: `FlowStudio-AI-Vercel/lib/ai-practices.mjs` (ten plik jest tylko do czytania).
+Wersja 2026-12-04-ankieta-v3-1. 100 praktyk. Źródło danych: `FlowStudio-AI-Vercel/lib/ai-practices.mjs` (ten plik jest tylko do czytania).
 
 AI nie pisze własnych rekomendacji. Serwer wybiera 2–4 praktyki pasujące do odpowiedzi (wielkość firmy, branża, gdzie lądują informacje, częstotliwość, skutek). AI wybiera jedną z nich na problem i dopisuje krótkie uzasadnienie. Treść praktyki zawsze pochodzi z katalogu.
 
@@ -29,7 +29,7 @@ Ustaw w poczcie automatyczną odpowiedź z informacją, do kiedy klient dostanie
 *Źródło:* Oldroyd, McElheran, Elkington, „The Short Life of Online Sales Leads”, HBR 2011 (siła B)
 
 **INQ-04 Jedna reguła pierwszej odpowiedzi**  
-Ustal jedną regułę pierwszej odpowiedzi, np. tego samego dnia roboczego, i przy każdym zapytaniu zapisuj, kiedy odpowiedziałeś.  
+Ustal jedną regułę pierwszej odpowiedzi, np. tego samego dnia roboczego, i przy każdym zapytaniu zapisuj, kiedy padła odpowiedź.  
 *Wielkość:* wszystkie. *Branża:* wszystkie. *Nie gdy:* Gdy zapytania przychodzą rzadko i odpowiadasz na nie od razu.  
 *Jak sprawdzić:* Policz, ile zapytań dostało odpowiedź w ustalonym czasie.  
 *Źródło:* Oldroyd, McElheran, Elkington, HBR 2011 – szybkość pierwszego kontaktu (siła A)
@@ -72,13 +72,13 @@ Przeglądaj wiadomości w panelu platformy sprzedażowej o stałych porach i odp
 
 **INQ-11 Jeden firmowy kontakt do zapytań**  
 Podawaj wszędzie jeden firmowy numer i adres do zapytań zamiast prywatnych numerów pracowników.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz zapytania, które przyszły poza firmowe kanały.  
 *Źródło:* Zasada jednego źródła prawdy (siła C)
 
 **INQ-12 Dyżur zapytań**  
 Wyznacz osobę dyżurną na dzień lub tydzień, która przegląda wszystkie kanały i przypisuje zapytania, oraz jej zastępcę.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz zapytania, które dłużej niż dobę nie miały przypisanej osoby.  
 *Źródło:* HBR 2011; macierz RACI (siła B)
 
@@ -122,12 +122,12 @@ Numer NIP, numer konta i adres kopiuj zawsze z jednego źródła, np. z kartotek
 
 **CPY-05 Wpisuje ten, kto przyjmuje**  
 Ustal, że dane do głównego miejsca wpisuje osoba, która je otrzymała, od razu przy przyjęciu, bez karteczek.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz wpisy zrobione z cudzej notatki lub z opóźnieniem.  
 *Źródło:* Lean – jakość u źródła (siła B)
 
 **CPY-06 Kontrola pól krytycznych**  
-Poproś drugą osobę o sprawdzenie kwoty, numeru konta, ilości i adresu dostawy. Gdy pracujesz sam, sprawdź te pola następnego ranka lub przeczytaj je na głos.  
+Poproś drugą osobę o sprawdzenie kwoty, numeru konta, ilości i adresu dostawy. W firmie jednoosobowej sprawdź te pola następnego ranka lub przeczytaj je na głos.  
 *Wielkość:* wszystkie. *Branża:* wszystkie. *Nie gdy:* Gdy w tych polach nie zdarzają się błędy.  
 *Jak sprawdzić:* Policz błędy wychwycone przed wysyłką i po niej.  
 *Źródło:* Poka-yoke; A. Gawande, „The Checklist Manifesto” (siła B)
@@ -172,19 +172,19 @@ Zapisuj zdjęcia protokołów i potwierdzeń dostawy w jednym folderze firmowym 
 
 **ROL-01 Zapis przy przekazaniu sprawy**  
 Przy przekazaniu sprawy dopisz przy niej trzy zdania: co zrobiono, co dalej i do kiedy.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz przekazane sprawy, które wróciły z pytaniem „na czym stanęło?”.  
 *Źródło:* Ustrukturyzowane przekazanie zmiany, np. SBAR (siła B)
 
 **ROL-02 Domyślna osoba dla spraw bez przypisania**  
 Zapisz, kto przejmuje sprawę, która nie ma przypisanej osoby.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Na koniec tygodnia policz sprawy bez przypisanej osoby.  
 *Źródło:* Macierz RACI (siła B)
 
 **ROL-03 Cotygodniowy przegląd spraw bez osoby**  
 Raz w tygodniu przez kilka minut przypisz osobę i termin każdej sprawie, która ich nie ma.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Porównuj tydzień do tygodnia liczbę spraw przypisanych podczas przeglądu.  
 *Źródło:* G. Wickman, „Traction” (EOS) – spotkanie tygodniowe (siła B)
 
@@ -202,32 +202,32 @@ Rozpisz główne funkcje firmy, np. sprzedaż, realizację, finanse i administra
 
 **ROL-06 Decyzje bez pytania właściciela**  
 Spisz decyzje, które pracownik może podjąć sam, wraz z granicami, np. rabat lub zakup do ustalonej kwoty albo przesunięcie terminu o jeden dzień.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz pytania do właściciela w sprawach mieszczących się w tych granicach.  
 *Źródło:* M. Michalowicz, „Clockwork” (siła B)
 
 **ROL-07 Imię i termin przy każdym zadaniu**  
 Przy każdym zadaniu wpisuj jedno imię i termin. Unikaj zapisów „my” i „ktoś”.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz zadania bez imienia lub bez terminu.  
 *Źródło:* D. Allen, „Getting Things Done”; Kanban (siła B)
 
 **ROL-08 Krótka odprawa zespołu**  
 Wprowadź krótką cotygodniową odprawę z trzema pytaniami: co jest skończone, co blokuje pracę i kto bierze co.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz blokady zgłoszone i rozwiązane na odprawach.  
 *Źródło:* Lean; G. Wickman, „Traction” (EOS) (siła B)
 
 **ROL-09 Kalendarz nieobecności i zastępstw**  
 Wpisuj nieobecności do wspólnego kalendarza i przy każdej osobie zapisz, kto ją zastępuje.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz sprawy, które utknęły przez czyjąś nieobecność.  
 *Źródło:* Dobra praktyka (siła C)
 
 **ROL-10 Ustalenia z partnerami zewnętrznymi**  
 Spisz, co i do kiedy dostarczają Ci księgowa, podwykonawcy, przewoźnik i dostawcy.  
 *Wielkość:* jednoosobowa, 2–5, 6–15. *Branża:* wszystkie. *Nie gdy:* Gdy nie współpracujesz z nikim z zewnątrz.  
-*Jak sprawdzić:* Policz, ile razy w miesiącu czekałeś na kogoś bez ustalonego terminu.  
+*Jak sprawdzić:* Policz, ile razy w miesiącu trzeba było czekać na kogoś bez ustalonego terminu.  
 *Źródło:* D. Sullivan, B. Hardy, „Who Not How” (siła B)
 
 **ROL-11 Podsumowanie ustaleń z klientem**  
@@ -271,7 +271,7 @@ Ustal stałe kroki przy zaległości firmy wobec Ciebie: przypomnienie, po tygod
 **INV-05 Zaliczka od nowych klientów**  
 Wprowadź zaliczkę dla nowych klientów i dla zleceń powyżej ustalonej kwoty.  
 *Wielkość:* wszystkie. *Branża:* usługi, produkcja, inne. *Nie gdy:* Gdy umowa ramowa lub zwyczaj w branży to wykluczają.  
-*Jak sprawdzić:* Policz nowe zlecenia, przy których pobrałeś zaliczkę.  
+*Jak sprawdzić:* Policz nowe zlecenia z pobraną zaliczką.  
 *Źródło:* Rekomendacja ekspercka (siła C)
 
 **INV-06 Sprawdzenie nabywcy przed pierwszą fakturą** ⚖️  
@@ -301,7 +301,7 @@ Zapisz na jednej stronie, jak wystawisz fakturę, gdy KSeF nie działa lub nie m
 **INV-10 Stały dzień fakturowania stałych klientów**  
 Klientom rozliczanym co miesiąc wystawiaj faktury zbiorczo w jednym stałym dniu miesiąca.  
 *Wielkość:* wszystkie. *Branża:* usługi, handel, inne. *Nie gdy:* Gdy zlecenia są jednorazowe.  
-*Jak sprawdzić:* Policz dni w miesiącu, w których zajmowałeś się fakturowaniem.  
+*Jak sprawdzić:* Policz dni w miesiącu poświęcone na fakturowanie.  
 *Źródło:* Dobra praktyka (siła C)
 
 **INV-11 Stały termin dokumentów dla księgowej**  
@@ -338,7 +338,7 @@ Zostaw codziennie jedno wolne okno na sprawy nagłe i nie zapełniaj go z wyprze
 
 **SCH-03 Jeden kanał zgłaszania zmian**  
 Ustal, że zmianę terminu zgłasza się w jeden sposób: wpis w grafiku i wiadomość do osoby, której dotyczy.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz zmiany, o których ktoś się nie dowiedział.  
 *Źródło:* Zasada jednego źródła prawdy (siła B)
 
@@ -374,13 +374,13 @@ Nie potwierdzaj klientowi terminu, zanim nie sprawdzisz grafiku, a w handlu i pr
 
 **SCH-09 Zapisana zasada kolejności zleceń**  
 Zapisz jedną zasadę kolejności zleceń, np. według daty wpływu, z jasnym kryterium dla pilnych, i pokaż ją zespołowi.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz spory o to, które zlecenie jest pierwsze.  
 *Źródło:* Kanban – jawne zasady pracy (siła B)
 
 **SCH-10 Poranne przejście przez grafik**  
 Rano przejdź z zespołem w kilka minut przez grafik dnia: kto, gdzie, co i czego brakuje.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* usługi, produkcja, inne. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* usługi, produkcja, inne. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz niespodzianki w grafiku w ciągu dnia.  
 *Źródło:* Lean – codzienna odprawa (siła B)
 
@@ -448,7 +448,7 @@ Wybierz liczby właściwe dla swojej branży: w handlu i sklepie internetowym li
 
 **VIS-09 Osoba odpowiedzialna za każdą liczbę**  
 Do każdej liczby przypisz osobę i dzień, w którym ją wpisuje.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz liczby wpisane na czas.  
 *Źródło:* G. Wickman, „Traction” (EOS) (siła B)
 
@@ -528,7 +528,7 @@ Przez tydzień zapisuj każde pytanie o status i etap sprawy, na którym padło,
 
 **STA-10 Status sprawy w jednym miejscu dla zespołu**  
 Zapisuj status każdej sprawy w jednym miejscu, tak aby każdy w zespole mógł odpowiedzieć klientowi bez pytania właściciela.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz pytania o status, które trafiły do właściciela.  
 *Źródło:* Zasada jednego źródła prawdy; M. Michalowicz, „Clockwork” (siła B)
 
@@ -554,7 +554,7 @@ Opisz na jednej stronie krok po kroku jedną powtarzalną czynność, najlepiej 
 
 **OWN-02 Pytania zespołu i odpowiedzi na piśmie**  
 Zapisuj pytania zespołu i swoje odpowiedzi w jednym wspólnym dokumencie i odsyłaj do niego przy kolejnych pytaniach.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz pytania zadane ponownie.  
 *Źródło:* M. Michalowicz, „Clockwork” (siła B)
 
@@ -566,7 +566,7 @@ Spisz, gdzie są konta firmowe, kto ma do nich dostęp i kogo zawiadomić, np. b
 
 **OWN-04 Tydzień zapisywania pytań do Ciebie**  
 Przez tydzień zapisuj każde pytanie, z którym przychodzi do Ciebie zespół: kto i o co pyta. Z trzech najczęstszych zrób instrukcje.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam – wtedy zapisuj własne przerwy w pracy.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej – wtedy zapisuj własne przerwy w pracy.  
 *Jak sprawdzić:* Pogrupuj pytania według tematu i policz je.  
 *Źródło:* M. Michalowicz, „Clockwork” (siła B)
 
@@ -584,13 +584,13 @@ Oznacz zadania z tygodnia: robienie, decydowanie, delegowanie, projektowanie. Je
 
 **OWN-07 Ochrona najważniejszej pracy w firmie**  
 Nazwij czynność, od której najbardziej zależy firma, i chroń czas osoby, która ją wykonuje, przed przerywaniem.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam – wtedy wydziel stałe bloki czasu.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej – wtedy wydziel stałe bloki czasu.  
 *Jak sprawdzić:* Policz, ile razy w tygodniu tej osobie przerwano tę pracę.  
 *Źródło:* M. Michalowicz, „Clockwork” – Queen Bee Role (siła B)
 
 **OWN-08 Przyuczenie w czterech krokach**  
-Ucz jednej czynności w czterech krokach: pokaż, zróbcie razem, niech zrobi sam, sprawdź.  
-*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* Gdy prowadzisz firmę sam.  
+Ucz jednej czynności w czterech krokach: pokaż, zróbcie razem, niech zrobi samodzielnie, sprawdź.  
+*Wielkość:* 2–5, 6–15, 16–50, 50+. *Branża:* wszystkie. *Nie gdy:* W firmie jednoosobowej.  
 *Jak sprawdzić:* Policz poprawki przy trzecim samodzielnym wykonaniu.  
 *Źródło:* TWI Job Instruction (siła B)
 

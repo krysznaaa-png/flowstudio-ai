@@ -81,7 +81,7 @@ function readContact(input) {
 async function buildPdf(report, logic, example, requestTime, compact = false) {
   const size = compact ? { base:8.1,answers:7.8 } : { base:8.5,answers:8.2 };
   const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
-    isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption, cappedTimeNote, buildOnHistoryNote } = logic;
+    isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } = logic;
   const { ownerDependence } = await import('../lib/report-presentation.mjs');
   const fonts = fontBundle.pdfMake?.vfs || fontBundle;
   const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
@@ -98,6 +98,7 @@ async function buildPdf(report, logic, example, requestTime, compact = false) {
       ? { text:noTimeEstimate,fontSize:15,margin:[0,1,0,2] }
       : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric],style:'lead' },
     ...(metric ? [{text:rateAssumption,style:'muted'}] : []),
+    ...(report.implausible ? [{text:implausibleTimeNote,style:'muted'}] : []),
     ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
     ...(report.capped ? [{text:cappedTimeNote,style:'muted'}] : []),
     { text:reportSummary(report),style:'lead' },

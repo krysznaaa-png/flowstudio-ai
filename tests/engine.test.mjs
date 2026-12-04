@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   QUESTIONS, PROBLEMS, adminTimeSummary, answerRows, migrateSurveyAnswers, questionLabel, questionSequence, surveyQuestion,
   buildReport,
+  hoursPhrase,
   hoursText,
   leadRating,
   makeExample,
@@ -175,7 +176,7 @@ test('limit godzin w wariancie solo skaluje wyniki przed rankingiem', () => {
   assert.deepEqual(solo.top.map(item=>item.id),['schedule','inquiries']);
   assert.equal(solo.items.find(item=>item.id==='inquiries').hours,600*(240/1140));
   assert.equal(solo.items.find(item=>item.id==='schedule').hours,540*(240/1140));
-  assert.equal(adminTimeSummary(solo),'Sprawy administracyjne zajmują Ci ok. 5 godzin tygodniowo. Wskazane problemy to szacunkowo 5 godzin tygodniowo w całej firmie.');
+  assert.equal(adminTimeSummary(solo),'Sprawy administracyjne zajmują Ci do 5 godzin tygodniowo. Wskazane problemy to szacunkowo 5 godzin tygodniowo.');
   assert.equal(buildReport({...answers,team:'solo',adminHours:'more'},100).capped,false);
   const atRoundedLimit = buildReport({...answers,team:'solo',scales:{
     inquiries:{frequency:'daily',duration:'45',error:'none'},
@@ -184,6 +185,43 @@ test('limit godzin w wariancie solo skaluje wyniki przed rankingiem', () => {
   assert.equal(atRoundedLimit.totalHours,252);
   assert.equal(atRoundedLimit.capped,false);
   assert.match(adminTimeSummary(atRoundedLimit),/szacunkowo 5 godzin tygodniowo/);
+});
+
+test('raport zachowuje przedziały z ankiety i poprawnie odmienia godziny', () => {
+  for (const [hours,phrase] of [[0.4,'mniej niż godzinę'],[1,'1 godzina'],[4,'4 godziny'],
+    [5,'5 godzin'],[12,'12 godzin'],[22,'22 godziny']]) {
+    assert.equal(hoursPhrase(hours),phrase);
+  }
+  for (const [adminHours,phrase] of [['5','do 5 godzin'],['10','6–10 godzin'],['20','11–20 godzin'],['more','ponad 20 godzin']]) {
+    const answers = {...makeExample(),adminHours};
+    assert.equal(adminTimeSummary({answers,totalHours:192}),
+      'Sprawy administracyjne zajmują Ci '+phrase+' tygodniowo. Wskazane problemy to szacunkowo 4 godziny tygodniowo w całej firmie.');
+  }
+  const answers = {...makeExample(),team:'solo'};
+  assert.equal(adminTimeSummary({answers,totalHours:19.2}),
+    'Sprawy administracyjne zajmują Ci 6–10 godzin tygodniowo. Wskazane problemy to szacunkowo mniej niż godzinę tygodniowo.');
+  assert.equal(adminTimeSummary({answers,totalHours:null}),
+    'Sprawy administracyjne zajmują Ci 6–10 godzin tygodniowo.');
+});
+
+test('ostrzeżenie dotyczy tylko zespołu 2–5 z szacunkiem większym niż 40 godzin tygodniowo', () => {
+  const example = makeExample();
+  const answers = {...example,scales:Object.fromEntries(example.problems.map(id=>[
+    id,{frequency:'several-daily',duration:'150',error:'none'}
+  ]))};
+  const small = buildReport({...answers,team:'2-5'},100);
+  const larger = buildReport({...answers,team:'6-15'},100);
+  assert.equal(small.totalHours,5400);
+  assert.equal(small.implausible,true);
+  assert.equal(larger.totalHours,small.totalHours);
+  assert.equal(larger.implausible,false);
+
+  const scales = {...answers.scales,copying:{frequency:'several-daily',duration:'15',error:'none'},
+    status:{frequency:'less-weekly',duration:'5',error:'none'}};
+  const atThreshold = buildReport({...answers,problems:['inquiries','copying'],scales});
+  assert.equal(atThreshold.totalHours,40*48);
+  assert.equal(atThreshold.implausible,false);
+  assert.equal(buildReport({...answers,scales}).implausible,true);
 });
 
 test('trzeci kanał porządkuje rejestr, a pamięć łączy się z regułą nieobecności tylko raz', () => {
