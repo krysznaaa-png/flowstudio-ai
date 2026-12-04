@@ -691,6 +691,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const response=await page.goto(origin);
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
     assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'),'https://flowstudio.krystynakulakowska.pl/');
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'),'https://flowstudio.krystynakulakowska.pl/');
     assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://flowstudio.krystynakulakowska.pl/assets/og.png');
     assert.equal((await firstView).request().postDataJSON().o,origin+'/');
     await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).click();
@@ -1600,5 +1601,44 @@ test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla s
   await save({...high,team:'6-15'},3);
   await page.goto(origin+'/?raport');
   assert.equal(await timeWarning.count(),0);
+  assert.deepEqual(errors,[]);
+});
+
+test('robots.txt i sitemap.xml wskazują tylko adresy z kanonicznej domeny', async()=>{
+  const origin='https://flowstudio.krystynakulakowska.pl';
+  const robots=await fs.readFile(path.join(app,'robots.txt'),'utf8');
+  assert.match(robots,/^User-agent: \*$/m);
+  assert.match(robots,/^Disallow: \/api\/$/m);
+  assert.match(robots,new RegExp('^Sitemap: '+origin.replaceAll('.','\\.')+'/sitemap\\.xml$','m'));
+  const sitemap=await fs.readFile(path.join(app,'sitemap.xml'),'utf8');
+  const urls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1]);
+  assert.deepEqual(urls,[origin+'/',origin+'/prywatnosc.html']);
+  for(const [file,url] of [['index.html',origin+'/'],['prywatnosc.html',origin+'/prywatnosc.html']]){
+    const html=await fs.readFile(path.join(app,file),'utf8');
+    assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),file);
+  }
+});
+
+test('stopka nie przeskakuje, zanim skrypt narysuje stronę', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+    const page=await browser.newPage({ignoreHTTPSErrors:true,viewport});
+    page.on('pageerror',error=>errors.push(error));
+    let release;
+    const gate=new Promise(resolve=>{release=resolve;});
+    await page.route('**/lib/app.mjs',async route=>{await gate;await route.continue();});
+    // Skrypt modułu wstrzymuje DOMContentLoaded, więc czekamy tylko na HTML i arkusz stylów.
+    await page.goto(origin,{waitUntil:'commit'});
+    await page.waitForFunction(()=>document.querySelector('body > footer')&&
+      [...document.styleSheets].some(sheet=>sheet.href?.endsWith('/assets/app.css')));
+    assert.equal(await page.locator('#app').evaluate(main=>main.childElementCount),0);
+    const footer=await page.locator('body > footer').boundingBox();
+    assert.ok(footer.y>=viewport.height,`stopka poza ekranem przed narysowaniem strony przy ${viewport.width} px`);
+    release();
+    await page.locator('#start').waitFor();
+    await page.close();
+  }
   assert.deepEqual(errors,[]);
 });

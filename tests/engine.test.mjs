@@ -348,9 +348,53 @@ test('konfiguracja Vercel przekierowuje starą domenę i zachowuje nagłówki or
   }]);
 });
 
-test.todo('effort dzieli wszystkie wyniki przez tę samą wartość, więc kolejność się nie zmienia. Przykład: 12-mieszane-effort, tools=nobody i barrier=knowledge.');
-test.todo('Reguła nieobecności może wyprzeć wybrany problem z top. Przykład: 05-niezaleznosc-dwie-reguly, absence=stops i trzy zgłoszone problemy.');
-test.todo('Ranking dodaje punkty skutku do godzin. Przykład: 03-zespol-trzy-mierzalne, status ma 2,4 godz. i 40 punktów za utratę klienta.');
+const fixture = name => structuredClone(fixtures.find(item => item.name === name + '.json'));
+
+test('effort dzieli wszystkie wyniki przez tę samą wartość, więc kolejność się nie zmienia', () => {
+  const { answers, rate } = fixture('12-mieszane-effort');
+  assert.equal(answers.tools, 'nobody');
+  assert.equal(answers.barrier, 'knowledge');
+  const halved = buildReport(answers, rate);
+  const full = buildReport({ ...answers, tools: 'me' }, rate);
+  assert.equal(halved.effort, 2);
+  assert.equal(full.effort, 1);
+  assert.deepEqual(halved.items.map(item => item.id), full.items.map(item => item.id));
+  for (const [index, item] of halved.items.entries()) {
+    assert.ok(Math.abs(item.score * 2 - full.items[index].score) < 1e-9, item.id);
+  }
+  assert.equal(halved.totalHours, full.totalHours);
+});
+
+test('reguła nieobecności może wyprzeć wybrany problem z top', () => {
+  const { answers, rate } = fixture('05-niezaleznosc-dwie-reguly');
+  assert.equal(answers.absence, 'stops');
+  assert.equal(answers.problems.length, 3);
+  const report = buildReport(answers, rate);
+  assert.deepEqual(report.top.map(item => item.id), ['independence', 'invoices', 'inquiries']);
+  assert.ok(report.rest.some(item => item.id === 'schedule'));
+  assert.equal(report.totalHours, 88, 'wyparty problem nadal liczy się do sumy godzin');
+
+  const withoutRules = buildReport({ ...answers, absence: 'works', channels: ['calendar'] }, rate);
+  assert.deepEqual(withoutRules.top.map(item => item.id).sort(), [...answers.problems].sort());
+});
+
+test('ranking dodaje punkty skutku do godzin', () => {
+  const { answers, rate } = fixture('03-zespol-trzy-mierzalne');
+  const report = buildReport(answers, rate);
+  const status = report.items.find(item => item.id === 'status');
+  assert.ok(Math.abs(status.hours - 2.4) < 1e-9);
+  assert.ok(Math.abs(status.score - 42.4) < 1e-9, '2,4 godz. + 40 punktów za utratę klienta');
+  for (const item of report.items) {
+    const weight = { lost: 40, complaint: 25, payment: 15, none: 0 }[answers.scales[item.id].error];
+    assert.ok(Math.abs(item.score - (item.hours + weight)) < 1e-9, item.id);
+  }
+
+  const noPenalty = buildReport({ ...answers, scales: { ...answers.scales,
+    invoices: { ...answers.scales.invoices, error: 'none' } } }, rate);
+  const order = noPenalty.items.map(item => item.id);
+  assert.ok(order.indexOf('status') < order.indexOf('invoices'),
+    'status z 2,4 godz. i utratą klienta wyprzedza faktury z 36 godz. bez skutku');
+});
 
 test('grafik dla firmy jednoosobowej uwzględnia potwierdzenie terminu klientowi', () => {
   const input = {...makeExample(), team:'solo', problems:['schedule'], scales:{schedule:{frequency:'daily', duration:'5', error:'none'}}};
