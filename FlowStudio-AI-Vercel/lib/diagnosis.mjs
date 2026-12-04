@@ -292,8 +292,8 @@ function formattedRange(value,formatter) {
   const [low,high] = range(value).map(v => formatter.format(v));
   return low === high ? low : low+'–'+high;
 }
-export function hoursText(hours) {
-  return hours === null ? 'Bez osobnego pomiaru' : formattedRange(hours,numberFormat)+' godz.';
+export function hoursText(hours, formatter = numberFormat) {
+  return hours === null ? 'Bez osobnego pomiaru' : formattedRange(hours,formatter)+' godz.';
 }
 export function moneyText(hours, rate) {
   return hours === null || rate === null ? null : formattedRange(hours * rate,moneyFormat)+' zł';

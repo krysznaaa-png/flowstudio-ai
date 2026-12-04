@@ -2,7 +2,7 @@ import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurv
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
 import { SURVEY_SECTIONS, surveyQuestion, costSectionHint, teamFrequencyHint,
   migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
-import { icon, ownerDependence, reportContext, annualHeadline, annualHoursHeadline, recoveryHeadline, recoveryHeadlineFor, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
+import { icon, ownerDependence, reportContext, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
 import { practiceProfile, BASED_ON_LABELS, LEGAL_NOTE } from './ai-practices.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
@@ -30,7 +30,7 @@ let ai = { busy:false, suggestions:[], error:'' };
 let starter = null;
 let showSelf = false;
 let pdfDownload = null;
-let recoveryShare = 0.5;
+let surveyAdvanceTimer;
 let confirmation = null;
 let deletionNotice = '';
 let mailChecking = false;
@@ -120,9 +120,13 @@ function confirmationPanel(type,message,label) {
 }
 const landingStartButton = () => `<button type="button" class="btn p" data-action="start">Rozpocznij diagnozę${icon('move-right')}</button>`;
 
+const wholeHours = new Intl.NumberFormat('pl-PL', {maximumFractionDigits:0});
+const fractionalHours = new Intl.NumberFormat('pl-PL', {minimumFractionDigits:1,maximumFractionDigits:1});
+const screenHourRange = {format: hours => (hours>=10?wholeHours:fractionalHours).format(hours)};
+
 function landingReportPreview() {
   const report = buildReport(normalizeAnswers(makeExample()), assumedHourlyRate);
-  const hours = esc(hoursText(report.totalHours)).replace(/ (godz\.)$/, ' <small>$1</small>');
+  const hours = esc(hoursText(report.totalHours,screenHourRange)).replace(/ (godz\.)$/, ' <small>$1</small>');
   const first = report.top[0];
   const firstStep = first.id === 'copying'
     ? 'Wypisz miejsca, w których zapisujesz te same dane. Wybierz jedno główne.'
@@ -135,6 +139,7 @@ function landingReportPreview() {
         <div><dt>Czas na zgłoszone problemy</dt><dd class="preview-hours">${hours}</dd><dd class="preview-period">w skali roku</dd></div>
         <div><dt>Szacowany koszt</dt><dd class="preview-cost">${esc(moneyText(report.totalHours,report.rate))}</dd><dd class="preview-period">rocznie przy ${esc(report.rate)} zł/godz.</dd></div>
       </dl>
+      <p class="preview-caption">rocznie, przy ${esc(report.rate)} zł/godz.</p>
       <div class="preview-first"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M7 20V4m0 1h11l-2.5 3.5L18 12H7"/></svg></span><div><h3>Pierwszy krok</h3><p>${esc(nb(firstStep))}</p></div></div>
       <ol class="preview-priorities" role="list" aria-label="Priorytety">
         ${report.top.map((item,index)=>`<li><span class="preview-rank" aria-hidden="true">${index+1}</span><strong>${esc(nb(item.title))}</strong></li>`).join('')}
@@ -145,24 +150,23 @@ function landingReportPreview() {
 }
 
 function start() {
-  const unfinished=saved?.stage==='survey';
-  let resume='';
-  if(confirmation==='restart'&&saved){
+  let primary=landingStartButton();
+  if (confirmation==='restart'&&saved) {
     const message=saved.stage==='report'?'Nowa diagnoza zastąpi zapisaną w tej przeglądarce.':'Nowa diagnoza usunie Twoje dotychczasowe odpowiedzi.';
-    resume=confirmationPanel('restart',message,'Tak, zacznij od nowa');
+    primary=confirmationPanel('restart',message,'Tak, zacznij od nowa');
+  } else if (saved) {
+    const label=saved.stage==='report'?'Wróć do raportu':'Dokończ diagnozę';
+    primary='<div class="landing-resume"><button class="btn p" type="button" data-action="resume">'+label+'</button>'+
+      '<button class="text-link" type="button" data-action="restart">Zacznij od nowa</button></div>';
   }
-  else if(unfinished)resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
-    button('Dokończ diagnozę','resume',true)+button('Zacznij od nowa','restart')+'</div></aside>';
-  else if(saved?.stage==='report')resume='<aside class="resume-banner" aria-label="Zapisana diagnoza"><div class="actions">'+
-    button('Wróć do zapisanej diagnozy','resume')+'</div></aside>';
 
   let deletion='';
-  if(confirmation!=='restart'&&hasStoredDiagnosis()){
+  if (hasStoredDiagnosis()) {
     deletion=confirmation==='delete'
       ? confirmationPanel('delete','Usunąć zapisane odpowiedzi i raport z tej przeglądarki?','Tak, usuń')
       : '<button type="button" class="text-link delete-diagnosis" data-action="delete-diagnosis">Usuń zapisaną diagnozę z tej przeglądarki</button>';
   }
-
+  const privacyOpen=confirmation==='delete'||root.querySelector('#local-data-faq')?.open;
   const bookingUrl=advisorBookingUrl();
   const booking=bookingUrl
     ? '<p class="landing-booking">'+bookingLink(bookingUrl,'albo od razu umów termin w kalendarzu','booking-link')+'</p>'
@@ -175,13 +179,12 @@ function start() {
   <section id="start" aria-labelledby="h-start">
     <div class="wrap hero-layout">
       <div class="hero-text" id="kontakt">
+        <p class="eyebrow">Diagnoza procesów dla małych firm</p>
         <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
         <p class="intro">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
-        ${resume}
-        ${deletion}
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
-        <div class="cta">${unfinished?'':landingStartButton()}</div>
-        <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg>Raport PDF</li></ul>
+        <div class="cta">${primary}</div>
+        <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
         <p class="privacy">Odpowiedzi zostają w&nbsp;tej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
         <p class="author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Reguły diagnozy przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>
         ${contactHint}
@@ -206,8 +209,10 @@ function start() {
     <div class="wrap grid">
       <div class="who"><div class="frame"><img src="assets/krystyna.jpg" width="400" height="400" alt="Krystyna Kułakowska" loading="lazy"></div></div>
       <div class="bio">
-        <h2 id="h-autorka">Autorka diagnozy i&nbsp;rozmowa o&nbsp;raporcie</h2>
-        <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
+        <div class="bio-heading">
+          <h2 id="h-autorka">Autorka diagnozy i&nbsp;rozmowa o&nbsp;raporcie</h2>
+          <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
+        </div>
         <p class="intro">Od 4 lat łączę analizę biznesową i&nbsp;systemową: modeluję procesy, zbieram wymagania i&nbsp;projektuję integracje. Reguły tej diagnozy opierają się na tej pracy.</p>
         <ul class="certs" aria-label="Certyfikaty"><li>AgileBA</li><li>IQBBA</li><li>ECBA</li></ul>
         <p class="talk">Po przeczytaniu raportu możesz poprosić o&nbsp;<b>rozmowę o&nbsp;wybranym punkcie</b>. Wysyłasz wybrany punkt, swoje odpowiedzi z&nbsp;ankiety i&nbsp;dane kontaktowe – po zgodzie i&nbsp;z&nbsp;podglądem tego, co do mnie trafi.</p>
@@ -223,7 +228,7 @@ function start() {
       <div class="faq">
         <details open><summary>Dla kogo jest diagnoza?</summary><p>Dla właścicieli firm usługowych, handlowych, produkcyjnych i&nbsp;sklepów internetowych – od jednoosobowej działalności do zespołu ponad 50 osób.</p></details>
         <details><summary>Czy muszę zakładać konto?</summary><p>Nie. Raport widzisz od razu po ostatnim pytaniu i&nbsp;możesz go pobrać jako PDF.</p></details>
-        <details><summary>Gdzie trafiają moje odpowiedzi?</summary><p>Zostają w&nbsp;tej przeglądarce. Wysyłasz je tylko wtedy, gdy poprosisz o&nbsp;wskazówki AI, raport na e-mail albo rozmowę.</p></details>
+        <details id="local-data-faq"${privacyOpen?' open':''}><summary>Gdzie trafiają moje odpowiedzi?</summary><p>Zostają w&nbsp;tej przeglądarce. Wysyłasz je tylko wtedy, gdy poprosisz o&nbsp;wskazówki AI, raport na e-mail albo rozmowę.</p>${deletion}</details>
         <details><summary>Skąd biorą się liczby w&nbsp;raporcie?</summary><p>Częstotliwość × czas jednego przypadku × 48 tygodni w&nbsp;roku. Nie wliczamy utraconych klientów ani opóźnionych płatności, więc to raczej dolna granica.</p></details>
         <details><summary>Co dzieje się po raporcie?</summary><p>Wdrażasz pierwszy krok samodzielnie albo prosisz o&nbsp;rozmowę o&nbsp;wybranym priorytecie.</p></details>
       </div>
@@ -293,7 +298,7 @@ function survey() {
     (step.key==='frequency'&&team!=='solo'?'<p class="hint">'+esc(teamFrequencyHint)+'</p>':'')+
     (q.hint?'<p class="hint">'+esc(q.hint)+'</p>':'')+
     choices(step,value)+note+'<div class="actions question-buttons">'+
-    button(state.step===path.length-1?'Pokaż raport':'Dalej','next',true,hasAnswer(state.answers,step)?'':'disabled')+button(icon('arrow-left')+'Wstecz','back')+'</div></section><p class="small local-note">'+esc(localHint())+'</p></div>';
+    button(state.step===path.length-1?'Pokaż raport':'Dalej','next',true,hasAnswer(state.answers,step)?'':q.multiple?'disabled':'disabled hidden')+button(icon('arrow-left')+'Wstecz','back')+'</div></section><p class="small local-note">'+esc(localHint())+'</p></div>';
 }
 function processList(list) {
   return '<ol>'+list.map(({text,kind})=>'<li class="step-'+kind+'">'+
@@ -454,60 +459,41 @@ function contactCard(report) {
     (bookingUrl?'<p class="contact-promise">'+bookingLink(bookingUrl,'albo od razu wybierz termin w kalendarzu','booking-link')+'</p>':'')+'</div></div>'+
     '<div class="actions">'+button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div><div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+'</section>';
 }
-function recoverySwitch(report) {
-  const options = [0.25, 0.5, 0.75].map(share => {
-    const checked = share === recoveryShare;
-    return '<button type="button" role="radio" aria-checked="'+checked+'" tabindex="'+(checked?0:-1)+
-      '" data-share="'+share+'" data-headline="'+esc(recoveryHeadlineFor(report,share))+'">'+(share*100)+'%</button>';
-  });
-  return '<div class="recovery-switch no-print" role="radiogroup" aria-label="O ile skrócisz tę pracę?">'+options.join('')+'</div>';
-}
-function selectRecovery(option) {
-  const share = Number(option.dataset.share);
-  if (share === recoveryShare) return;
-  recoveryShare = share;
-  for (const radio of option.parentElement.children) {
-    radio.setAttribute('aria-checked', String(radio === option));
-    radio.tabIndex = radio === option ? 0 : -1;
-  }
-  document.getElementById('recovery-sentence').textContent = option.dataset.headline;
-}
 function annualEstimate(result) {
-  const method='<details class="extra"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+'</div></details>';
+  const method='<details class="extra"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+
+    '<p class="small">'+esc(adminTimeSummary(result))+'</p></div></details>';
   const count=result.top.length;
-  const summaryLink='<a class="priority-jump no-print" href="#report-priorities" data-action="scroll-priorities">'+
+  const summaryLink='<a class="btn priority-jump no-print" href="#report-priorities" data-action="scroll-priorities">'+
     (count===1?'Zobacz priorytet':'Zobacz '+count+' priorytety')+' ↓</a>';
   if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>'+summaryLink+method;
-  const hours=esc(annualHoursHeadline(result.totalHours));
+  const cost=moneyText(result.totalHours,result.rate);
+  const hours=hoursText(result.totalHours,screenHourRange);
   return '<div class="annual"><span class="annual-label">'+esc(annualCostLabel)+'</span>'+
-    '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)?' annual-value-neutral':'')+'">'+esc(annualHeadline(result,'\u00a0'))+'</strong></div>'+
-    '<span class="sr-only">'+hours+'</span><strong id="annual-hours" class="annual-hours" aria-hidden="true">'+hours+'</strong>'+
-    '<p class="annual-range">Przedział szacunku: '+esc(hoursText(result.totalHours))+', czyli '+esc(moneyText(result.totalHours,result.rate))+'</p>'+
-    '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
-    (result.implausible?'<p class="annual-assumption">'+esc(implausibleTimeNote)+'</p>':'')+summaryLink+
+    '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)?' annual-value-neutral':'')+'">'+esc(cost)+' <small>rocznie</small></strong></div>'+
+    '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' rocznie</strong>'+
+    '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+summaryLink+
+    (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+
+    (result.implausible?'<p class="small">'+esc(implausibleTimeNote)+'</p>':'')+
     (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>'+
-    '<div id="annual-recovery"><div class="recovery-scenarios no-print" data-quarter="'+esc(recoveryHeadlineFor(result,0.25))+
-    '" data-three-quarters="'+esc(recoveryHeadlineFor(result,0.75))+'"><p id="recovery-sentence" class="recovery-line" aria-live="polite" aria-atomic="true">'+esc(recoveryHeadlineFor(result,recoveryShare))+'</p></div>'+
-    recoverySwitch(result)+'<p class="recovery-print">'+esc(recoveryHeadline(result))+'</p>'+
-    '<p class="quiet recovery-hint">To potencjał do sprawdzenia na podstawie czasu, który te problemy zajmują dziś. Rzeczywisty efekt poznasz po zmianie.</p></div>'+
     hoursBreakdown(result);
 }
 function reportScreen(result) {
+  const recovered=recoveryHalfHoursText(result);
   const problems=result.answers.problems.map(id=>'„'+answerLabel('problems',id)+'”').join(', ');
   const conditions=result.items.flatMap(item=>item.conditions);
   const sharedConditions=[...new Set(conditions.filter((condition,i)=>conditions.indexOf(condition)!==i))];
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
     '<h1 tabindex="-1">Twoja diagnoza firmy</h1><p class="lead">'+esc(nb(reportSummary(result)))+'</p></header>'+
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
-    '<p class="small">'+esc(adminTimeSummary(result))+'</p>'+
-    (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+annualEstimate(result)+
+    annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
     (result.totalHours===null?'':'<p class="small quiet pdf-note">Plik PDF pokazuje wariant 50% ('+esc(recoveryHalfHoursText(result))+').</p>')+'<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2><p class="problem-quote">Zgłoszone problemy: '+esc(problems)+'</p><p class="quiet">To propozycje, nie wdrożenia.</p>'+
     (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
     sharedConditions.map(condition=>'<p class="condition">'+esc(condition)+'</p>').join('')+'</div>'+
-    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions,result.rate)).join('')+'</div>'+priorityPicker(result)+
+    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,sharedConditions,result.rate)).join('')+'</div>'+
+    (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(recovered)+'.</p>':'')+priorityPicker(result)+
     '<div class="inline-cta no-print"><p>Chcesz przejść przez pierwszy krok razem ze mną?</p>'+button(advisorLabel(result),'advisor',true)+'</div><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,sharedConditions,result.rate)).join('')+'</div></details>':'')+'</section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>'+
@@ -668,32 +654,6 @@ async function prepareReport() {
   await pause();
   if(stillPreparing())go('report',{report,html,animate:true});
 }
-function revealResult(report) {
-  if(reducedMotion.matches||report.totalHours===null)return;
-  const hours=root.querySelector('#annual-hours');
-  const cost=root.querySelector('#annual-cost');
-  const recovery=root.querySelector('#annual-recovery');
-  cost.classList.add('reveal-pending');
-  recovery.classList.add('reveal-pending');
-  hours.textContent=annualHoursHeadline(0);
-  const start=performance.now();
-  const show=element=>{
-    if(!element.isConnected)return;
-    element.classList.remove('reveal-pending');
-    if(!reducedMotion.matches)element.classList.add('metric-revealed');
-  };
-  function tick(now) {
-    if(!hours.isConnected)return;
-    const time=reducedMotion.matches?1:Math.min(1,(now-start)/1000);
-    const multiplier=1-Math.pow(1-time,3);
-    hours.textContent=annualHoursHeadline(report.totalHours*multiplier);
-    if(time<1){requestAnimationFrame(tick);return;}
-    show(cost);
-    if(reducedMotion.matches)show(recovery);
-    else setTimeout(()=>show(recovery),180);
-  }
-  requestAnimationFrame(tick);
-}
 const sameEntry=(a,b)=>Boolean(a&&b)&&a.stage===b.stage&&Boolean(a.example)===Boolean(b.example)&&(a.stage!=='survey'||a.step===b.step);
 const historyEntry=()=>({flowstudio:1,stage:state.stage,step:state.step,example:state.example,generation:historyGeneration});
 function historyUrl(entry) {
@@ -749,6 +709,7 @@ function goBackTo(target,apply) {
   apply();
 }
 function render(focus=false,{report,html,animate=false}={}) {
+  clearTimeout(surveyAdvanceTimer);
   cleanupLanding?.();
   cleanupLanding=undefined;
   if(state.stage!=='start')deletionNotice='';
@@ -763,7 +724,7 @@ function render(focus=false,{report,html,animate=false}={}) {
     root.innerHTML=html??reportScreen(report);
     syncAiPanel();
     syncStarterPanel();
-    if(animate)revealResult(report);
+    if(animate&&!reducedMotion.matches)root.querySelector('#annual-cost')?.classList.add('metric-revealed');
     if(showSelf)checkMail();
   }
   else if(state.stage==='contact'){root.innerHTML=advisorForm();checkMail();}
@@ -794,7 +755,7 @@ function resetResults() {
   ai={busy:false,suggestions:[],error:''};starter=null;pdfDownload=null;
 }
 function resetTransient() {
-  recoveryShare=0.5;showSelf=false;
+  showSelf=false;
   resetResults();
 }
 function discardLocalDiagnosis() {
@@ -1045,8 +1006,6 @@ async function sendMail(form,action) {
 root.addEventListener('load',event=>{
   if(event.target.matches('.profile-photo img'))event.target.hidden=false;
 },true);
-let pointerPick=false;
-root.addEventListener('pointerdown',event=>{pointerPick=Boolean(event.target.closest('.choices label'));});
 root.addEventListener('change',event=>{
   const input=event.target;
   if(input.name==='answer'){
@@ -1065,12 +1024,12 @@ root.addEventListener('change',event=>{
       const limit=value.length>=q.max;
       root.querySelectorAll('input[name="answer"]').forEach(x=>{x.disabled=limit&&!x.checked;});
     }
-    root.querySelector('[data-action="next"]').disabled=!hasAnswer(state.answers,step);
-    const path=questionSequence(state.answers), at=state.step;
-    if(!q.multiple&&pointerPick&&at<path.length-1){
-      setTimeout(()=>{if(state.stage==='survey'&&state.step===at&&hasAnswer(state.answers,path[at]))root.querySelector('[data-action="next"]')?.click();},280);
+    const next=root.querySelector('[data-action="next"]');
+    next.disabled=!hasAnswer(state.answers,step);
+    if(!q.multiple){
+      clearTimeout(surveyAdvanceTimer);
+      surveyAdvanceTimer=setTimeout(()=>next.click(),600);
     }
-    pointerPick=false;
   }else if(input.form?.id==='advisor-form'&&['expectations','timing'].includes(input.name)){
     state.preference=normalizePreference({...state.preference,[input.name]:input.value});
     input.form.elements.namedItem('mail-consent').checked=false;
@@ -1094,22 +1053,6 @@ root.addEventListener('submit',event=>{
 dialog.addEventListener('submit',event=>{event.preventDefault();requestAi(event.target);});
 dialog.addEventListener('click',event=>{if(event.target.closest('[data-action="close-ai"]'))dialog.close();});
 
-root.addEventListener('click',event=>{
-  const option=event.target.closest('.recovery-switch [role="radio"]');
-  if(option)selectRecovery(option);
-});
-root.addEventListener('keydown',event=>{
-  const option=event.target.closest('.recovery-switch [role="radio"]');
-  if(!option)return;
-  const options=[...option.parentElement.children];
-  const index=options.indexOf(option);
-  const next={ArrowLeft:index-1,ArrowUp:index-1,ArrowRight:index+1,ArrowDown:index+1,Home:0,End:options.length-1}[event.key];
-  if(next===undefined)return;
-  event.preventDefault();
-  const selected=options[(next+options.length)%options.length];
-  selectRecovery(selected);
-  selected.focus({preventScroll:true});
-});
 document.addEventListener('click',event=>{
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(!action || action==='close-ai')return;
@@ -1148,10 +1091,12 @@ document.addEventListener('click',event=>{
     save();render(true);
   }
   if(action==='back'){
+    clearTimeout(surveyAdvanceTimer);
     if(state.step>0)goBackTo({stage:'survey',step:state.step-1},()=>{state.step--;go('survey');});
     else goBackTo({stage:'start'},()=>{save();state.stage='start';render(true);});
   }
   if(action==='next'){
+    clearTimeout(surveyAdvanceTimer);
     const path=questionSequence(state.answers);
     if(!hasAnswer(state.answers,path[state.step]))return;
     if(state.step===path.length-1){state.answers=normalizeAnswers(state.answers);prepareReport();}
