@@ -40,6 +40,8 @@ a,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-vi
 /* Układ */
 main{width:min(calc(100% - 32px),976px);margin:32px auto max(40px,env(safe-area-inset-bottom,0px))}
 main:focus{outline:none}
+/* Zanim skrypt narysuje stronę, pusty <main> zajmuje ekran, więc stopka nie przeskakuje (CLS). */
+main:empty{min-height:100vh;min-height:100svh}
 .narrow{width:min(100%,660px);margin-inline:auto}
 .card,.question,.hero{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r-sheet);padding:24px;box-shadow:var(--edge)}
 .card+.card,.card+.recommendations,.recommendations+.card{margin-top:20px}
