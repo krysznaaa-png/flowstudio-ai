@@ -158,28 +158,24 @@ function landingExampleChart(report, hours) {
   }));
   const chartLabel = ['Przykład: '+hours+' rocznie',company,...rows.map(row=>row.label+': '+row.hours)].join('; ');
 
-  return `<div class="hero-example">
-    <div class="hero-example-chart" role="img" aria-label="${esc(chartLabel)}">
-      <div aria-hidden="true">
+  return `<div class="hero-example-chart" role="img" aria-label="${esc(chartLabel)}">
+    <div aria-hidden="true">
+      <div class="hero-example-summary">
         <p class="hero-example-label">Przykład · ${esc(company)}</p>
-        <p class="hero-example-hours">${esc(hours)} rocznie</p>
-        <ul class="hero-example-rows">
-          ${rows.map(row=>`<li data-priority-id="${esc(row.id)}">
-            <div class="hero-example-row"><span>${esc(nb(row.label))}</span><span class="hero-example-row-hours">${esc(row.hours)}</span></div>
-            <div class="hero-example-track"><div class="hero-example-bar" style="--bar-width:${row.width}%"></div></div>
-          </li>`).join('')}
-        </ul>
+        <p class="hero-example-hours"><strong>${esc(hours)}</strong> <span>rocznie</span></p>
       </div>
+      <ul class="hero-example-rows">
+        ${rows.map(row=>`<li data-priority-id="${esc(row.id)}">
+          <div class="hero-example-row"><span>${esc(nb(row.label))}</span><span class="hero-example-row-hours">${esc(row.hours)}</span></div>
+          <div class="hero-example-track"><div class="hero-example-bar" style="--bar-width:${row.width}%"></div></div>
+        </li>`).join('')}
+      </ul>
     </div>
   </div>`;
 }
 
 function landingReportPreview(report, hourRange) {
   const hours = esc(hourRange).replace(/ (godz\.)$/, ' <small>$1</small>');
-  const first = report.top[0];
-  const firstStep = first.id === 'copying'
-    ? 'Wypisz miejsca, w których zapisujesz te same dane. Wybierz jedno główne.'
-    : first.first;
 
   return `<section class="preview-frame" id="raport" aria-labelledby="h-raport">
     <div class="preview-card">
@@ -188,10 +184,7 @@ function landingReportPreview(report, hourRange) {
         <div><dt>Czas na zgłoszone problemy</dt><dd class="preview-hours">${hours}</dd><dd class="preview-period">w skali roku</dd></div>
         <div><dt>Szacowany koszt</dt><dd class="preview-cost">${esc(moneyText(report.totalHours,report.rate))}</dd><dd class="preview-period">rocznie przy ${esc(report.rate)} zł/godz.</dd></div>
       </dl>
-      <div class="preview-first"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M7 20V4m0 1h11l-2.5 3.5L18 12H7"/></svg></span><div><h3>Pierwszy krok</h3><p>${esc(nb(firstStep))}</p></div></div>
-      <ol class="preview-priorities" role="list" aria-label="Priorytety">
-        ${report.top.map((item,index)=>`<li><span class="preview-rank" aria-hidden="true">${index+1}</span><strong>${esc(nb(item.title))}</strong></li>`).join('')}
-      </ol>
+      ${landingExampleChart(report,hourRange)}
     </div>
   </section>`;
 }
@@ -235,7 +228,7 @@ function start() {
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
-        ${landingExampleChart(example,exampleHours)}
+        <div class="hero-example"></div>
         <p class="privacy">Odpowiedzi zostają w&nbsp;tej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
         <p class="author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Reguły diagnozy przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>
         ${contactHint}
@@ -317,7 +310,11 @@ function mountLanding() {
   const example = root.querySelector('[data-action="example"]');
   const heroActions = root.querySelector('.cta');
   const mobileExample = root.querySelector('.hero-example');
+  const previewCard = root.querySelector('.preview-card');
+  const chart = previewCard.querySelector('.hero-example-chart');
   function positionExample() {
+    const chartPlacement = compact.matches ? mobileExample : previewCard;
+    if (chart.parentElement !== chartPlacement) chartPlacement.append(chart);
     const placement = compact.matches ? mobileExample : heroActions;
     if (example.parentElement === placement) return;
     const focused = document.activeElement === example;

@@ -1393,19 +1393,21 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   const mobileEstimate=mobileExample.locator('.hero-example-hours');
   const mobileIntro=page.locator('.hero-text .intro-mobile');
   const desktopIntro=page.locator('.hero-text .intro-desktop');
-  const titles=await preview.locator('.preview-priorities strong').allTextContents();
-  assert.equal(titles.length,3);
   assert.equal(await preview.locator('details').count(),0);
   assert.equal(await preview.getByText('Dane fikcyjne',{exact:true}).count(),1);
   const hours=await preview.locator('.preview-hours').textContent();
   const amount=await preview.locator('.preview-cost').textContent();
+  const chartByWidth=new Map();
 
   await example.focus();
   for(const width of [1440,1024,861,860,768,390,320,1440,390]){
     await page.setViewportSize({width,height:800});
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth),`${width} px`);
     const placement=width>860?'#start .cta':'#start .hero-example';
     await page.locator(placement+' [data-action="example"]').waitFor();
+    const chart=(width>860?preview:mobileExample).getByRole('img',{name:/^Przykład:/});
+    await chart.waitFor();
+    assert.equal(await page.locator('.hero-example-chart').count(),1);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth),`${width} px`);
     assert.equal(await example.count(),1);
     assert.equal(await page.locator('[data-action="example"]').count(),1);
     assert.ok(await example.evaluate(el=>document.activeElement===el));
@@ -1414,7 +1416,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await mobileExample.isHidden());
       assert.ok(await mobileIntro.isHidden());
       assert.ok(await desktopIntro.isVisible());
-      assert.deepEqual(await preview.locator('.preview-priorities strong').allTextContents(),titles);
+      assert.ok(await chart.locator('.hero-example-summary').isHidden());
     }else{
       assert.ok(await preview.isHidden());
       assert.ok(await desktopIntro.isHidden());
@@ -1423,39 +1425,46 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours+' rocznie');
+      assert.equal(await mobileEstimate.locator('strong').innerText(),hours);
+      assert.equal(await mobileEstimate.locator('strong').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
       assert.ok((await example.boundingBox()).height>=44);
+    }
+    if(width===1440||width===390){
+      const label=await chart.getAttribute('aria-label');
+      const rows=await chart.locator('li[data-priority-id]').evaluateAll(items=>items.map(item=>{
+        const bar=item.querySelector('.hero-example-bar');
+        const track=item.querySelector('.hero-example-track');
+        const style=getComputedStyle(bar);
+        return {
+          id:item.dataset.priorityId,
+          label:item.querySelector('.hero-example-row span').textContent.replace(/\u00a0/g,' '),
+          hours:item.querySelector('.hero-example-row-hours').textContent,
+          ratio:bar.getBoundingClientRect().width/track.getBoundingClientRect().width,
+          height:bar.getBoundingClientRect().height,
+          animation:style.animationName,
+          color:style.backgroundColor,
+          hidden:item.closest('[aria-hidden=true]')!==null
+        };
+      }));
+      chartByWidth.set(width,{label,rows});
     }
   }
 
   const mobileHours=await mobileEstimate.innerText();
-  const chart=mobileExample.getByRole('img',{name:/^Przykład:/});
-  const rows=chart.locator('li[data-priority-id]');
-  assert.ok(await chart.isVisible());
-  assert.equal(await rows.count(),3);
-  const chartLabel=await chart.getAttribute('aria-label');
-  const chartRows=await rows.evaluateAll(items=>items.map(item=>{
-    const bar=item.querySelector('.hero-example-bar');
-    const track=item.querySelector('.hero-example-track');
-    return {
-      id:item.dataset.priorityId,
-      label:item.querySelector('.hero-example-row span').textContent.replace(/\u00a0/g,' '),
-      hours:item.querySelector('.hero-example-row-hours').textContent,
-      ratio:bar.getBoundingClientRect().width/track.getBoundingClientRect().width,
-      height:bar.getBoundingClientRect().height,
-      animation:getComputedStyle(bar).animationName,
-      hidden:item.closest('[aria-hidden=true]')!==null
-    };
-  }));
-  assert.ok(chartLabel.includes(mobileHours));
-  assert.deepEqual(chartRows.map(row=>row.label),['Przepisywanie danych','Zapytania od klientów','Pytania o status']);
-  assert.ok(chartRows.every(row=>chartLabel.includes(row.label+': '+row.hours)));
-  assert.ok(chartRows.every(row=>row.height===10&&row.animation==='none'&&row.hidden));
+  assert.equal(chartByWidth.get(1440).label,chartByWidth.get(390).label);
+  assert.deepEqual(chartByWidth.get(1440).rows.map(row=>row.color),chartByWidth.get(390).rows.map(row=>row.color));
   const logic=await import(pathToFileURL(path.join(app,'lib','diagnosis.mjs')).href);
   const {top}=logic.buildReport(logic.makeExample(),100);
   const maxHours=Math.max(...top.map(item=>item.hours));
-  chartRows.forEach((row,index)=>{
-    assert.ok(Math.abs(row.ratio-Math.max(.08,top[index].hours/maxHours))<.001);
-  });
+  for(const {label,rows} of chartByWidth.values()){
+    assert.ok(label.includes(mobileHours));
+    assert.deepEqual(rows.map(row=>row.label),['Przepisywanie danych','Zapytania od klientów','Pytania o status']);
+    assert.ok(rows.every(row=>label.includes(row.label+': '+row.hours)));
+    assert.ok(rows.every(row=>row.height===10&&row.animation==='none'&&row.hidden));
+    rows.forEach((row,index)=>{
+      assert.ok(Math.abs(row.ratio-Math.max(.08,top[index].hours/maxHours))<.001);
+    });
+  }
   assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
@@ -1487,9 +1496,10 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     id:card.id.replace(/^rec-/,''),
     hours:card.querySelector('.rec-value')?.textContent.replace(/ rocznie$/,'')??'Bez osobnego pomiaru'
   })));
-  assert.deepEqual(chartRows.map(({id,hours})=>({id,hours})),reportPriorities);
+  for(const {rows} of chartByWidth.values()){
+    assert.deepEqual(rows.map(({id,hours})=>({id,hours})),reportPriorities);
+  }
   assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
-  assert.deepEqual(await page.locator('.priority-flow .rec-title').allTextContents(),titles);
   await page.setViewportSize({width:1440,height:900});
   async function checkSummary(locator,fontSize){
     const metrics=await locator.first().evaluate(el=>{
