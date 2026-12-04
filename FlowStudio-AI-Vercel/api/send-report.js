@@ -4,6 +4,7 @@ const fontBundle = require('pdfmake/build/vfs_fonts');
 
 const emailPattern = /^[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[^\s@<>(),;:]+$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const appLink = 'Otwórz FlowStudio AI: https://flowstudio.krystynakulakowska.pl/';
 const attempts = new Map();
 const windowMs = 15 * 60 * 1000;
 
@@ -151,7 +152,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
     'Dotychczasowe próby: '+answerLabel('history',a.history), 'Przeszkoda: '+answerLabel('barrier',a.barrier),
     'Oczekiwania: '+answerLabel('expectations',preference.expectations), 'Termin: '+answerLabel('timing',preference.timing),
     '', 'Jak liczymy? '+calculationExplanation,
-    '', 'Kontakt: '+contact.name+' · '+contact.email+(contact.phone?' · '+contact.phone:''), 'Pełny raport jest w załączniku.'
+    '', 'Kontakt: '+contact.name+' · '+contact.email+(contact.phone?' · '+contact.phone:''), 'Pełny raport jest w załączniku.', '', appLink
   ];
   return { subject,text:lines.join('\n'),reply_to:contact.email };
 }
@@ -204,6 +205,7 @@ module.exports = async function handler(req,res) {
       subject:'Twój raport FlowStudio AI',text:[
         'Twój raport jest w załączniku. Wynik nie jest pomiarem po wdrożeniu.',
         ...(report.totalHours === null ? [] : [logic.rateAssumption]), 'Jak liczymy? '+logic.calculationExplanation,
+        '', appLink,
       ].join('\n')
     };
     const idempotency = 'flowstudio/'+crypto.createHash('sha256').update(action+'|'+recipient+'|'+input.requestId).digest('hex');

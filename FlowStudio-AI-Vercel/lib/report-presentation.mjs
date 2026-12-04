@@ -403,7 +403,7 @@ function allDayEntry(day, title, description, now, uid) {
   const followingDay = new Date(day);
   followingDay.setDate(followingDay.getDate() + 1);
   const timestamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  return ['BEGIN:VEVENT', 'UID:' + uid + '@flowstudio-ai-navy.vercel.app', 'DTSTAMP:' + timestamp,
+  return ['BEGIN:VEVENT', 'UID:' + uid + '@flowstudio.krystynakulakowska.pl', 'DTSTAMP:' + timestamp,
     'DTSTART;VALUE=DATE:' + start, 'DTEND;VALUE=DATE:' + localCalendarDate(followingDay),
     'SUMMARY:' + calendarText(title), 'DESCRIPTION:' + calendarText(description), 'END:VEVENT'];
 }

@@ -4,7 +4,7 @@
 
 FlowStudio AI pomaga osobom prowadzącym małe firmy oszacować, ile czasu pochłaniają powtarzalne problemy, i ustalić, od którego usprawnienia zacząć.
 
-[Otwórz aplikację](https://flowstudio-ai-navy.vercel.app)
+[Otwórz aplikację](https://flowstudio.krystynakulakowska.pl/)
 
 ## Jak to działa
 
@@ -45,7 +45,7 @@ Silnik reguł działa w przeglądarce. Przeglądarka generuje też PDF do pobran
 
 - Odpowiedzi i postęp diagnozy zapisują się w tej przeglądarce. Wysyłka do AI, wysyłka raportu na własny adres i przekazanie prośby o rozmowę mają oddzielne zgody i podgląd przekazywanych danych.
 - Na stronie startowej przycisk „Usuń zapisaną diagnozę z tej przeglądarki” pozwala usunąć lokalny zapis diagnozy po potwierdzeniu.
-- Strona [Prywatność](FlowStudio-AI-Vercel/prywatnosc.html) opisuje cele wysyłki, odbiorców, okres przechowywania, prawa użytkownika oraz sposób usunięcia lokalnego zapisu.
+- Strona [Prywatność](https://flowstudio.krystynakulakowska.pl/prywatnosc.html) opisuje cele wysyłki, odbiorców, okres przechowywania, prawa użytkownika oraz sposób usunięcia lokalnego zapisu.
 - Vercel Web Analytics zbiera statystyki odwiedzin bez ciasteczek. Aplikacja przekazuje wirtualne adresy etapów bez parametrów, fragmentów, numeru pytania, odpowiedzi i danych formularzy. Skrypt Vercel może osobno zarejestrować adres strony odsyłającej, jeśli przeglądarka go udostępni.
 - Konfiguracja wdrożenia ustawia nagłówki `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` i `Permissions-Policy`. Funkcje wysyłające dane weryfikują pochodzenie i rozmiar żądania oraz zgodę.
 
