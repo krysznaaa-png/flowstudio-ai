@@ -36,5 +36,8 @@ jobs:
       - name: Testy silnika
         run: npm run test:engine
 
+      - name: Testy katalogu praktyk AI
+        run: npm run test:ai
+
       - name: Testy integracyjne i przeglądarkowe
         run: node --test tests/flowstudio-ai.test.cjs

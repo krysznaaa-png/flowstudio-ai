@@ -2,6 +2,7 @@
 
 const { createAiGuard, validAiInput, boundedText } = require('../lib/ai-request.cjs');
 
+const AI_MODEL = 'gpt-4.1-mini';
 const readAiInput = createAiGuard(input => validAiInput(input) &&
   boundedText(input.priorityTitle, 120) && boundedText(input.industry, 120));
 
@@ -60,7 +61,7 @@ module.exports = async function starterKit(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
       body: JSON.stringify({
-        model: 'gpt-4.1-mini', store: false, max_output_tokens: 3000, instructions,
+        model: AI_MODEL, temperature: 0.2, store: false, max_output_tokens: 3000, instructions,
         input: [{ role: 'user', content: JSON.stringify(sharedInput) }],
         text: { format: { type: 'json_schema', name: 'flowstudio_starter_kit', strict: true, schema } },
       }),

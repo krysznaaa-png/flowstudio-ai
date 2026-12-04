@@ -9,6 +9,8 @@ function validAiInput(input) {
     !Array.isArray(input.steps) || input.steps.length < 1 || input.steps.length > 12) return false;
   if (!Array.isArray(input.existingPriorities) || input.existingPriorities.length > 3 ||
     !input.existingPriorities.every(title => boundedText(title, 120))) return false;
+  if (Object.hasOwn(input, 'profile') &&
+    (!input.profile || typeof input.profile !== 'object' || Array.isArray(input.profile))) return false;
 
   const ids = new Set();
   for (const step of input.steps) {
@@ -24,7 +26,7 @@ function validAiInput(input) {
     Array.isArray(followUp.questions) && Array.isArray(followUp.answers);
 }
 
-function createAiGuard(validInput) {
+function createAiGuard(validInput, { requiresOpenAi = true } = {}) {
   const attempts = new Map();
   const windowMs = 15 * 60 * 1000;
 
@@ -83,7 +85,7 @@ function createAiGuard(validInput) {
     if (!body || body.consent !== true || !validInput(body.input)) {
       return reject(400, 'Potwierdź zgodę i sprawdź opis procesu.');
     }
-    if (!process.env.OPENAI_API_KEY) return reject(503, 'Nie skonfigurowano OpenAI.');
+    if (requiresOpenAi && !process.env.OPENAI_API_KEY) return reject(503, 'Nie skonfigurowano OpenAI.');
     if (!allowAttempt(req)) return reject(429, 'Za dużo prób. Spróbuj ponownie za kwadrans.');
     return body.input;
   };
