@@ -228,12 +228,18 @@ function start() {
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
-        <div class="hero-example"></div>
         <p class="privacy">Odpowiedzi zostają w&nbsp;tej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
         <p class="author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Reguły diagnozy przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>
         ${contactHint}
       </div>
       ${landingReportPreview(example,exampleHours)}
+    </div>
+  </section>
+
+  <section id="wynik" class="landing-result" aria-labelledby="h-wynik">
+    <div class="wrap">
+      <h2 id="h-wynik">Tak wygląda wynik</h2>
+      <div class="hero-example"></div>
     </div>
   </section>
 
@@ -312,17 +318,36 @@ function mountLanding() {
   const mobileExample = root.querySelector('.hero-example');
   const previewCard = root.querySelector('.preview-card');
   const chart = previewCard.querySelector('.hero-example-chart');
+  // Gdy zmiana szerokości ukrywa sekcję z przyciskiem, przeglądarka zdejmuje z niego fokus,
+  // zanim przeniesiemy go w nowe miejsce – zapamiętujemy to, żeby fokus wrócił.
+  let restoreExampleFocus = false;
+  example.addEventListener('focusout', event => {
+    restoreExampleFocus = !event.relatedTarget && example.offsetParent === null;
+  }, {signal});
+  example.addEventListener('focusin', () => { restoreExampleFocus = false; }, {signal});
   function positionExample() {
     const chartPlacement = compact.matches ? mobileExample : previewCard;
     if (chart.parentElement !== chartPlacement) chartPlacement.append(chart);
     const placement = compact.matches ? mobileExample : heroActions;
     if (example.parentElement === placement) return;
-    const focused = document.activeElement === example;
+    const focused = document.activeElement === example || restoreExampleFocus;
     placement.append(example);
+    restoreExampleFocus = false;
     if (focused) example.focus({preventScroll:true});
   }
   positionExample();
   compact.addEventListener('change',positionExample,{signal});
+
+  let chartObserver;
+  if (!reducedMotion.matches && 'IntersectionObserver' in window) {
+    mobileExample.classList.add('await-visible');
+    chartObserver = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      mobileExample.classList.add('is-visible');
+      chartObserver.disconnect();
+    }, {threshold:.35});
+    chartObserver.observe(mobileExample);
+  }
 
   const footer = document.querySelector('body > footer');
   const previousFooter = footer.innerHTML;
@@ -330,6 +355,7 @@ function mountLanding() {
 
   return () => {
     controller.abort();
+    chartObserver?.disconnect();
     navigation.remove();
     footer.innerHTML = previousFooter;
     document.body.classList.remove('landing');

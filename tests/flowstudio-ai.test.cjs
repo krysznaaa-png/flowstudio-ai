@@ -1389,7 +1389,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   assert.equal(await profile.locator('img').getAttribute('src'),'assets/krystyna.jpg');
   assert.match(await profile.innerText(),/Reguły diagnozy przygotowała Krystyna Kułakowska, Senior System Analyst/);
   const preview=page.locator('#raport');
-  const mobileExample=page.locator('#start .facts + .hero-example');
+  const mobileExample=page.locator('#wynik .hero-example');
   const mobileEstimate=mobileExample.locator('.hero-example-hours');
   const mobileIntro=page.locator('.hero-text .intro-mobile');
   const desktopIntro=page.locator('.hero-text .intro-desktop');
@@ -1402,7 +1402,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await example.focus();
   for(const width of [1440,1024,861,860,768,390,320,1440,390]){
     await page.setViewportSize({width,height:800});
-    const placement=width>860?'#start .cta':'#start .hero-example';
+    const placement=width>860?'#start .cta':'#wynik .hero-example';
     await page.locator(placement+' [data-action="example"]').waitFor();
     const chart=(width>860?preview:mobileExample).getByRole('img',{name:/^Przykład:/});
     await chart.waitFor();
@@ -1428,6 +1428,10 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.equal(await mobileEstimate.locator('strong').innerText(),hours);
       assert.equal(await mobileEstimate.locator('strong').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
       assert.ok((await example.boundingBox()).height>=44);
+      assert.ok(await page.locator('#start .eyebrow').isHidden());
+      assert.equal(await page.locator('#wynik h2').innerText(),'Tak wygląda wynik');
+      const resultTop=await page.locator('#wynik').evaluate(el=>el.getBoundingClientRect().top+scrollY-innerHeight);
+      assert.ok(resultTop>=0,`Sekcja wyniku zaczyna się ${resultTop} px przed końcem pierwszego ekranu przy ${width} px`);
     }
     if(width===1440||width===390){
       const label=await chart.getAttribute('aria-label');
