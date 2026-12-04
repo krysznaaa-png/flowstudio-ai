@@ -565,7 +565,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.getByText('Wysłano punkt 1: '+report.top[0].title,{exact:true}).waitFor();
     assert.match(sentMail[0].subject,/ · pkt 1$/);
     await button('Wróć do raportu').click();
-    assert.equal(await button('Prośba o punkt 1 wysłana').count(),2);
+    assert.equal(await button('Prośba o punkt 1 wysłana').count(),1);
     await page.locator('[data-action=pick-priority]').nth(1).click();
     await button('Poproś o rozmowę o punkcie 2').first().click();
     assert.equal(await page.locator('input[name=mail-consent]').isChecked(),false);
@@ -1476,7 +1476,9 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     return [width,height,getComputedStyle(element).borderRadius];
   }),[120,120,'50%']);
   assert.ok((await booking.boundingBox()).height>=44);
-  await navigation.getByRole('link',{name:'Jak to działa',exact:true}).click();
+  assert.ok(await navigation.isHidden(),'Na telefonie bez nawigacji przy logo');
+  await page.locator('.scroll-cue').click();
+  assert.ok(Math.abs(await page.locator('#wynik').evaluate(el=>el.getBoundingClientRect().top))<=1);
   assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   const footer=page.getByRole('contentinfo');
   await footer.scrollIntoViewIfNeeded();
