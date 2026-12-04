@@ -132,14 +132,44 @@ const landingIndustry = {
   other: 'firma'
 };
 
-function landingExampleSummary(report, hours) {
+const landingPriorityLabels = {
+  inquiries: 'Zapytania od klientów',
+  copying: 'Przepisywanie danych',
+  roles: 'Podział obowiązków',
+  invoices: 'Faktury i rozliczenia',
+  schedule: 'Grafik i terminy',
+  visibility: 'Wyniki firmy',
+  status: 'Pytania o status',
+  owner: 'Wiedza w jednej głowie',
+  independence: 'Zależność od właściciela',
+  'source-order': 'Jedno miejsce na dane'
+};
+
+function landingExampleChart(report, hours) {
   const {team, industry} = report.answers;
   const size = team === 'solo' ? '1 osoba' : answerLabel('team',team).toLowerCase() + ' osób';
+  const company = landingIndustry[industry] + ', ' + size;
+  const maxHours = Math.max(0,...report.top.map(item=>item.hours ?? 0));
+  const rows = report.top.map(item=>({
+    id: item.id,
+    label: landingPriorityLabels[item.id] ?? item.title,
+    hours: hoursText(item.hours),
+    width: maxHours ? Math.max(8,100 * (item.hours ?? 0) / maxHours) : 8
+  }));
+  const chartLabel = ['Przykład: '+hours+' rocznie',company,...rows.map(row=>row.label+': '+row.hours)].join('; ');
+
   return `<div class="hero-example">
-    <div class="hero-example-copy">
-      <p class="hero-example-label">Przykład</p>
-      <p class="hero-example-hours">${esc(hours)} rocznie</p>
-      <p class="hero-example-company">${esc(landingIndustry[industry])}, ${esc(size)}</p>
+    <div class="hero-example-chart" role="img" aria-label="${esc(chartLabel)}">
+      <div aria-hidden="true">
+        <p class="hero-example-label">Przykład · ${esc(company)}</p>
+        <p class="hero-example-hours">${esc(hours)} rocznie</p>
+        <ul class="hero-example-rows">
+          ${rows.map(row=>`<li data-priority-id="${esc(row.id)}">
+            <div class="hero-example-row"><span>${esc(nb(row.label))}</span><span class="hero-example-row-hours">${esc(row.hours)}</span></div>
+            <div class="hero-example-track"><div class="hero-example-bar" style="--bar-width:${row.width}%"></div></div>
+          </li>`).join('')}
+        </ul>
+      </div>
     </div>
   </div>`;
 }
@@ -201,11 +231,11 @@ function start() {
         <p class="eyebrow">Diagnoza procesów dla małych firm</p>
         <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
         <p class="intro intro-desktop">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
-        <p class="intro intro-mobile">Dostaniesz szacunek godzin i&nbsp;kosztu oraz 3 priorytety na start.</p>
+        <p class="intro intro-mobile">Dostaniesz szacunek godzin i&nbsp;kosztu oraz 3&nbsp;priorytety na start.</p>
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
-        ${landingExampleSummary(example,exampleHours)}
+        ${landingExampleChart(example,exampleHours)}
         <p class="privacy">Odpowiedzi zostają w&nbsp;tej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
         <p class="author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Reguły diagnozy przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>
         ${contactHint}
