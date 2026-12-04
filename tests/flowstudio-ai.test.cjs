@@ -1629,7 +1629,10 @@ test('stopka nie przeskakuje, zanim skrypt narysuje stronę', async t=>{
     let release;
     const gate=new Promise(resolve=>{release=resolve;});
     await page.route('**/lib/app.mjs',async route=>{await gate;await route.continue();});
-    await page.goto(origin,{waitUntil:'domcontentloaded'});
+    // Skrypt modułu wstrzymuje DOMContentLoaded, więc czekamy tylko na HTML i arkusz stylów.
+    await page.goto(origin,{waitUntil:'commit'});
+    await page.waitForFunction(()=>document.querySelector('body > footer')&&
+      [...document.styleSheets].some(sheet=>sheet.href?.endsWith('/assets/app.css')));
     assert.equal(await page.locator('#app').evaluate(main=>main.childElementCount),0);
     const footer=await page.locator('body > footer').boundingBox();
     assert.ok(footer.y>=viewport.height,`stopka poza ekranem przed narysowaniem strony przy ${viewport.width} px`);
