@@ -92,7 +92,7 @@ async function buildPdf(report, logic, example, requestTime, compact = false) {
   const conditions = [...new Set(report.top.flatMap(item => item.conditions))];
   const content = [
     { text:'FlowStudio AI',style:'brand' },
-    { text:'Twoja diagnoza firmy',style:'title' },
+    { text:'Diagnoza Twojej firmy',style:'title' },
     ...(example ? [{text:'Przykład fikcyjny',bold:true}] : []),
     report.totalHours===null
       ? { text:noTimeEstimate,fontSize:15,margin:[0,1,0,2] }

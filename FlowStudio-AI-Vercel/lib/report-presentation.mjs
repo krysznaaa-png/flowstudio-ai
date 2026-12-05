@@ -291,7 +291,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         margin: [0, 0, 0, 6],
       },
       ...(example ? [{ text: 'Przykład fikcyjny', color: green, bold: true, margin: [0, 0, 0, 3] }] : []),
-      { text: 'Twoja diagnoza firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 5] },
+      { text: 'Diagnoza Twojej firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 5] },
       report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
         { text: annualCostLabel, color: muted, fontSize: 10 },
         { text: annualHeadline(report), color: loss, fontSize: 34, bold: true, margin: [0, 0, 0, 4] },

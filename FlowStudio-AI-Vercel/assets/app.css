@@ -665,3 +665,32 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 @media (prefers-reduced-motion: reduce) {
   .landing *,.landing *::before,.landing *::after { animation: none !important; transition: none !important; }
 }
+
+/* Porządki: ankieta, raport i strona główna */
+.question-topic{margin:0 0 6px;color:var(--green);font-size:14px;font-weight:700}
+.method-note{margin:10px 0 0;font-size:14px}
+.method-note>summary{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.method-note>div{color:var(--muted);padding-bottom:4px}
+.card.ai-panel{margin:20px 0 0;padding:clamp(18px,3vw,28px);border:1px solid var(--rule);background:var(--sheet)}
+.card.ai-panel h2{font-size:clamp(20px,2.4vw,24px);margin:0 0 6px}
+.help .priority-picker{margin:0 0 12px;padding-top:0;border-top:0}
+.picker-label{margin:0;font-weight:700}
+.profile-role{margin:4px 0 0}
+.landing .hero-example-cost{margin-top:4px;font-size:14px;color:var(--muted)}
+.landing .hero-example-cost strong{color:var(--ink)}
+.landing .scroll-cue{display:none}
+.landing .booking-cta{display:inline-flex;text-decoration:none}
+@media (max-width: 860px){
+  .question h1{font-size:22px;line-height:1.2}
+  .landing .landing-nav{display:none}
+  .landing #start{align-items:flex-start;padding-block:max(32px,10svh) 72px}
+  .landing .scroll-cue{display:inline-flex;align-items:center;gap:6px;position:absolute;left:50%;bottom:16px;transform:translateX(-50%);min-height:44px;padding-inline:12px;color:var(--landing-forest);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+  .landing > main > section{padding-block:48px}
+  .landing #wynik{padding-block:48px 0}
+  .landing #jak{padding-top:48px}
+  .landing .booking-cta{width:100%;justify-content:center;min-height:54px}
+}
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference){
+  .landing .scroll-cue span{animation:landing-cue 1.6s ease-in-out 2}
+  @keyframes landing-cue{50%{transform:translateY(4px)}}
+}

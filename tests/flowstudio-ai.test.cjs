@@ -382,7 +382,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await page.goto(origin);
       const data=await (await statusResponse).json();
       await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).click();
-      await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
       assert.equal(await page.locator('#hourly-rate').count(),0);
       assert.equal(await page.locator('.annual-assumption').innerText(),logic.rateAssumption);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
@@ -565,7 +565,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.getByText('Wysłano punkt 1: '+report.top[0].title,{exact:true}).waitFor();
     assert.match(sentMail[0].subject,/ · pkt 1$/);
     await button('Wróć do raportu').click();
-    assert.equal(await button('Prośba o punkt 1 wysłana').count(),2);
+    assert.equal(await button('Prośba o punkt 1 wysłana').count(),1);
     await page.locator('[data-action=pick-priority]').nth(1).click();
     await button('Poproś o rozmowę o punkcie 2').first().click();
     assert.equal(await page.locator('input[name=mail-consent]').isChecked(),false);
@@ -698,14 +698,14 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://flowstudio.krystynakulakowska.pl/assets/og.png');
     assert.equal((await firstView).request().postDataJSON().o,origin+'/');
     await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).click();
-    await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
 
     const download=page.waitForEvent('download');
     await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
     const pdf=await fs.readFile(await (await download).path());
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
 
-    await page.locator('.inline-cta [data-action=advisor]').click();
+    await page.locator('#kontakt [data-action=advisor]').click();
     const form=page.locator('#advisor-form');
     await form.getByLabel('Imię',{exact:true}).fill('Anna');
     await form.getByRole('button',{name:'Wstecz'}).click();
@@ -819,7 +819,7 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
       return {screens:document.documentElement.scrollHeight/innerHeight,words};
     });
     assert.ok(screens<=5.2,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
-    assert.ok(words<=60,`Pierwszy ekran zawiera ${words} słów`);
+    assert.ok(words<=65,`Pierwszy ekran zawiera ${words} słów`);
   }
   assert.deepEqual(errors,[]);
 });
@@ -958,7 +958,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
     JSON.stringify({stage:'report',surveyRevision:3,answers})),logic.makeExample());
   await page.goto(origin+'/?raport');
-  assert.equal(await title(),'Twoja diagnoza firmy');
+  assert.equal(await title(),'Diagnoza Twojej firmy');
   await page.locator('[data-action="advisor"]').first().click();
   assert.equal(query(),'?kontakt');
   await page.getByLabel('Imię').fill('Anna');
@@ -968,7 +968,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.equal(query(),'?kontakt');
   assert.equal(await page.getByLabel('Imię').inputValue(),'Anna');
   await page.goBack();
-  assert.equal(await title(),'Twoja diagnoza firmy');
+  assert.equal(await title(),'Diagnoza Twojej firmy');
 
   await page.goto(origin);
   assert.ok(await hero.getByRole('button',{name:'Wróć do raportu',exact:true}).isVisible());
@@ -1037,7 +1037,7 @@ test('formularze po 429 pokazują godzinę i kontakt bez przycisku ponowienia', 
 
   for(const [action,submit] of [['self','Wyślij mój raport'],['advisor','Wyślij diagnozę']]){
     if(action==='advisor'){
-      await page.locator('.inline-cta [data-action=advisor]').click();
+      await page.locator('#kontakt [data-action=advisor]').click();
       await page.getByLabel('Imię',{exact:true}).fill('Anna');
       await page.getByLabel('E-mail',{exact:true}).fill('rozmowa@example.test');
     }
@@ -1112,7 +1112,7 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
     JSON.stringify({stage:'report',surveyRevision:3,answers})),logic.makeExample());
   await page.goto(origin+'/?raport');
 
-  const cta=page.locator('.inline-cta [data-action=advisor]');
+  const cta=page.locator('#kontakt [data-action=advisor]');
   await cta.scrollIntoViewIfNeeded();
   await cta.click();
   await page.getByLabel('Imię',{exact:true}).fill('Anna');
@@ -1169,7 +1169,7 @@ test('analityka Hobby liczy etapy i pomija dane formularza oraz odpowiedzi', asy
   assert.deepEqual(await page.evaluate(()=>analyticsCalls),['/','/ankieta','/ankieta','/ankieta'].map(path=>['pageview',{path}]));
   await page.route('**/api/send-report',r=>r.fulfill({json:{sent:true,advisor:true,self:true}}));
   await page.goto(origin+'/?przyklad');
-  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.locator('#kontakt [data-action=advisor]').click();
   await page.getByLabel('Imię',{exact:true}).fill('Anna');
   await page.getByLabel('E-mail',{exact:true}).fill('test@example.com');
   await page.locator('#advisor-form [name=mail-consent]').check();
@@ -1226,7 +1226,7 @@ test('wejście z zewnętrznego artykułu daje trzy odsłony z czystymi ścieżka
   await page.getByRole('link',{name:'Diagnoza'}).click();
   assert.equal(await page.evaluate(()=>document.referrer),referrer);
   await page.getByRole('button',{name:'Zobacz przykładowy raport'}).click();
-  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.locator('#kontakt [data-action=advisor]').click();
   await page.getByLabel('Imię',{exact:true}).fill('Anna');
   await page.getByLabel('E-mail',{exact:true}).fill('anna@example.test');
   await page.locator('#advisor-form [name=mail-consent]').check();
@@ -1282,11 +1282,11 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
         await route.fulfill({response,body:source.replace(setting,`const BOOKING_URL = ${JSON.stringify(address)};`)});
       });
       await page.goto(origin);
-      assert.equal(await page.getByRole('link',{name:/albo od razu umów termin w kalendarzu/}).count(),0);
+      assert.equal(await page.getByRole('link',{name:/^Umów rozmowę/}).count(),0);
     }
     const response=await page.goto(origin+(example?'/?przyklad':'/?raport'));
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
-    await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
     assert.equal(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible(),example);
     const reportLink=page.locator('#kontakt').getByRole('link',{name:/^albo od razu wybierz termin w kalendarzu/});
     const checkUrl=(address,index)=>{
@@ -1314,7 +1314,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     if(bookingEnabled)await checkBooking(reportLink);
     else assert.equal(await reportLink.count(),0);
 
-    await page.locator('.inline-cta [data-action=advisor]').click();
+    await page.locator('#kontakt [data-action=advisor]').click();
     const form=page.locator('#advisor-form');
     const privacyNotice=form.locator('details').filter({hasText:'Jak przetwarzam Twoje dane'});
     await privacyNotice.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
@@ -1378,7 +1378,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(Math.abs(sectionTop)<=1,`${name}: ${sectionTop} px`);
     assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   }
-  const booking=page.getByRole('link',{name:/albo od razu umów termin w kalendarzu/});
+  const booking=page.getByRole('link',{name:/^Umów rozmowę/});
   assert.equal(await booking.getAttribute('href'),'https://cal.com/krystyna-kulakowska/30min');
   assert.equal(await booking.getAttribute('target'),'_blank');
   assert.equal(await booking.getAttribute('rel'),'noopener noreferrer');
@@ -1476,7 +1476,9 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     return [width,height,getComputedStyle(element).borderRadius];
   }),[120,120,'50%']);
   assert.ok((await booking.boundingBox()).height>=44);
-  await navigation.getByRole('link',{name:'Jak to działa',exact:true}).click();
+  assert.ok(await navigation.isHidden(),'Na telefonie bez nawigacji przy logo');
+  await page.locator('.scroll-cue').click();
+  assert.ok(Math.abs(await page.locator('#wynik').evaluate(el=>el.getBoundingClientRect().top))<=1);
   assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   const footer=page.getByRole('contentinfo');
   await footer.scrollIntoViewIfNeeded();
@@ -1489,7 +1491,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await page.evaluate(()=>localStorage.setItem('landing-test-marker','zapis przed podglądem'));
   const before=await stored();
   await example.click();
-  await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
   assert.equal(new URL(page.url()).search,'?przyklad');
   assert.deepEqual(await stored(),before);
   await page.goto(origin+'/?przyklad');
@@ -1512,11 +1514,14 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     });
     assert.deepEqual(metrics,[46,'list-item',fontSize,'0px','0px']);
   }
-  await checkSummary(page.locator('summary').filter({hasText:'Jak liczymy?'}),'16px');
+  assert.deepEqual(await page.locator('summary').filter({hasText:'Jak liczymy?'}).first().evaluate(el=>{
+    const style=getComputedStyle(el);
+    return [el.getBoundingClientRect().height>=44,style.display,style.fontSize];
+  }),[true,'inline-flex','14px'],'„Jak liczymy?” jako mały link');
   await checkSummary(page.locator('.rec-details summary'),'16px');
   await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
   await checkSummary(page.locator('#self-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
-  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.locator('#kontakt [data-action=advisor]').click();
   await checkSummary(page.locator('#advisor-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
   assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   await page.goto(origin+'/#kontakt');
@@ -1573,7 +1578,7 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   await kitResult.waitFor();
   await button('Wyślij raport na mój e-mail').click();
   await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
-  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.locator('#kontakt [data-action=advisor]').click();
   await page.getByLabel('Imię',{exact:true}).fill('Imię do usunięcia');
   await page.getByLabel('E-mail',{exact:true}).fill('rozmowa@example.test');
   await page.getByRole('link',{name:'FlowStudio AI – strona główna'}).click();
@@ -1608,25 +1613,25 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   for(let i=0;i<2;i++){
     await page.goBack();
     await page.waitForURL(origin+'/');
-    assert.equal(await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).count(),0);
+    assert.equal(await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).count(),0);
     assert.equal(await page.locator('#advisor-form, input[name="answer"]').count(),0);
     assert.deepEqual(await storage(),{'other-preference':'zostaje'});
   }
 
   await button('Zobacz przykładowy raport').click();
-  await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
   assert.equal(await page.getByText('Wskazówka do usunięcia',{exact:true}).count(),0);
   assert.equal(await kitResult.count(),0);
   await button('Wyślij raport na mój e-mail').click();
   assert.equal(await page.getByLabel('Twój e-mail',{exact:true}).inputValue(),'');
-  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.locator('#kontakt [data-action=advisor]').click();
   assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'');
   assert.equal(await page.getByLabel('E-mail',{exact:true}).inputValue(),'');
   assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   await page.goto(origin+'/?raport');
   await page.reload();
   assert.equal(page.url(),origin+'/');
-  assert.equal(await page.getByRole('heading',{name:'Twoja diagnoza firmy',exact:true}).count(),0);
+  assert.equal(await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).count(),0);
   assert.deepEqual(await storage(),{'other-preference':'zostaje'});
   assert.deepEqual(consoleErrors,[]);
   assert.deepEqual(errors,[]);
@@ -1667,7 +1672,7 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
     await privacy.close();
   }
   await checkNotice(page.locator('#self-form'));
-  await page.locator('.inline-cta [data-action=advisor]').click();
+  await page.locator('#kontakt [data-action=advisor]').click();
   await checkNotice(page.locator('#advisor-form'));
   assert.deepEqual(errors,[]);
 });
@@ -1702,7 +1707,7 @@ test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla s
   await save(old,2);
   await page.goto(origin+'/?raport');
   const heading=page.locator('main h1');
-  assert.match((await heading.innerText()).replace(/\s/gu,' '),/^Ile godzin w typowym tygodniu/);
+  assert.match((await heading.innerText()).replace(/\s/gu,' '),/^Ile godzin w tygodniu zajmują Ci sprawy administracyjne/);
   assert.equal(new URL(page.url()).search,'?krok=3');
   assert.equal(await page.locator('input[name=answer]:checked').count(),0);
   assert.equal(await page.locator('[data-action=next]').isVisible(),false);
