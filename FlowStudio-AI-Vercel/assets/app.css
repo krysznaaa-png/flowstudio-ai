@@ -841,3 +841,21 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 .help .contact-alt .text-link{display:inline;min-height:0;padding:0;font-size:inherit;vertical-align:baseline}
 .landing .hero-example-row>span:first-child{text-wrap:pretty;min-width:0}
 .landing .hero-example-start{margin-top:18px}
+
+/* Kwota: długie kwoty mniejsze, „rocznie” jako mała etykieta (nie osierocone duże słowo) */
+.annual-amount{white-space:nowrap}
+.annual-amount-long{font-size:.8em}
+.annual-value small{font:600 15px/1.3 var(--text);color:var(--muted);letter-spacing:0;white-space:nowrap}
+
+/* Telefon: hero domknięty na pierwszym ekranie, jeden rytm odstępów */
+@media (max-width:767px){:root{--space-section:48px}}
+@media (max-width:860px){
+  .landing #start{display:flex;flex-direction:column;min-height:calc(100svh - 60px - env(safe-area-inset-top,0px) - 16px);padding-block:var(--space-section)}
+  .landing #start > .wrap{margin-block:auto}
+  .landing #wynik{padding-top:var(--space-section)}
+  .landing #wynik h2{margin-bottom:var(--space-heading)}
+}
+@media (max-width:860px){
+  /* zaufanie zamiast pustki: kto przygotował reguły, pod paskiem faktów */
+  .landing .hero-text .author{display:flex;justify-content:center;margin-top:24px}
+}
