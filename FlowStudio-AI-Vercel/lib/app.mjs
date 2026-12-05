@@ -246,7 +246,7 @@ function start() {
       <p class="intro">Odpowiedz na kilka pytań i&nbsp;zobacz, od której zmiany warto zacząć.</p>
       <ol class="landing-steps">
         <li><span aria-hidden="true">1</span><div><h3>Opowiedz o&nbsp;firmie</h3><p>Wskaż, co się powtarza i&nbsp;ile czasu zajmuje.</p></div></li>
-        <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz, ile to kosztuje i&nbsp;co zmienić najpierw.</p></div></li>
+        <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz, ile czasu i&nbsp;pieniędzy tracisz i&nbsp;od czego zacząć.</p></div></li>
         <li><span aria-hidden="true">3</span><div><h3>Zrób pierwszy krok</h3><p>Wybierz usprawnienie na ten tydzień.</p></div></li>
       </ol>
     </div>
@@ -258,10 +258,10 @@ function start() {
       <div class="bio">
         <div class="bio-heading">
           <h2 id="h-autorka">Porozmawiajmy o&nbsp;Twojej firmie</h2>
-          <p class="role">Krystyna Kułakowska, analityczka biznesowa</p>
+          <p class="role"><strong>Krystyna Kułakowska</strong><span>analityczka biznesowa</span></p>
         </div>
         <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. ${savedResult?'Masz już wynik, więc mogę się przygotować do rozmowy.':'Rozmowę umówisz po raporcie, więc przyjdę przygotowana.'}</p>
-        ${savedResult?'<p class="landing-booking"><button type="button" class="btn p booking-cta" data-action="talk-result">Umów rozmowę o&nbsp;swoim wyniku</button></p>':'<p class="talk-alt">Wolisz od razu porozmawiać? Napisz na <a href="'+esc(publicAdvisorContact.linkedIn)+'" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (otwiera się w nowej karcie)</span></a>.</p>'}
+        ${savedResult?'<p class="landing-booking"><button type="button" class="btn p booking-cta" data-action="talk-result">Umów rozmowę o&nbsp;swoim wyniku</button></p>':''}
       </div>
     </div>
   </section>
@@ -281,8 +281,8 @@ function start() {
     <div class="wrap">
       <h2 class="close" id="h-koniec">Sprawdź swoją firmę w&nbsp;5&nbsp;minut</h2>
       <div class="close-row">
-        <p>Bez logowania. Na końcu dostajesz do 3 priorytetów i&nbsp;raport PDF do pobrania.</p>
-        ${landingStartButton()}
+        <p>${saved?.stage==='report'?'Twój raport jest zapisany w&nbsp;tej przeglądarce.':saved?'Twoje odpowiedzi są zapisane w&nbsp;tej przeglądarce.':'Bez logowania. Na końcu dostajesz do 3 priorytetów i&nbsp;raport PDF do pobrania.'}</p>
+        ${saved?'<button type="button" class="btn p" data-action="resume">'+(saved.stage==='report'?'Wróć do raportu':'Dokończ diagnozę')+icon('move-right')+'</button>':landingStartButton()}
       </div>
     </div>
   </section>`;

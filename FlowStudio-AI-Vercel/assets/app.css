@@ -886,3 +886,12 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 @media (min-width:861px){.landing .bio{grid-column:5/span 7}.landing #autorka .who{grid-column:1/span 4}}
 .landing .bio .intro{margin-bottom:0}
 .landing #autorka .talk-alt{margin-top:var(--space-block)}
+
+/* Podpis: nazwisko wyróżnione, stanowisko lżej */
+.landing .role strong{display:block;font-weight:700;color:#fff}
+.landing .role span{display:block;font-weight:400;color:var(--band-light)}
+@media (max-width:860px){
+  .landing .landing-steps{gap:12px}
+  .landing #autorka{padding-bottom:var(--space-block)}
+  .landing #autorka .bio .intro:last-child{margin-bottom:var(--space-block)}
+}
