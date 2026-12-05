@@ -1325,16 +1325,19 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await page.locator('#start .eyebrow').isHidden());
       assert.equal(await page.locator('#wynik h2').innerText(),'Tak wygląda wynik');
       const spacing=await page.evaluate(()=>{
+        window.scrollTo(0,0);
         const box=selector=>document.querySelector(selector).getBoundingClientRect();
-        const start=document.querySelector('#start');
-        return {cue:Math.round(box('.scroll-cue').top-box('#start .facts').bottom),
-          startBottom:box('#start').bottom,resultTop:box('#wynik').top,
-          padding:getComputedStyle(start).paddingBottom,minHeight:getComputedStyle(start).minHeight};
+        const band=selector=>getComputedStyle(document.querySelector(selector)).backgroundColor;
+        return {cueBottom:box('.scroll-cue').bottom,factsBottom:box('#start .facts').bottom,
+          resultTop:box('#wynik').top+scrollY,screen:innerHeight,
+          start:band('#start'),result:band('#wynik'),closing:band('#koniec'),
+          padding:getComputedStyle(document.querySelector('#jak')).paddingTop};
       });
-      assert.equal(spacing.cue,40,`Link „Tak wygląda wynik” stoi ${spacing.cue} px pod paskiem faktów przy ${width} px`);
-      assert.ok(spacing.resultTop>=spacing.startBottom);
-      assert.equal(spacing.padding,width>=768?'128px':'88px');
-      assert.equal(spacing.minHeight,'0px');
+      assert.ok(spacing.cueBottom<=spacing.screen&&spacing.cueBottom>spacing.factsBottom,`Link „Tak wygląda wynik” poza pierwszym ekranem przy ${width} px`);
+      assert.ok(spacing.resultTop>=spacing.screen-1,`Sekcja wyniku zaczyna się ${spacing.screen-spacing.resultTop} px przed końcem pierwszego ekranu przy ${width} px`);
+      assert.notEqual(spacing.result,spacing.start);
+      assert.notEqual(spacing.closing,spacing.start);
+      assert.equal(spacing.padding,width>=768?'96px':'64px');
     }
     if(width===1440||width===390){
       const label=await chart.getAttribute('aria-label');

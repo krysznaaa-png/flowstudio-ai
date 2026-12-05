@@ -335,7 +335,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   main{width:100%;margin:0}
   .card{box-shadow:none;padding:12px;break-inside:avoid}
   .rec{break-inside:avoid}
-  .dependence-zone,.dependence-marker,.annual-value,.rec-node{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dependence-zone,.dependence-marker,.annual-value,.annual-amount,.rec-node{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .recommendations details.extra{border:0;padding:0}
   .recommendations details.extra>summary{display:none}
   .recommendations details.extra:not([open])>div{display:block!important}
@@ -753,3 +753,40 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 .priority-flow{margin-top:var(--space-heading)}
 .rec{padding-bottom:var(--space-block)}
 .report-tools{margin-top:var(--space-heading)}
+
+/* ===== Pasy sekcji: przejścia przez zmianę tła ===== */
+:root{--space-section:64px}
+@media (min-width:768px){:root{--space-section:96px}}
+.landing{--band-tint:var(--tint);--band-light:#C3D3CA}
+/* „Tak wygląda wynik” (telefon) i „Jak to działa” (desktop) na jasnozielonym pasie */
+.landing #wynik{background:var(--band-tint)}
+.landing #pytania{background:var(--sheet)}
+/* zakończenie jako ciemny pas */
+.landing #koniec{background:var(--landing-forest);color:#E9F0EC}
+.landing #koniec .close{color:#fff}
+.landing #koniec .close-row p{color:var(--band-light)}
+.landing #koniec .btn.p{background:var(--landing-lime);border-color:var(--landing-lime);color:var(--ink)}
+.landing #koniec .btn.p:hover{background:#ebfacd}
+.landing #koniec .btn.p:focus-visible{outline-color:var(--landing-lime)}
+.landing > footer{border-top:0}
+@media (min-width:861px){
+  .landing #jak{background:var(--band-tint);padding-top:var(--space-section)}
+  .landing #jak .wrap{border-top:0;padding-top:0}
+}
+@media (max-width:860px){
+  /* hero na cały ekran, link „Tak wygląda wynik” przy dolnej krawędzi */
+  .landing #start{display:flex;flex-direction:column;min-height:calc(100svh - 60px - env(safe-area-inset-top,0px));padding-block:32px 12px}
+  .landing #start > .wrap{margin-block:clamp(24px,10svh,96px) auto}
+  .landing .scroll-cue{margin:24px auto 0}
+}
+
+/* strona wyników: zakreślona tylko kwota, „rocznie” bez zakreślenia */
+.annual-value{background-image:none;padding:0;animation:none!important}
+.annual-amount{padding:0 .08em;background-image:linear-gradient(transparent 52%,var(--marker) 52%,var(--marker) 90%,transparent 90%);background-repeat:no-repeat;background-size:100% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.metric-revealed .annual-amount{animation:marker-swipe .65s .1s ease-out both}
+.annual-value-neutral .annual-amount{padding:0;background-image:none;animation:none}
+@media (prefers-reduced-motion:reduce){.metric-revealed .annual-amount{animation:none}}
+/* „Wolisz, żebym to ja się odezwała?” bez dziury między liniami */
+.help .contact-alt{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:var(--space-text) 0 0}
+.help .contact-alt .text-link{padding-block:0}
+.help .contact-actions{margin-bottom:0}
