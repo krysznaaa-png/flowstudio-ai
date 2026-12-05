@@ -1279,9 +1279,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   }
   assert.equal(await page.locator('#app a[href*="cal.com"]').count(),0,'Na stronie głównej nie ma kalendarza');
-  const linkedIn=page.locator('#autorka .talk-alt a');
-  assert.match(await linkedIn.getAttribute('href'),/linkedin\.com/);
-  assert.equal(await linkedIn.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await page.locator('#autorka a').count(),0,'Sekcja o autorce bez wyjścia ze strony');
+  assert.equal(await page.locator('#koniec [data-action="start"]').count(),1);
   assert.doesNotMatch(await page.locator('#app').innerText(),/ląduj|rozjeżdż|ogarnia/iu);
   assert.equal(await page.locator('#app [data-demo-option], #app [data-demo-step], .phonebar').count(),0);
 
@@ -1386,7 +1385,6 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     const {width,height}=element.getBoundingClientRect();
     return [width,height,getComputedStyle(element).borderRadius];
   }),[120,120,'50%']);
-  assert.ok((await linkedIn.boundingBox()).height>0);
   assert.ok(await navigation.isHidden(),'Na telefonie bez nawigacji przy logo');
   assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   const footer=page.getByRole('contentinfo');
