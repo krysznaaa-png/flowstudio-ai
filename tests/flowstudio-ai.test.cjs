@@ -461,7 +461,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const replyPromise='Odezwę się zwykle w ciągu 2–3 dni roboczych, bez zobowiązań.';
     const contact=page.locator('#kontakt');
     assert.equal(await contact.getByRole('heading',{level:2}).innerText(),'Omówmy Twój wynik');
-    assert.equal(await contact.getByRole('link',{name:/^Umów 30\s+minut rozmowy/}).count(),1);
+    assert.equal(await contact.getByRole('button',{name:/^Umów 30\s+minut rozmowy/}).count(),1);
     const contactText=await contact.innerText();
     assert.ok(!contactText.includes('@'));
     assert.ok(!contactText.includes(replyPromise));
@@ -470,8 +470,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const selfForm=page.locator('#self-form');
     await selfForm.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     assert.ok((await selfForm.innerText()).includes(retentionNotice));
-    await button('Zostaw kontakt').click();
-    assert.ok((await page.locator('.card.narrow').innerText()).includes(replyPromise));
+    await button('Umów 30 minut rozmowy').click();
+    assert.ok((await page.locator('.card.narrow').innerText()).includes('Krok 1 z 2'));
     await page.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     const notice=await page.locator('#advisor-form details').filter({hasText:'Jak przetwarzam Twoje dane'}).innerText();
     for(const provider of ['Vercel','Resend','OpenAI'])assert.match(notice,new RegExp(provider));
@@ -480,19 +480,20 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');
     await page.locator('input[name=mail-consent]').check();
     const response=page.waitForResponse(r=>r.url()===origin+'/api/send-report'&&r.request().method()==='POST');
-    await button('Wyślij diagnozę').click();
+    await button('Wyślij i wybierz termin').click();
     const delivery=await response;
     assert.equal(delivery.status(),200);
     assert.equal(Object.hasOwn(delivery.request().postDataJSON(),'rate'),false);
-    await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
-    await page.getByText(replyPromise,{exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Wybierz termin rozmowy',exact:true}).waitFor();
+    assert.match(await page.locator('.card.narrow').innerText(),/odezwę się w ciągu 2–3 dni roboczych/);
+    assert.match(await page.getByRole('link',{name:/^Wybierz termin/}).getAttribute('href'),/name=Test\+lokalny&email=test%40example\.test/);
     assert.equal(sentMail.length,1);
     assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
     assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 1. '+report.top[0].title));
-    await page.getByText('Temat rozmowy: '+report.top[0].title,{exact:true}).waitFor();
+    await page.getByText('Mam Twój wynik. Temat rozmowy: '+report.top[0].title+'.',{exact:true}).waitFor();
     assert.match(sentMail[0].subject,/ · pkt 1$/);
     await button('Wróć do raportu').click();
-    assert.equal(await button('Prośba o kontakt wysłana').count(),1);
+    assert.equal(await button('Wybierz termin rozmowy').count(),1);
     assert.ok(sentMail[0].text.includes(logic.rateAssumption));
     assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
@@ -1186,13 +1187,14 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
     await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
     assert.equal(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible(),example);
-    const reportLink=page.locator('#kontakt').getByRole('link',{name:/^Umów 30\s+minut rozmowy/});
+    const reportLink=page.locator('#kontakt').getByRole('link',{name:/Umów 30/});
     const checkUrl=address=>{
       const url=new URL(address);
       assert.equal(url.origin+url.pathname,bookingAddress);
       assert.equal(url.hash,'');
       const suffix=example?' (przykład)':'';
-      assert.deepEqual([...url.searchParams],[['notes',`Diagnoza FlowStudio – priorytet: ${top[0].title}${suffix}`]]);
+      assert.deepEqual([...url.searchParams],[['notes',`Diagnoza FlowStudio – priorytet: ${top[0].title}${suffix}`],
+        ['name','Przykładowa Anna'],['email','anna@example.test']]);
     };
     const checkBooking=async link=>{
       assert.equal(await link.isVisible(),true);
@@ -1208,10 +1210,11 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     };
     assert.equal(await page.locator('[data-action=pick-priority]').count(),0);
     assert.equal(requests.length,requestCount);
-    if(bookingEnabled)await checkBooking(reportLink);
-    else assert.equal(await reportLink.count(),0);
-
-    await page.locator('#kontakt [data-action=advisor]').click();
+    assert.equal(await reportLink.count(),0,'Kalendarz dopiero po wysłaniu wyniku');
+    const talk=page.locator('#kontakt [data-action=advisor]');
+    assert.equal((await talk.innerText()).replace(/ /g,' '),bookingEnabled?'Umów 30 minut rozmowy':'Zostaw kontakt');
+    await talk.click();
+    if(bookingEnabled)assert.equal(await page.getByText('Krok 1 z 2',{exact:true}).isVisible(),true);
     const form=page.locator('#advisor-form');
     const privacyNotice=form.locator('details').filter({hasText:'Jak przetwarzam Twoje dane'});
     await privacyNotice.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
@@ -1226,15 +1229,15 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     await form.getByLabel('Imię',{exact:true}).fill('Przykładowa Anna');
     await form.getByLabel('E-mail',{exact:true}).fill('anna@example.test');
     await form.locator('input[name=mail-consent]').check();
-    await form.getByRole('button',{name:'Wyślij diagnozę'}).click();
-    await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
-    const confirmationLink=page.getByRole('link',{name:/^Umów 30\s+minut rozmowy/});
+    await form.getByRole('button',{name:bookingEnabled?'Wyślij i wybierz termin':'Wyślij diagnozę'}).click();
+    await page.getByRole('heading',{name:bookingEnabled?'Wybierz termin rozmowy':'Diagnoza została wysłana',exact:true}).waitFor();
+    const confirmationLink=page.getByRole('link',{name:/^Wybierz termin/});
     if(bookingEnabled)await checkBooking(confirmationLink);
     else assert.equal(await confirmationLink.count(),0);
     assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
     await page.close();
   }
-  assert.equal(requests.length,4);
+  assert.equal(requests.length,2);
   assert.deepEqual(errors,[]);
 });
 
@@ -1275,10 +1278,10 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(Math.abs(sectionTop)<=1,`${name}: ${sectionTop} px`);
     assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   }
-  const booking=page.getByRole('link',{name:/^Umów 30/});
-  assert.equal(await booking.getAttribute('href'),'https://cal.com/krystyna-kulakowska/30min');
-  assert.equal(await booking.getAttribute('target'),'_blank');
-  assert.equal(await booking.getAttribute('rel'),'noopener noreferrer');
+  assert.equal(await page.locator('#app a[href*="cal.com"]').count(),0,'Na stronie głównej nie ma kalendarza');
+  const linkedIn=page.locator('#autorka .talk-alt a');
+  assert.match(await linkedIn.getAttribute('href'),/linkedin\.com/);
+  assert.equal(await linkedIn.getAttribute('rel'),'noopener noreferrer');
   assert.doesNotMatch(await page.locator('#app').innerText(),/ląduj|rozjeżdż|ogarnia/iu);
   assert.equal(await page.locator('#app [data-demo-option], #app [data-demo-step], .phonebar').count(),0);
 
