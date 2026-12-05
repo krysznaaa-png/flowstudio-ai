@@ -1413,7 +1413,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   for(const {rows} of chartByWidth.values()){
     assert.deepEqual(rows.map(({id,hours})=>({id,hours})),reportPriorities);
   }
-  assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
+  assert.equal(await page.locator('#annual-value').textContent(),amount.replace(/ zł$/,' zł')+' rocznie');
   await page.setViewportSize({width:1440,height:900});
   async function checkSummary(locator,fontSize){
     const metrics=await locator.first().evaluate(el=>{
