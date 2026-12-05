@@ -136,7 +136,7 @@ export function reportInsightText(report) {
   if (!top) return '';
   const biggest = report.items.filter(item => item.hours !== null).sort((a, b) => b.hours - a.hours)[0];
   if (!biggest) return 'Zacznij od tego: ' + lowerFirst(top.title) + '.';
-  const lead = 'Najwięcej czasu zabiera ' + (shortLabels[biggest.id] ?? lowerFirst(biggest.label)) + ' (' + hoursText(biggest.hours) + ' rocznie).';
+  const lead = 'Najwięcej czasu idzie na ' + (shortLabels[biggest.id] ?? lowerFirst(biggest.label)) + ' (' + hoursText(biggest.hours) + ' rocznie).';
   if (biggest.id === top.id) return lead + ' Od tego zacznij: ' + lowerFirst(top.title) + '.';
   const why = priorityWhy(top, report.answers);
   return lead + ' Zacznij jednak od tego: ' + lowerFirst(top.title) + (why ? ', bo ' + lowerFirst(why) : '.');
