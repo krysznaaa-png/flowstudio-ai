@@ -306,7 +306,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
             { text: 'Certyfikowana analityczka biznesowa', color: muted, fontSize: 10, margin: [0, 3, 0, 0] },
           ] },
           { width: 'auto', alignment: 'right', stack: [
-            { text: 'Umów rozmowę o optymalizacji (30\u00a0min)', link: booking || mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
+            { text: 'Umów 30\u00a0minut rozmowy', link: booking || mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
             { text: publicAdvisorContact.email, link: mailto, color: muted, fontSize: 8, margin: [0, 3, 0, 0] },
           ], margin: [0, 2, 0, 0] },
         ], columnGap: 10 },

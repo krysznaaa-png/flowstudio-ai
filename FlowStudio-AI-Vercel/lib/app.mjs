@@ -30,6 +30,7 @@ let pdfDownload = null;
 let surveyAdvanceTimer;
 let confirmation = null;
 let deletionNotice = '';
+let missingReportNotice = false;
 let mailChecking = false;
 let mailChecked = false;
 let contactDraft = {};
@@ -208,10 +209,10 @@ function start() {
   const privacyOpen=confirmation==='delete'||root.querySelector('#local-data-faq')?.open;
   const bookingUrl=advisorBookingUrl();
   const booking=bookingUrl
-    ? '<p class="landing-booking">'+bookingLink(bookingUrl,'Umów rozmowę o&nbsp;optymalizacji (30&nbsp;min)','btn p booking-cta')+'</p>'
+    ? '<p class="landing-booking">'+bookingLink(bookingUrl,'Umów 30&nbsp;minut rozmowy','btn p booking-cta')+'</p>'
     : '';
   const contactHint=location.hash==='#kontakt'
-    ? '<p class="landing-contact-hint">Po przeczytaniu raportu możesz umówić rozmowę o optymalizacji.</p>'
+    ? '<p class="landing-contact-hint">Po przeczytaniu raportu możesz umówić 30 minut rozmowy.</p>'
     : '';
 
   return `
@@ -220,8 +221,9 @@ function start() {
       <div class="hero-text" id="kontakt">
         <p class="eyebrow">Diagnoza procesów dla małych firm</p>
         <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
-        <p class="intro intro-desktop">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
-        <p class="intro intro-mobile">Zobaczysz, ile godzin i&nbsp;pieniędzy rocznie zabierają Ci powtarzalne sprawy, i&nbsp;od czego zacząć.</p>
+        <p class="intro intro-desktop">Zobacz, ile czasu i&nbsp;pieniędzy zabierają powtarzalne problemy i&nbsp;co możesz usprawnić w&nbsp;tym tygodniu.</p>
+        <p class="intro intro-mobile">Zobacz, ile czasu i&nbsp;pieniędzy zabierają powtarzalne problemy i&nbsp;co możesz usprawnić w&nbsp;tym tygodniu.</p>
+        ${missingReportNotice?'<div class="notice missing-report" role="status"><p><strong>W&nbsp;tej przeglądarce nie ma zapisanej diagnozy.</strong> Raport zapisuje się tylko na urządzeniu, na którym wypełniono ankietę. Rozpocznij własną diagnozę albo <button type="button" class="text-link" data-action="open-example">zobacz przykładowy raport</button>.</p></div>':''}
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
@@ -244,7 +246,7 @@ function start() {
   <section id="jak" aria-labelledby="h-jak">
     <div class="wrap">
       <h2 id="h-jak">Jak to działa</h2>
-      <p class="intro">Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły.</p>
+      <p class="intro">Odpowiedz na kilka pytań i&nbsp;zobacz, od której zmiany warto zacząć.</p>
       <ol class="landing-steps">
         <li><span aria-hidden="true">1</span><div><h3>Opowiedz o&nbsp;firmie</h3><p>Wskaż, co się powtarza i&nbsp;ile czasu zajmuje.</p></div></li>
         <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz, ile to kosztuje i&nbsp;co zmienić najpierw.</p></div></li>
@@ -258,7 +260,7 @@ function start() {
       <div class="who"><div class="frame"><img src="assets/krystyna.jpg" width="400" height="400" alt="Krystyna Kułakowska" loading="lazy"></div></div>
       <div class="bio">
         <div class="bio-heading">
-          <h2 id="h-autorka">Porozmawiajmy o&nbsp;optymalizacji Twojej firmy</h2>
+          <h2 id="h-autorka">Porozmawiajmy o&nbsp;Twojej firmie</h2>
           <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
         </div>
         <p class="intro">Certyfikowana analityczka biznesowa, od 4&nbsp;lat porządkuję procesy w&nbsp;firmach.</p>
@@ -274,7 +276,7 @@ function start() {
       <div class="faq">
         <details><summary>Czy muszę zakładać konto?</summary><p>Nie. Raport widzisz od razu po ostatnim pytaniu i&nbsp;możesz go pobrać jako PDF.</p></details>
         <details id="local-data-faq"${privacyOpen?' open':''}><summary>Gdzie trafiają moje odpowiedzi?</summary><p>Zostają w&nbsp;tej przeglądarce. Wysyłasz je tylko wtedy, gdy poprosisz o&nbsp;narzędzia AI, raport na e-mail albo kontakt.</p>${deletion}</details>
-        <details><summary>Skąd biorą się liczby w&nbsp;raporcie?</summary><p>Częstotliwość × czas jednego przypadku × 48 tygodni w&nbsp;roku. Nie wliczamy utraconych klientów ani opóźnionych płatności, więc to raczej dolna granica.</p></details>
+        <details><summary>Skąd biorą się liczby w&nbsp;raporcie?</summary><p>Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły. Czas liczymy tak: częstotliwość × czas jednego przypadku × 48 tygodni w&nbsp;roku. Nie wliczamy utraconych klientów ani opóźnionych płatności, więc to raczej dolna granica.</p></details>
       </div>
     </div>
   </section>
@@ -492,13 +494,13 @@ function bookingLink(url, label, className) {
 function contactCard(report) {
   const index=priorityIndex(report);
   const bookingUrl=advisorBookingUrl(index,report.top[index].title,state.example);
-  return '<section class="card help no-print" id="kontakt"><h2>Porozmawiajmy o optymalizacji Twojej firmy</h2>'+
+  return '<section class="card help no-print" id="kontakt"><h2>Omówmy Twój wynik</h2>'+
     '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
     '<img src="assets/krystyna.jpg" width="76" height="76" alt="Krystyna Kułakowska" hidden></div><div>'+
     '<p class="profile-name">Krystyna Kułakowska</p>'+
     '<p class="quiet profile-role">Certyfikowana analityczka biznesowa. Pomagam małym firmom uporządkować procesy.</p></div></div>'+
     '<div class="contact-actions">'+
-    (bookingUrl?bookingLink(bookingUrl,'Umów rozmowę o optymalizacji (30&nbsp;min)','btn primary booking-cta'):button(advisorLabel(report),'advisor',true))+
+    (bookingUrl?bookingLink(bookingUrl,'Umów 30&nbsp;minut rozmowy','btn primary booking-cta'):button(advisorLabel(report),'advisor',true))+
     button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div>'+
     '<div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+
     (bookingUrl?'<p class="small contact-alt">Wolisz, żebym to ja się odezwała? <button class="text-link" type="button" data-action="advisor">'+esc(advisorLabel(report))+'</button></p>':'')+
@@ -524,12 +526,12 @@ function reportScreen(result) {
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
     '<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
-    dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2>'+
     (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
     [...new Set(result.items.flatMap(item=>item.conditions).filter(sharedNote))].map(text=>'<p class="condition">'+esc(text)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,result.answers,result.rate)).join('')+'</div>'+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,result.answers,result.rate)).join('')+'</div></details>':'')+'</section>'+
+    dependencePanel(result.answers.absence,result.answers.team)+
     contactCard(result)+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>';
 }
@@ -578,7 +580,7 @@ function optionalPreferenceField(key) {
 function advisorForm() {
   const report=currentReport(), index=priorityIndex(report), point=report.top[index];
   if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Temat rozmowy: '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
-    bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów rozmowę o optymalizacji (30&nbsp;min)','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
+    bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów 30&nbsp;minut rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
   return '<section class="card narrow"><h1 tabindex="-1">Zostaw kontakt</h1>'+
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+
@@ -747,7 +749,7 @@ function render(focus=false,{report,html,animate=false}={}) {
   clearTimeout(surveyAdvanceTimer);
   cleanupLanding?.();
   cleanupLanding=undefined;
-  if(state.stage!=='start')deletionNotice='';
+  if(state.stage!=='start'){deletionNotice='';missingReportNotice=false;}
   if(state.stage==='start'){
     root.innerHTML=start();
     cleanupLanding=mountLanding();
@@ -1080,7 +1082,7 @@ document.addEventListener('click',event=>{
     root.querySelector('[data-action="delete-diagnosis"]')?.focus();
   }
   if(action==='confirm-delete'&&confirmation==='delete')deleteLocalDiagnosis();
-  if(action==='example'){confirmation=null;state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
+  if(action==='example'||action==='open-example'){confirmation=null;state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
   if(action==='resume' && saved){
     confirmation=null;
     const draft=structuredClone(saved);resetTransient();state=draft;
@@ -1126,6 +1128,7 @@ else if(saved&&params.has('krok')){
   state.step=Math.min(Number.isInteger(requested)?Math.max(0,requested):saved.step,maxStep(state.answers));
 }
 else if(fromContactLink&&saved?.stage==='report'&&answeredAll(saved.answers))state=structuredClone(saved);
+if(state.stage==='start'&&(params.has('raport')||params.has('kontakt')))missingReportNotice=true;
 render();
 try{
   history.scrollRestoration='manual';

@@ -1318,7 +1318,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await preview.isHidden());
       assert.ok(await desktopIntro.isHidden());
       assert.ok(await mobileIntro.isVisible());
-      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobaczysz, ile godzin i pieniędzy rocznie zabierają Ci powtarzalne sprawy, i od czego zacząć.');
+      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobacz, ile czasu i pieniędzy zabierają powtarzalne problemy i co możesz usprawnić w tym tygodniu.');
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours);
@@ -1341,7 +1341,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await page.locator('.scroll-cue').isHidden());
       assert.notEqual(spacing.result,spacing.start);
       assert.notEqual(spacing.closing,spacing.start);
-      assert.equal(spacing.padding,width>=768?'96px':'48px');
+      assert.equal(spacing.padding,width>=768?'72px':'48px');
     }
     if(width===1440||width===390){
       const label=await chart.getAttribute('aria-label');
@@ -1377,8 +1377,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(rows.every(row=>row.hidden));
     assert.ok(maxHours>0);
   }
-  assert.ok(await profile.isVisible());
-  assert.ok((await profile.boundingBox()).y+(await profile.boundingBox()).height<=page.viewportSize().height,'Linijka o autorce mieści się na pierwszym ekranie');
+  assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
     const {width,height}=element.getBoundingClientRect();
