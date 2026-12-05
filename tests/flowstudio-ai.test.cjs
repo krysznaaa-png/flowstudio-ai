@@ -631,8 +631,7 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   assert.equal(await page.locator('#annual-value').textContent(),'15\u00a0900–26\u00a0500 zł rocznie');
   assert.equal(await page.locator('#annual-hours').textContent(),'159–265 godz. rocznie');
   assert.equal(await page.locator('.annual-range, .recovery-switch').count(),0);
-  assert.equal(await line.innerText(),half);
-  assert.equal(await page.locator('.priority-flow + .recovery-line').count(),1);
+  assert.equal(await line.count(),0);
   for(const width of [320,390]){
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -681,9 +680,9 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
   const priorities=page.locator('.priority-flow > .rec');
   assert.equal(await priorities.count(),3);
   assert.equal(await priorities.locator('.rec-details[open]').count(),0);
-  for(const priority of await priorities.all()){
-    assert.ok(await priority.getByText('Pierwszy krok:',{exact:true}).isVisible());
-    assert.ok(await priority.getByText('Jak sprawdzić efekt:',{exact:true}).isVisible());
+  for(const [index,priority] of (await priorities.all()).entries()){
+    assert.equal(await priority.getByText('Pierwszy krok:',{exact:true}).isVisible(),index===0);
+    assert.ok(await priority.getByText('Jak sprawdzić efekt:',{exact:true}).isHidden());
     assert.ok(await priority.getByText('Uzasadnienie',{exact:true}).isHidden());
     assert.ok(await priority.locator('.comparison').isHidden());
   }
