@@ -987,7 +987,9 @@ test('wysyłka do siebie zostaje w miejscu, błąd zostawia fokus w formularzu, 
   assert.equal(mails.length,1);
   const text=execFileSync('pdftotext',['-',  '-'],{input:Buffer.from(mails[0].attachments[0].content,'base64')}).toString();
   assert.doesNotMatch(text,/→/);
-  assert.match(text,/Dziś: .+ › /);
+  assert.match(text,/Zacznij od tego/);
+  assert.match(text,/Priorytet 1 · Dziś i po zmianie/);
+  assert.doesNotMatch(text,/Odpowiedzi z ankiety/);
   assert.deepEqual(errors,[]);
 });
 
