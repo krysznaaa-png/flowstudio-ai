@@ -1428,7 +1428,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await checkSummary(page.locator('#advisor-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
   assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   await page.goto(origin+'/#kontakt');
-  assert.ok(await page.getByText('Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.',{exact:true}).isVisible());
+  assert.ok(await page.getByText('Po przeczytaniu raportu możesz umówić rozmowę o optymalizacji.',{exact:true}).isVisible());
   assert.deepEqual(consoleErrors,[]);
   assert.deepEqual(errors,[]);
 });
