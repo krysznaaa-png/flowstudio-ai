@@ -188,7 +188,7 @@ module.exports = async function handler(req,res) {
       subject:'Twój raport FlowStudio AI',text:[
         'Dzień dobry,', '',
         'w załączniku jest Twój raport z diagnozy FlowStudio AI.', '',
-        'Jeśli chcesz omówić wyniki i ustalić, od czego zacząć w Twojej firmie, umów 30-minutową rozmowę o optymalizacji:',
+        'Jeśli chcesz omówić wyniki i ustalić, od czego zacząć w Twojej firmie, umów 30 minut rozmowy:',
         BOOKING_URL, '',
         'To przybliżenie na podstawie Twoich odpowiedzi, nie pomiar.'+(report.totalHours === null ? '' : ' '+logic.rateAssumption),
         'Jak liczymy? '+logic.calculationExplanation,

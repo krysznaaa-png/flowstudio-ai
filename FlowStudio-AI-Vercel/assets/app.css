@@ -855,7 +855,16 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .landing #wynik{padding-top:var(--space-section)}
   .landing #wynik h2{margin-bottom:var(--space-heading)}
 }
-@media (max-width:860px){
-  /* zaufanie zamiast pustki: kto przygotował reguły, pod paskiem faktów */
-  .landing .hero-text .author{display:flex;justify-content:center;margin-top:24px}
+
+/* Komputer: krótszy rytm sekcji, mniejszy portret, przycisk pod tekstem w zamknięciu */
+@media (min-width:768px){:root{--space-section:72px}}
+.landing .who img,.landing .who .frame{max-width:320px}
+@media (min-width:861px){
+  .landing #koniec .close-row{flex-direction:column;align-items:flex-start;justify-content:flex-start}
 }
+/* Karta podglądu: kwota mieści się w swojej kolumnie */
+.landing .preview-metrics{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.landing .preview-metrics .preview-cost{font-size:clamp(20px,1.85vw,28px);white-space:nowrap}
+/* Link do raportu bez zapisanej diagnozy */
+.landing .missing-report{margin:0 0 var(--space-block);text-align:left}
+.landing .missing-report p{margin:0}

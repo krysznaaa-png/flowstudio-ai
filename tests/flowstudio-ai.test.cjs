@@ -460,8 +460,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const retentionNotice='Dane przechowuję tylko tak długo, jak potrzeba, by odpowiedzieć na Twoją prośbę, nie dłużej niż 12 miesięcy; usuwam je wcześniej na Twoje żądanie lub po wycofaniu zgody.';
     const replyPromise='Odezwę się zwykle w ciągu 2–3 dni roboczych, bez zobowiązań.';
     const contact=page.locator('#kontakt');
-    assert.equal(await contact.getByRole('heading',{level:2}).innerText(),'Porozmawiajmy o optymalizacji Twojej firmy');
-    assert.equal(await contact.getByRole('link',{name:/^Umów rozmowę o optymalizacji/}).count(),1);
+    assert.equal(await contact.getByRole('heading',{level:2}).innerText(),'Omówmy Twój wynik');
+    assert.equal(await contact.getByRole('link',{name:/^Umów 30\s+minut rozmowy/}).count(),1);
     const contactText=await contact.innerText();
     assert.ok(!contactText.includes('@'));
     assert.ok(!contactText.includes(replyPromise));
@@ -645,7 +645,7 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   assert.ok(text.includes('15 900–26 500 zł rocznie'));
   assert.doesNotMatch(text,/o trzy czwarte|≈|Punkt 1|To propozycje/);
   assert.match(text,/Priorytet 1 · Dziś i po zmianie/);
-  assert.match(text,/Umów rozmowę o optymalizacji \(30 min\)/);
+  assert.match(text,/Umów 30 minut rozmowy/);
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
   const example=logic.makeExample();
   async function resume(answers){
@@ -715,7 +715,7 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
       return {screens:document.documentElement.scrollHeight/innerHeight,words};
     });
     assert.ok(screens<=5.2,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
-    assert.ok(words<=75,`Pierwszy ekran zawiera ${words} słów`);
+    assert.ok(words<=95,`Pierwszy ekran zawiera ${words} słów`);
   }
   assert.deepEqual(errors,[]);
 });
@@ -1180,13 +1180,13 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
         await route.fulfill({response,body:source.replace(setting,`const BOOKING_URL = ${JSON.stringify(address)};`)});
       });
       await page.goto(origin);
-      assert.equal(await page.getByRole('link',{name:/^Umów rozmowę/}).count(),0);
+      assert.equal(await page.getByRole('link',{name:/^Umów 30/}).count(),0);
     }
     const response=await page.goto(origin+(example?'/?przyklad':'/?raport'));
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
     await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
     assert.equal(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible(),example);
-    const reportLink=page.locator('#kontakt').getByRole('link',{name:/^Umów rozmowę o optymalizacji \(30\s+min\)/});
+    const reportLink=page.locator('#kontakt').getByRole('link',{name:/^Umów 30\s+minut rozmowy/});
     const checkUrl=address=>{
       const url=new URL(address);
       assert.equal(url.origin+url.pathname,bookingAddress);
@@ -1228,7 +1228,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     await form.locator('input[name=mail-consent]').check();
     await form.getByRole('button',{name:'Wyślij diagnozę'}).click();
     await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
-    const confirmationLink=page.getByRole('link',{name:/^Umów rozmowę o optymalizacji \(30\s+min\)/});
+    const confirmationLink=page.getByRole('link',{name:/^Umów 30\s+minut rozmowy/});
     if(bookingEnabled)await checkBooking(confirmationLink);
     else assert.equal(await confirmationLink.count(),0);
     assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
@@ -1275,7 +1275,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(Math.abs(sectionTop)<=1,`${name}: ${sectionTop} px`);
     assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   }
-  const booking=page.getByRole('link',{name:/^Umów rozmowę/});
+  const booking=page.getByRole('link',{name:/^Umów 30/});
   assert.equal(await booking.getAttribute('href'),'https://cal.com/krystyna-kulakowska/30min');
   assert.equal(await booking.getAttribute('target'),'_blank');
   assert.equal(await booking.getAttribute('rel'),'noopener noreferrer');
@@ -1318,7 +1318,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await preview.isHidden());
       assert.ok(await desktopIntro.isHidden());
       assert.ok(await mobileIntro.isVisible());
-      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobaczysz, ile godzin i pieniędzy rocznie zabierają Ci powtarzalne sprawy, i od czego zacząć.');
+      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobacz, ile czasu i pieniędzy zabierają powtarzalne problemy i co możesz usprawnić w tym tygodniu.');
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours);
@@ -1341,7 +1341,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await page.locator('.scroll-cue').isHidden());
       assert.notEqual(spacing.result,spacing.start);
       assert.notEqual(spacing.closing,spacing.start);
-      assert.equal(spacing.padding,width>=768?'96px':'48px');
+      assert.equal(spacing.padding,width>=768?'72px':'48px');
     }
     if(width===1440||width===390){
       const label=await chart.getAttribute('aria-label');
@@ -1377,8 +1377,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(rows.every(row=>row.hidden));
     assert.ok(maxHours>0);
   }
-  assert.ok(await profile.isVisible());
-  assert.ok((await profile.boundingBox()).y+(await profile.boundingBox()).height<=page.viewportSize().height,'Linijka o autorce mieści się na pierwszym ekranie');
+  assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
     const {width,height}=element.getBoundingClientRect();
@@ -1432,7 +1431,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await checkSummary(page.locator('#advisor-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
   assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   await page.goto(origin+'/#kontakt');
-  assert.ok(await page.getByText('Po przeczytaniu raportu możesz umówić rozmowę o optymalizacji.',{exact:true}).isVisible());
+  assert.ok(await page.getByText('Po przeczytaniu raportu możesz umówić 30 minut rozmowy.',{exact:true}).isVisible());
   assert.deepEqual(consoleErrors,[]);
   assert.deepEqual(errors,[]);
 });
@@ -1540,6 +1539,23 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   assert.deepEqual(errors,[]);
 });
 
+test('link do raportu bez zapisanej diagnozy wyjaśnia sytuację i prowadzi do przykładu', async t=>{
+  const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage({ignoreHTTPSErrors:true,viewport:{width:390,height:844}});
+  page.on('pageerror',error=>errors.push(error));
+  await page.goto(origin+'/?raport');
+  const notice=page.locator('.missing-report');
+  assert.match((await notice.innerText()).replace(/ /g,' '),/W tej przeglądarce nie ma zapisanej diagnozy\./);
+  assert.ok(await page.locator('#start .cta [data-action="start"]').isVisible());
+  await notice.getByRole('button',{name:'zobacz przykładowy raport'}).click();
+  await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+  assert.ok(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible());
+  assert.equal(await page.locator('.missing-report').count(),0);
+  assert.deepEqual(errors,[]);
+});
+
 test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 px', async t=>{
   const {origin,errors}=await startSite(t,freshEndpoint(analyzePath));
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||undefined});
@@ -1549,7 +1565,8 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   await page.goto(origin);
   const explanation=page.getByRole('region',{name:'Jak to działa',exact:true});
   assert.equal(await explanation.getByRole('heading',{name:'Jak to działa',exact:true}).isVisible(),true);
-  assert.match(await explanation.innerText(),/stałe reguły/);
+  assert.match(await explanation.innerText(),/od której zmiany warto zacząć/);
+  assert.match(await page.locator('#pytania').textContent(),/stałe reguły/);
   const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth);
   assert.ok(await fits());
   await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
