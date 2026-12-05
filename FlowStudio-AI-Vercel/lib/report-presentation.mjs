@@ -297,7 +297,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         { text: recoveryHeadline(report), color: green, fontSize: 12, bold: true },
         { text: hoursText(report.totalHours) + ' rocznie\n' + rateAssumption, fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
         ...(report.implausible ? [{ text: implausibleTimeNote, fontSize: 9, color: muted, margin: [0, 3, 0, 0] }] : []),
-        { text: 'To szacunek na podstawie Twoich odpowiedzi, nie pomiar.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
+        { text: 'To przybliżenie na podstawie Twoich odpowiedzi, nie pomiar.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
         ...(lowCost ? [{ text: lowTimeCostNote, color: dark, fontSize: 9, margin: [0, 3, 0, 0] }] : []),
       ], isNeutralAnnualCost(report) ? undefined : lossBg, 7),
       { text: adminTimeSummary(report), fontSize: 9, color: muted, margin: [0, 3, 0, 0] },

@@ -190,7 +190,7 @@ module.exports = async function handler(req,res) {
         'w załączniku jest Twój raport z diagnozy FlowStudio AI.', '',
         'Jeśli chcesz omówić wyniki i ustalić, od czego zacząć w Twojej firmie, umów 30-minutową rozmowę o optymalizacji:',
         BOOKING_URL, '',
-        'To szacunek na podstawie Twoich odpowiedzi, nie pomiar.'+(report.totalHours === null ? '' : ' '+logic.rateAssumption),
+        'To przybliżenie na podstawie Twoich odpowiedzi, nie pomiar.'+(report.totalHours === null ? '' : ' '+logic.rateAssumption),
         'Jak liczymy? '+logic.calculationExplanation,
         '', 'Krystyna Kułakowska', appLink,
       ].join('\n')
