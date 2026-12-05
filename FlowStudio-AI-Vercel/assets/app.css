@@ -882,3 +882,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 .step-count{margin:0 0 4px;color:var(--muted);font-size:14px;font-weight:600}
 .landing .talk-alt{margin-top:var(--space-text);color:var(--band-light)}
 .landing .talk-alt a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.landing #autorka .landing-booking{margin-top:var(--space-block)}
+@media (min-width:861px){.landing .bio{grid-column:5/span 7}.landing #autorka .who{grid-column:1/span 4}}
+.landing .bio .intro{margin-bottom:0}
+.landing #autorka .talk-alt{margin-top:var(--space-block)}
