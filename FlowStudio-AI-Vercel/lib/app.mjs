@@ -511,7 +511,7 @@ function annualEstimate(result) {
   const cost=moneyText(result.totalHours,result.rate);
   const hours=hoursText(result.totalHours,screenHourRange);
   return '<div class="annual">'+(result.implausible?'<p class="annual-warning" role="note">'+esc(implausibleTimeNote)+'</p>':'')+'<span class="annual-label">'+esc(annualCostLabel)+'</span>'+
-    '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)||result.implausible?' annual-value-neutral':'')+'"><span class="annual-amount">'+esc(cost).replace(/ zł$/,'&nbsp;zł')+'</span> <small>rocznie</small></strong></div>'+
+    '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)||result.implausible?' annual-value-neutral':'')+'"><span class="annual-amount'+(cost.length>16?' annual-amount-long':'')+'">'+esc(cost).replace(/ zł$/,'&nbsp;zł')+'</span> <small>rocznie</small></strong></div>'+
     '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' rocznie</strong>'+
     '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
     (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+

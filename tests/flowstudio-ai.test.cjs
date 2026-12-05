@@ -1331,16 +1331,17 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
         window.scrollTo(0,0);
         const box=selector=>document.querySelector(selector).getBoundingClientRect();
         const band=selector=>getComputedStyle(document.querySelector(selector)).backgroundColor;
-        return {cardTop:box('#wynik .hero-example').top,factsBottom:box('#start .facts').bottom,
+        return {resultTop:box('#wynik').top,headingTop:box('#wynik h2').top,
           screen:innerHeight,
           start:band('#start'),result:band('#wynik'),closing:band('#koniec'),
           padding:getComputedStyle(document.querySelector('#jak')).paddingTop};
       });
-      assert.ok(spacing.cardTop<spacing.screen&&spacing.cardTop>spacing.factsBottom,`Karta z wynikiem nie wystaje na pierwszym ekranie przy ${width} px`);
+      assert.ok(spacing.resultTop>=spacing.screen-24,`Hero wypełnia pierwszy ekran przy ${width} px`);
+      assert.ok(spacing.headingTop>=spacing.screen,`Nagłówek następnej sekcji nie wystaje przy ${width} px`);
       assert.ok(await page.locator('.scroll-cue').isHidden());
       assert.notEqual(spacing.result,spacing.start);
       assert.notEqual(spacing.closing,spacing.start);
-      assert.equal(spacing.padding,width>=768?'96px':'64px');
+      assert.equal(spacing.padding,width>=768?'96px':'48px');
     }
     if(width===1440||width===390){
       const label=await chart.getAttribute('aria-label');
@@ -1376,7 +1377,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(rows.every(row=>row.hidden));
     assert.ok(maxHours>0);
   }
-  assert.ok(await profile.isHidden());
+  assert.ok(await profile.isVisible());
+  assert.ok((await profile.boundingBox()).y+(await profile.boundingBox()).height<=page.viewportSize().height,'Linijka o autorce mieści się na pierwszym ekranie');
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
     const {width,height}=element.getBoundingClientRect();
