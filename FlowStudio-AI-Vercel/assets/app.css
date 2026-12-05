@@ -815,7 +815,7 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 .rec-tag{display:inline-block;margin:0 0 10px;padding:2px 8px;border-radius:4px;font-size:13px;font-weight:700;background:var(--tint);color:var(--green)}
 .rec-tag-risk{background:#f6e3df;color:#8a3b2c}
 .rec details.rec-details{border:0;padding:0;background:none;margin:6px 0 0}
-.rec details.rec-details>summary{min-height:44px;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.rec details.rec-details>summary{min-height:46px;color:var(--green);text-decoration:underline;text-underline-offset:3px}
 .rec details.rec-details>div{padding:4px 0 8px}
 
 /* telefon: karta z wynikiem wystaje na pierwszym ekranie */
