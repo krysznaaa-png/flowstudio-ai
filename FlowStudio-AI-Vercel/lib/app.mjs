@@ -147,7 +147,7 @@ function landingExampleChart(report, hours) {
   const maxHours = Math.max(0,...report.top.map(item=>item.hours ?? 0));
   const rows = report.top.map(item=>({
     id: item.id,
-    label: landingPriorityLabels[item.id] ?? item.title,
+    label: item.title,
     hours: hoursText(item.hours),
     width: maxHours ? Math.max(8,100 * (item.hours ?? 0) / maxHours) : 8
   }));
@@ -157,9 +157,10 @@ function landingExampleChart(report, hours) {
     <div aria-hidden="true">
       <div class="hero-example-summary">
         <p class="hero-example-label">Przykład · ${esc(company)}</p>
+        <p class="hero-example-cost"><strong>${esc(moneyText(report.totalHours,report.rate)).replace(/ zł$/,'&nbsp;zł')}</strong> <span>rocznie</span></p>
         <p class="hero-example-hours"><strong>${esc(hours)}</strong> <span>rocznie</span></p>
-        <p class="hero-example-cost">Koszt tego czasu: <strong>${esc(moneyText(report.totalHours,report.rate)).replace(/ zł$/,'&nbsp;zł')}</strong> rocznie</p>
       </div>
+      <p class="hero-example-start">Zacznij od tego</p>
       <ul class="hero-example-rows">
         ${rows.map(row=>`<li data-priority-id="${esc(row.id)}">
           <div class="hero-example-row"><span>${esc(nb(row.label))}</span><span class="hero-example-row-hours">${esc(row.hours)}</span></div>
@@ -177,8 +178,8 @@ function landingReportPreview(report, hourRange) {
     <div class="preview-card">
       <header class="preview-header"><h2 id="h-raport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg>Przykładowy raport</h2><span>Dane fikcyjne</span></header>
       <dl class="preview-metrics">
+        <div><dt>Koszt czasu</dt><dd class="preview-cost">${esc(moneyText(report.totalHours,report.rate))}</dd><dd class="preview-period">rocznie przy ${esc(report.rate)} zł/godz.</dd></div>
         <div><dt>Czas na zgłoszone problemy</dt><dd class="preview-hours">${hours}</dd><dd class="preview-period">w skali roku</dd></div>
-        <div><dt>Szacowany koszt</dt><dd class="preview-cost">${esc(moneyText(report.totalHours,report.rate))}</dd><dd class="preview-period">rocznie przy ${esc(report.rate)} zł/godz.</dd></div>
       </dl>
       ${landingExampleChart(report,hourRange)}
     </div>
@@ -220,7 +221,7 @@ function start() {
         <p class="eyebrow">Diagnoza procesów dla małych firm</p>
         <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
         <p class="intro intro-desktop">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
-        <p class="intro intro-mobile">Dostaniesz szacunek godzin i&nbsp;kosztu oraz do 3&nbsp;priorytetów na start.</p>
+        <p class="intro intro-mobile">Zobaczysz, ile godzin i&nbsp;pieniędzy rocznie zabierają Ci powtarzalne sprawy, i&nbsp;od czego zacząć.</p>
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
@@ -246,7 +247,7 @@ function start() {
       <p class="intro">Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły.</p>
       <ol class="landing-steps">
         <li><span aria-hidden="true">1</span><div><h3>Opowiedz o&nbsp;firmie</h3><p>Wskaż, co się powtarza i&nbsp;ile czasu zajmuje.</p></div></li>
-        <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz szacunek godzin i&nbsp;kolejność zmian.</p></div></li>
+        <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz, ile to kosztuje i&nbsp;co zmienić najpierw.</p></div></li>
         <li><span aria-hidden="true">3</span><div><h3>Zrób pierwszy krok</h3><p>Wybierz usprawnienie na ten tydzień.</p></div></li>
       </ol>
     </div>
@@ -260,8 +261,8 @@ function start() {
           <h2 id="h-autorka">Porozmawiajmy o&nbsp;optymalizacji Twojej firmy</h2>
           <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
         </div>
-        <p class="intro">Certyfikowana analityczka biznesowa. Od 4 lat modeluję procesy, zbieram wymagania i&nbsp;projektuję integracje – na tej pracy opierają się reguły diagnozy.</p>
-        <p class="talk">Po przeczytaniu raportu możesz umówić 30&#8209;minutową rozmowę o&nbsp;optymalizacji. Omówimy wyniki i&nbsp;to, od czego zacząć w&nbsp;Twojej firmie.</p>
+        <p class="intro">Certyfikowana analityczka biznesowa, od 4&nbsp;lat porządkuję procesy w&nbsp;firmach.</p>
+        <p class="talk">Po raporcie umów 30&nbsp;minut rozmowy: omówimy wyniki i&nbsp;pierwszy krok.</p>
         ${booking||landingStartButton()}
       </div>
     </div>
@@ -394,12 +395,19 @@ function noHoursNote(item,answers) {
 function sharedNote(text) {
   return text.startsWith('Uwaga:');
 }
+function reportInsight(result) {
+  const top=result.top[0];
+  if(!top)return '';
+  const biggest=[...result.items].filter(item=>item.hours!==null).sort((a,b)=>b.hours-a.hours)[0];
+  const lead=biggest?'Najwięcej czasu zabiera Ci: '+(landingPriorityLabels[biggest.id]??biggest.label).toLowerCase()+' ('+hoursText(biggest.hours)+' rocznie). ':'';
+  return '<p class="report-insight">'+esc(lead)+'Zacznij od: '+esc(top.title.charAt(0).toLowerCase()+top.title.slice(1))+'.</p>';
+}
 function recommendation(item,index,answers,rate) {
   const steps=describeSteps(item);
   const cost=moneyText(item.hours,rate);
   const condition=item.conditions.filter(text=>!sharedNote(text)).join(' ');
   const lead=index===0?'':'<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>';
-  const details=lead+'<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
+  const details=lead+(item.hours===null?'<p class="rec-note">'+esc(noHoursNote(item,answers))+'</p>':'')+'<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
     '<p><strong>'+(ruleNotes[item.id]?'Skąd ten priorytet:':'Zgłoszony problem:')+'</strong> '+esc(nb(item.label))+'</p>'+
     (cost?'<p><strong>Koszt czasu:</strong> '+esc(cost)+' rocznie</p>':'')+
     (item.tip?'<p class="small"><strong>Wskazówka:</strong> '+esc(nb(item.tip))+'</p>':'')+
@@ -410,7 +418,7 @@ function recommendation(item,index,answers,rate) {
     (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
     (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
   return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
-    (item.hours===null?'<p class="rec-note">'+esc(noHoursNote(item,answers))+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
+    (item.hours===null?'<p class="rec-tag'+(ruleNotes[item.id]?' rec-tag-risk':'')+'">'+(ruleNotes[item.id]?'Ryzyko dla firmy':'Porządek w pracy')+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
     (index===0?'<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>':'')+
     '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>'+
     (index===0?'<details class="extra tools-details no-print" id="first-step-tools"'+(aiEnabled?'':' hidden')+'><summary>Gotowe narzędzia do pierwszego kroku</summary><div>'+
@@ -515,7 +523,7 @@ function annualEstimate(result) {
 }
 function reportScreen(result) {
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
-    '<h1 tabindex="-1">Diagnoza Twojej firmy</h1></header>'+
+    '<h1 tabindex="-1">Diagnoza Twojej firmy</h1>'+reportInsight(result)+'</header>'+
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+

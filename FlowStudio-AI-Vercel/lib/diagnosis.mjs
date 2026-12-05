@@ -303,14 +303,14 @@ export function moneyText(hours, rate) {
 }
 export const pointHoursText = hours => numberFormat.format(hours);
 export const noTimeEstimate = 'Twoje problemy dotyczą organizacji pracy – ich kosztu nie liczymy w godzinach. Zobacz priorytety poniżej.';
-export const cappedTimeNote = 'Szacunek ograniczono do czasu, który według Twojej odpowiedzi zajmują sprawy administracyjne.';
-export const implausibleTimeNote = 'Szacunek przekracza pełny etat tygodniowo. Sprawdź, czy odpowiedzi o częstotliwości i czasie dotyczą całej firmy, a nie sumy wszystkich spraw.';
+export const cappedTimeNote = 'Wynik ograniczono do czasu, który według Twojej odpowiedzi zajmują sprawy administracyjne.';
+export const implausibleTimeNote = 'Wynik przekracza pełny etat tygodniowo. Sprawdź, czy odpowiedzi o częstotliwości i czasie dotyczą całej firmy, a nie sumy wszystkich spraw.';
 export const buildOnHistoryNote = 'Zacznij od rozbudowy tego, co już działa.';
 export const annualCostLabel = 'Koszt czasu poświęcanego na zgłoszone problemy';
 export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
 export const assumedHourlyRate = 100;
 export const rateAssumption = `Przy założeniu ${assumedHourlyRate} zł za godzinę pracy właściciela.`;
-export const calculationExplanation = `Czas = częstotliwość × czas jednej czynności × 48 tygodni w roku. Koszt = czas × ${assumedHourlyRate} zł za godzinę (założenie). To szacunek na podstawie Twoich odpowiedzi, nie pomiar ani wycena księgowa. Nie wliczamy utraconych klientów ani opóźnionych płatności.`;
+export const calculationExplanation = `Czas = częstotliwość × czas jednej czynności × 48 tygodni w roku. Koszt = czas × ${assumedHourlyRate} zł za godzinę (założenie). To przybliżenie na podstawie Twoich odpowiedzi, nie pomiar ani wycena księgowa. Nie wliczamy utraconych klientów ani opóźnionych płatności.`;
 
 export function isLowTimeCost({ totalHours }) {
   return totalHours !== null && totalHours < 20;
