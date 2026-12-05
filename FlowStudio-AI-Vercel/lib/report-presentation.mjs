@@ -87,13 +87,15 @@ export const publicAdvisorContact = {
 };
 export const BOOKING_URL = 'https://cal.com/krystyna-kulakowska/30min';
 
-export function advisorBookingUrl(index, title, example = false) {
+export function advisorBookingUrl(index, title, example = false, contact = null) {
   const address = BOOKING_URL.trim();
   if (!/^https:\/\/[^/\\]/i.test(address)) return '';
   let url;
   try { url = new URL(address); }
   catch { return ''; }
   if (index !== undefined) url.searchParams.set('notes', `Diagnoza FlowStudio – priorytet: ${title}${example ? ' (przykład)' : ''}`);
+  if (contact?.name) url.searchParams.set('name', contact.name);
+  if (contact?.email) url.searchParams.set('email', contact.email);
   return url.href;
 }
 

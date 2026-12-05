@@ -23,6 +23,7 @@ let mailStatus = null;
 let mailStatusRequest = null;
 let emailRequest = { advisor:null,self:null };
 let sent = { advisorPoints:new Set(),self:false };
+let bookingContact = null;
 let aiEnabled = false;
 let starter = null;
 let showSelf = false;
@@ -207,10 +208,7 @@ function start() {
       : '<button type="button" class="text-link delete-diagnosis" data-action="delete-diagnosis">Usuń zapisaną diagnozę z tej przeglądarki</button>';
   }
   const privacyOpen=confirmation==='delete'||root.querySelector('#local-data-faq')?.open;
-  const bookingUrl=advisorBookingUrl();
-  const booking=bookingUrl
-    ? '<p class="landing-booking">'+bookingLink(bookingUrl,'Umów 30&nbsp;minut rozmowy','btn p booking-cta')+'</p>'
-    : '';
+  const savedResult=saved?.stage==='report'&&answeredAll(saved.answers);
   const contactHint=location.hash==='#kontakt'
     ? '<p class="landing-contact-hint">Po przeczytaniu raportu możesz umówić 30 minut rozmowy.</p>'
     : '';
@@ -263,8 +261,8 @@ function start() {
           <p class="role">Krystyna Kułakowska, analityczka biznesowa</p>
         </div>
         <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. Mam certyfikaty AgileBA, IQBBA i&nbsp;ECBA.</p>
-        <p class="talk">Po raporcie umów 30&nbsp;minut rozmowy: omówimy wyniki i&nbsp;pierwszy krok.</p>
-        ${booking||landingStartButton()}
+        <p class="talk">Rozmowę umówisz na końcu raportu. Zanim się spotkamy, dostanę Twój wynik, więc od razu przejdziemy do konkretów.</p>
+        ${savedResult?'<p class="landing-booking"><button type="button" class="btn p booking-cta" data-action="talk-result">Umów rozmowę o&nbsp;swoim wyniku</button></p>':'<p class="talk-alt">Wolisz od razu porozmawiać? Napisz do mnie na <a href="'+esc(publicAdvisorContact.linkedIn)+'" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (otwiera się w nowej karcie)</span></a>.</p>'}
       </div>
     </div>
   </section>
@@ -501,10 +499,10 @@ function contactCard(report) {
     '<p class="profile-name">Krystyna Kułakowska</p>'+
     '<p class="quiet profile-role">Certyfikowana analityczka biznesowa. Pomagam małym firmom uporządkować procesy.</p></div></div>'+
     '<div class="contact-actions">'+
-    (bookingUrl?bookingLink(bookingUrl,'Umów 30&nbsp;minut rozmowy','btn primary booking-cta'):button(advisorLabel(report),'advisor',true))+
+    (bookingUrl?button(sent.advisorPoints.has(report.top[index]?.id)?'Wybierz termin rozmowy':'Umów 30&nbsp;minut rozmowy','advisor',true):button(advisorLabel(report),'advisor',true))+
     button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div>'+
     '<div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+
-    (bookingUrl?'<p class="small contact-alt">Wolisz, żebym to ja się odezwała? <button class="text-link" type="button" data-action="advisor">'+esc(advisorLabel(report))+'</button></p>':'')+
+    (bookingUrl&&!sent.advisorPoints.has(report.top[index]?.id)?'<p class="small contact-alt">Przed rozmową wyślesz mi swój wynik, żebym mogła się przygotować. Potem wybierzesz termin.</p>':'')+
     directContact()+'</div></div></section>';
 }
 function annualEstimate(result) {
@@ -580,10 +578,14 @@ function optionalPreferenceField(key) {
 }
 function advisorForm() {
   const report=currentReport(), index=priorityIndex(report), point=report.top[index];
-  if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Temat rozmowy: '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
-    bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów 30&nbsp;minut rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
-  return '<section class="card narrow"><h1 tabindex="-1">Zostaw kontakt</h1>'+
-    '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
+  const booking=advisorBookingUrl(index,point.title,state.example,bookingContact);
+  if(sent.advisorPoints.has(point.id)) return booking
+    ? '<section class="card narrow"><p class="step-count">Krok 2 z 2</p><h1 tabindex="-1">Wybierz termin rozmowy</h1><p>Mam Twój wynik. Temat rozmowy: '+esc(point.title)+'.</p><p class="lead">Imię i e-mail są już wpisane w kalendarzu. Jeśli nie wybierzesz terminu, odezwę się w ciągu 2–3 dni roboczych.</p><div class="actions">'+
+      bookingLink(booking,'Wybierz termin (30&nbsp;min)','btn primary')+button('Wróć do raportu','return-report')+'</div></section>'
+    : '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Temat rozmowy: '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+button('Wróć do raportu','return-report')+'</div></section>';
+  return '<section class="card narrow">'+(booking?'<p class="step-count">Krok 1 z 2</p><h1 tabindex="-1">Umów 30 minut rozmowy</h1>'+
+    '<p>Najpierw wyślij mi swój wynik: dostanę raport i odpowiedzi, żeby przygotować się do rozmowy. W następnym kroku wybierzesz termin.</p>'
+    :'<h1 tabindex="-1">Zostaw kontakt</h1><p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>')+
     '<form id="advisor-form"><div class="contact-grid">'+
     field('name','Imię','text','autocomplete="given-name" required maxlength="90"')+
     field('email','E-mail','email','autocomplete="email" spellcheck="false" required maxlength="254"')+
@@ -594,7 +596,7 @@ function advisorForm() {
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na przekazanie diagnozy, odpowiedzi i podanych danych kontaktowych Krystynie Kułakowskiej.</label>'+
     privacyNotice('advisor')+
     '<div data-mail-availability aria-live="polite">'+availability('advisor')+'</div><div class="actions">'+button(icon('arrow-left')+'Wstecz','contact-back')+
-    '<button type="submit" class="btn primary" '+(mailUnavailable('advisor')?'disabled':'')+'>Wyślij diagnozę</button></div>'+errorLine('advisor-status')+'</form></section>';
+    '<button type="submit" class="btn primary" '+(mailUnavailable('advisor')?'disabled':'')+'>'+(booking?'Wyślij i wybierz termin':'Wyślij diagnozę')+'</button></div>'+errorLine('advisor-status')+'</form></section>';
 }
 function payloadFor(form,action,result=currentReport()) {
   const data={ action, answers:result.answers, example:state.example };
@@ -788,7 +790,7 @@ function go(stage,options) {
   state.stage=stage;save();render(true,options);
 }
 function resetResults() {
-  sent={advisorPoints:new Set(),self:false};emailRequest={advisor:null,self:null};
+  sent={advisorPoints:new Set(),self:false};emailRequest={advisor:null,self:null};bookingContact=null;
   starter=null;pdfDownload=null;
 }
 function resetTransient() {
@@ -980,6 +982,7 @@ async function sendMail(form,action) {
     if(receipts===sent){
       if(action==='advisor'){
         receipts.advisorPoints.add(data.priority);
+        bookingContact={name:data.contact.name,email:data.contact.email};
         if(form.isConnected)render(true);
       }else{
         sent.self=true;
@@ -1084,6 +1087,10 @@ document.addEventListener('click',event=>{
   }
   if(action==='confirm-delete'&&confirmation==='delete')deleteLocalDiagnosis();
   if(action==='example'||action==='open-example'){confirmation=null;state={...fresh(),answers:makeExample(),example:true};resetTransient();prepareReport();}
+  if(action==='talk-result' && saved && answeredAll(saved.answers)){
+    confirmation=null;resetTransient();state={...structuredClone(saved),stage:'report'};
+    advisorTrigger=0;go('contact');
+  }
   if(action==='resume' && saved){
     confirmation=null;
     const draft=structuredClone(saved);resetTransient();state=draft;
