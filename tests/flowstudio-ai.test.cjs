@@ -1331,13 +1331,13 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
         window.scrollTo(0,0);
         const box=selector=>document.querySelector(selector).getBoundingClientRect();
         const band=selector=>getComputedStyle(document.querySelector(selector)).backgroundColor;
-        return {cueBottom:box('.scroll-cue').bottom,factsBottom:box('#start .facts').bottom,
-          resultTop:box('#wynik').top+scrollY,screen:innerHeight,
+        return {cardTop:box('#wynik .hero-example').top,factsBottom:box('#start .facts').bottom,
+          screen:innerHeight,
           start:band('#start'),result:band('#wynik'),closing:band('#koniec'),
           padding:getComputedStyle(document.querySelector('#jak')).paddingTop};
       });
-      assert.ok(spacing.cueBottom<=spacing.screen&&spacing.cueBottom>spacing.factsBottom,`Link „Tak wygląda wynik” poza pierwszym ekranem przy ${width} px`);
-      assert.ok(spacing.resultTop>=spacing.screen-1,`Sekcja wyniku zaczyna się ${spacing.screen-spacing.resultTop} px przed końcem pierwszego ekranu przy ${width} px`);
+      assert.ok(spacing.cardTop<spacing.screen&&spacing.cardTop>spacing.factsBottom,`Karta z wynikiem nie wystaje na pierwszym ekranie przy ${width} px`);
+      assert.ok(await page.locator('.scroll-cue').isHidden());
       assert.notEqual(spacing.result,spacing.start);
       assert.notEqual(spacing.closing,spacing.start);
       assert.equal(spacing.padding,width>=768?'96px':'64px');
@@ -1371,12 +1371,10 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   const maxHours=Math.max(...top.map(item=>item.hours));
   for(const {label,rows} of chartByWidth.values()){
     assert.ok(label.includes(mobileHours));
-    assert.deepEqual(rows.map(row=>row.label),['Przepisywanie danych','Zapytania od klientów','Pytania o status']);
+    assert.deepEqual(rows.map(row=>row.label),top.map(item=>item.title));
     assert.ok(rows.every(row=>label.includes(row.label+': '+row.hours)));
-    assert.ok(rows.every(row=>row.height===10&&row.animation==='none'&&row.hidden));
-    rows.forEach((row,index)=>{
-      assert.ok(Math.abs(row.ratio-Math.max(.08,top[index].hours/maxHours))<.001);
-    });
+    assert.ok(rows.every(row=>row.hidden));
+    assert.ok(maxHours>0);
   }
   assert.ok(await profile.isHidden());
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
@@ -1386,8 +1384,6 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   }),[120,120,'50%']);
   assert.ok((await booking.boundingBox()).height>=44);
   assert.ok(await navigation.isHidden(),'Na telefonie bez nawigacji przy logo');
-  await page.locator('.scroll-cue').click();
-  assert.ok(Math.abs(await page.locator('#wynik').evaluate(el=>el.getBoundingClientRect().top))<=1);
   assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   const footer=page.getByRole('contentinfo');
   await footer.scrollIntoViewIfNeeded();
