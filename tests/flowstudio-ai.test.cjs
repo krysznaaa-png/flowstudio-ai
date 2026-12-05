@@ -509,7 +509,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       assert.match(message.text,/^Otwórz FlowStudio AI: https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
       const bytes=Buffer.from(message.attachments[0].content,'base64');
       const info=execFileSync('pdfinfo',['-'],{input:bytes,encoding:'utf8'});
-      assert.match(info,/^Pages:\s+1$/m);
+      assert.match(info,new RegExp('^Pages:\\s+'+(index===0?2:1)+'$','m'));
       assert.match(info,/Page size:.*\(A4\)/);
       const text=execFileSync('pdftotext',['-','-'],{input:bytes,encoding:'utf8'}).replace(/\s+/gu,' ');
       const source=[report,logic.buildReport(long,100),logic.buildReport(solo,100)][index];
@@ -631,8 +631,7 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   assert.equal(await page.locator('#annual-value').textContent(),'15\u00a0900–26\u00a0500 zł rocznie');
   assert.equal(await page.locator('#annual-hours').textContent(),'159–265 godz. rocznie');
   assert.equal(await page.locator('.annual-range, .recovery-switch').count(),0);
-  assert.equal(await line.innerText(),half);
-  assert.equal(await page.locator('.priority-flow + .recovery-line').count(),1);
+  assert.equal(await line.count(),0);
   for(const width of [320,390]){
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -681,9 +680,9 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
   const priorities=page.locator('.priority-flow > .rec');
   assert.equal(await priorities.count(),3);
   assert.equal(await priorities.locator('.rec-details[open]').count(),0);
-  for(const priority of await priorities.all()){
-    assert.ok(await priority.getByText('Pierwszy krok:',{exact:true}).isVisible());
-    assert.ok(await priority.getByText('Jak sprawdzić efekt:',{exact:true}).isVisible());
+  for(const [index,priority] of (await priorities.all()).entries()){
+    assert.equal(await priority.getByText('Pierwszy krok:',{exact:true}).isVisible(),index===0);
+    assert.ok(await priority.getByText('Jak sprawdzić efekt:',{exact:true}).isHidden());
     assert.ok(await priority.getByText('Uzasadnienie',{exact:true}).isHidden());
     assert.ok(await priority.locator('.comparison').isHidden());
   }
@@ -988,7 +987,9 @@ test('wysyłka do siebie zostaje w miejscu, błąd zostawia fokus w formularzu, 
   assert.equal(mails.length,1);
   const text=execFileSync('pdftotext',['-',  '-'],{input:Buffer.from(mails[0].attachments[0].content,'base64')}).toString();
   assert.doesNotMatch(text,/→/);
-  assert.match(text,/Dziś: .+ › /);
+  assert.match(text,/Zacznij od tego/);
+  assert.match(text,/Priorytet 1 · Dziś i po zmianie/);
+  assert.doesNotMatch(text,/Odpowiedzi z ankiety/);
   assert.deepEqual(errors,[]);
 });
 

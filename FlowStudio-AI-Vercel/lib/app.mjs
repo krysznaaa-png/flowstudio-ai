@@ -398,7 +398,9 @@ function recommendation(item,index,answers,rate) {
   const steps=describeSteps(item);
   const cost=moneyText(item.hours,rate);
   const condition=item.conditions.filter(text=>!sharedNote(text)).join(' ');
-  const details='<p><strong>'+(ruleNotes[item.id]?'Skąd ten priorytet:':'Zgłoszony problem:')+'</strong> '+esc(nb(item.label))+'</p>'+
+  const lead=index===0?'':'<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>';
+  const details=lead+'<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
+    '<p><strong>'+(ruleNotes[item.id]?'Skąd ten priorytet:':'Zgłoszony problem:')+'</strong> '+esc(nb(item.label))+'</p>'+
     (cost?'<p><strong>Koszt czasu:</strong> '+esc(cost)+' rocznie</p>':'')+
     (item.tip?'<p class="small"><strong>Wskazówka:</strong> '+esc(nb(item.tip))+'</p>':'')+
     '<p><strong>Ile to zajmie?</strong> '+esc(item.time)+'</p>'+
@@ -409,8 +411,7 @@ function recommendation(item,index,answers,rate) {
     (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
   return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
     (item.hours===null?'<p class="rec-note">'+esc(noHoursNote(item,answers))+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
-    '<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>'+
-    '<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
+    (index===0?'<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>':'')+
     '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>'+
     (index===0?'<details class="extra tools-details no-print" id="first-step-tools"'+(aiEnabled?'':' hidden')+'><summary>Gotowe narzędzia do pierwszego kroku</summary><div>'+
       '<p class="small">Tabela do skopiowania i wzór wiadomości do tego priorytetu. Przygotowuje je AI po Twojej zgodzie.</p><div id="starter-panel-slot"></div></div></details>':'')+'</article>';
@@ -513,7 +514,6 @@ function annualEstimate(result) {
     hoursBreakdown(result);
 }
 function reportScreen(result) {
-  const recovered=recoveryHalfHoursText(result);
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
     '<h1 tabindex="-1">Diagnoza Twojej firmy</h1></header>'+
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
@@ -525,7 +525,6 @@ function reportScreen(result) {
     (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
     [...new Set(result.items.flatMap(item=>item.conditions).filter(sharedNote))].map(text=>'<p class="condition">'+esc(text)+'</p>').join('')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,result.answers,result.rate)).join('')+'</div>'+
-    (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(hoursText(result.totalHours/2))+' rocznie.</p>':'')+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,result.answers,result.rate)).join('')+'</div></details>':'')+'</section>'+
     contactCard(result)+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>';

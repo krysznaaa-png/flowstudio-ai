@@ -78,71 +78,30 @@ function readContact(input) {
   return contact.name && contact.email && (!contact.phone || /^[+0-9 ()-]{6,30}$/.test(contact.phone)) ? contact : null;
 }
 
-async function buildPdf(report, logic, example, requestTime, compact = false) {
-  const size = compact ? { base:8.1,answers:7.8 } : { base:8.5,answers:8.2 };
-  const { hoursText, moneyText, reportSummary, answerRows, noTimeEstimate, annualCostLabel,
-    isLowTimeCost, lowTimeCostNote, calculationExplanation, rateAssumption, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } = logic;
-  const { ownerDependence } = await import('../lib/report-presentation.mjs');
+// The attachment is the same PDF the person downloads from the report page.
+// The advisor copy adds the survey answers on a second page.
+async function buildPdf(report, logic, example, requestTime, withAnswers = false) {
+  const { reportPdf } = await import('../lib/report-presentation.mjs');
   const fonts = fontBundle.pdfMake?.vfs || fontBundle;
   const regular = Buffer.from(fonts['Roboto-Regular.ttf'],'base64');
   const bold = Buffer.from(fonts['Roboto-Medium.ttf'],'base64');
   const printer = new PdfPrinter({ Roboto:{ normal:regular,bold,italics:regular,bolditalics:bold } });
-  const metric = moneyText(report.totalHours,report.rate);
-  const dependence = ownerDependence(report.answers.absence,report.answers.team);
-  const conditions = [...new Set(report.top.flatMap(item => item.conditions))];
-  const content = [
-    { text:'FlowStudio AI',style:'brand' },
-    { text:'Diagnoza Twojej firmy',style:'title' },
-    ...(example ? [{text:'Przykład fikcyjny',bold:true}] : []),
-    report.totalHours===null
-      ? { text:noTimeEstimate,fontSize:15,margin:[0,1,0,2] }
-      : { text:['Czas zajmowany przez zgłoszone problemy w roku: ',hoursText(report.totalHours),'\n',annualCostLabel+': ',metric],style:'lead' },
-    ...(metric ? [{text:rateAssumption,style:'muted'}] : []),
-    ...(report.implausible ? [{text:implausibleTimeNote,style:'muted'}] : []),
-    ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
-    ...(report.capped ? [{text:cappedTimeNote,style:'muted'}] : []),
-    { text:reportSummary(report),style:'lead' },
-    { text:'To szacunek na podstawie Twoich odpowiedzi, nie pomiar.',style:'muted' },
-    { text:'Zależność firmy od właściciela: '+dependence.label,bold:true },
-    { text:dependence.context ? dependence.text+' '+dependence.context : dependence.text,style:'muted' }
-  ];
-  report.top.forEach((item,index) => {
-    const value = moneyText(item.hours,report.rate);
-    content.push({ text:(index+1)+'. '+item.title,style:'heading' },
-      { text:hoursText(item.hours)+(value?' · '+value:''),style:'muted' },
-      { text:'Pierwszy krok',bold:true,margin:[0,3,0,1] },
-      { text:item.first },
-      ...(item.tip ? [{ text:'Wskazówka: '+item.tip }] : []),
-      { text:'Ile to zajmie? '+item.time },
-      { text:'Jak sprawdzić efekt: '+item.measure },
-      { text:'Uzasadnienie: '+item.reason },
-      { text:'Dziś: '+item.today.join(' › ') },
-      { text:'Po zmianie: '+item.after.join(' › ') });
-  });
-  for (const condition of conditions) content.push({ text:condition,style:'muted' });
-  if (report.answers.history === 'works') content.push({ text:buildOnHistoryNote,style:'muted' });
-  content.push({ text:'Twoje odpowiedzi',style:'heading' });
-  const responses = answerRows(report.answers).map(([question,value]) => ({ text:[{ text:question+' ',bold:true },value],margin:[0,0,0,1] }));
-  const half = Math.ceil(responses.length/2);
-  content.push({ columns:[{ stack:responses.slice(0,half) },{ stack:responses.slice(half) }],columnGap:16,fontSize:size.answers });
-  if (report.answers.note) content.push({ text:'Uwagi: '+report.answers.note,margin:[0,4,0,0] });
-  content.push({ text:[{text:'Jak liczymy? ',bold:true},calculationExplanation],style:'muted',fontSize:8,margin:[0,4,0,0] });
-  const pdf = printer.createPdfKitDocument({
-    content, info:{ title:'FlowStudio AI – diagnoza firmy',creationDate:new Date(requestTime) }, pageSize:'A4', pageMargins:[22,20,22,20], defaultStyle:{ font:'Roboto',fontSize:size.base,lineHeight:1,color:'#263b31' },
-    styles:{
-      brand:{ fontSize:14,bold:true,color:'#245b46' },title:{ fontSize:18,bold:true,margin:[0,2,0,4] },
-      lead:{ fontSize:10,bold:true,margin:[0,2,0,2] },muted:{ color:'#53655c',margin:[0,1,0,2] },
-      heading:{ fontSize:11,bold:true,margin:[0,3,0,1],color:'#214e3f' }
-    }
-  });
+  const doc = reportPdf(report, example, new Date(requestTime));
+  doc.defaultStyle = { font:'Roboto', ...doc.defaultStyle };
+  doc.info = { ...doc.info, creationDate:new Date(requestTime) };
+  if (withAnswers) {
+    const responses = logic.answerRows(report.answers).map(([question,value]) => ({ text:[{ text:question+' ',bold:true },value],margin:[0,0,0,3] }));
+    const half = Math.ceil(responses.length/2);
+    doc.content.push(
+      { text:'Odpowiedzi z ankiety',fontSize:17,bold:true,pageBreak:'before',margin:[0,0,0,8] },
+      { columns:[{ stack:responses.slice(0,half) },{ stack:responses.slice(half) }],columnGap:16,fontSize:9.5 },
+      ...(report.answers.note ? [{ text:[{ text:'Uwagi: ',bold:true },report.answers.note],fontSize:9.5,margin:[0,6,0,0] }] : []));
+  }
+  const pdf = printer.createPdfKitDocument(doc);
   return new Promise((resolve,reject) => {
     const chunks = [];
     pdf.on('data',chunk => chunks.push(chunk)); pdf.on('error',reject); pdf.on('end',() => resolve(Buffer.concat(chunks))); pdf.end();
   });
-}
-
-function pageCount(pdf) {
-  return (pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length;
 }
 
 function leadMessage(report, contact, preference, example, logic, priority) {
@@ -223,8 +182,7 @@ module.exports = async function handler(req,res) {
   try {
     const report = logic.buildReport(answers,logic.assumedHourlyRate);
     const example = input.example === true;
-    let pdf = await buildPdf(report,logic,example,input.requestTime);
-    if (pageCount(pdf) > 1) pdf = await buildPdf(report,logic,example,input.requestTime,true);
+    const pdf = await buildPdf(report,logic,example,input.requestTime,action === 'advisor');
     const { BOOKING_URL } = await import('../lib/report-presentation.mjs');
     const message = action === 'advisor' ? leadMessage(report,contact,preference,example,logic,input.priority) : {
       subject:'Twój raport FlowStudio AI',text:[
