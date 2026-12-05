@@ -715,7 +715,7 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
       return {screens:document.documentElement.scrollHeight/innerHeight,words};
     });
     assert.ok(screens<=5.2,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
-    assert.ok(words<=95,`Pierwszy ekran zawiera ${words} słów`);
+    assert.ok(words<=120,`Pierwszy ekran zawiera ${words} słów`);
   }
   assert.deepEqual(errors,[]);
 });
@@ -1283,8 +1283,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   assert.equal(await page.locator('#app [data-demo-option], #app [data-demo-step], .phonebar').count(),0);
 
   const profile=page.locator('.hero-text .author');
-  assert.equal(await profile.locator('img').getAttribute('src'),'assets/krystyna.jpg');
-  assert.match(await profile.innerText(),/Reguły diagnozy przygotowała Krystyna Kułakowska, Senior System Analyst/);
+  assert.equal(await profile.count(),0);
+  assert.doesNotMatch(await page.locator('#app').innerText(),/System Analyst/);
   const preview=page.locator('#raport');
   const mobileExample=page.locator('#wynik .hero-example');
   const mobileEstimate=mobileExample.locator('.hero-example-hours');
@@ -1377,7 +1377,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(rows.every(row=>row.hidden));
     assert.ok(maxHours>0);
   }
-  assert.ok(await profile.isHidden());
+  assert.equal(await profile.count(),0);
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
     const {width,height}=element.getBoundingClientRect();

@@ -228,7 +228,6 @@ function start() {
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
         <p class="privacy">Odpowiedzi zostają w&nbsp;tej przeglądarce, dopóki nie zdecydujesz się ich wysłać.</p>
-        <p class="author"><img src="assets/krystyna.jpg" width="44" height="44" alt=""><span>Reguły diagnozy przygotowała <strong>Krystyna Kułakowska</strong>, Senior System Analyst</span></p>
         ${contactHint}
       </div>
       ${landingReportPreview(example,exampleHours)}
@@ -261,9 +260,9 @@ function start() {
       <div class="bio">
         <div class="bio-heading">
           <h2 id="h-autorka">Porozmawiajmy o&nbsp;Twojej firmie</h2>
-          <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
+          <p class="role">Krystyna Kułakowska, analityczka biznesowa</p>
         </div>
-        <p class="intro">Certyfikowana analityczka biznesowa, od 4&nbsp;lat porządkuję procesy w&nbsp;firmach.</p>
+        <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. Mam certyfikaty AgileBA, IQBBA i&nbsp;ECBA.</p>
         <p class="talk">Po raporcie umów 30&nbsp;minut rozmowy: omówimy wyniki i&nbsp;pierwszy krok.</p>
         ${booking||landingStartButton()}
       </div>
@@ -353,7 +352,7 @@ function mountLanding() {
 
   const footer = document.querySelector('body > footer');
   const previousFooter = footer.innerHTML;
-  footer.innerHTML = '<div class="wrap foot"><span><span translate="no">FlowStudio AI</span> · Krystyna Kułakowska, Senior System Analyst</span><a href="./prywatnosc.html">Prywatność</a></div>';
+  footer.innerHTML = '<div class="wrap foot"><span><span translate="no">FlowStudio AI</span> · Krystyna Kułakowska</span><a href="./prywatnosc.html">Prywatność</a></div>';
 
   return () => {
     controller.abort();
@@ -460,11 +459,13 @@ function dependencePanel(answer,team) {
   const {level,label,marker,text,context}=ownerDependence(answer,team);
   return '<section class="card dependence"><div class="dependence-head"><h2>Zależność firmy od właściciela</h2>'+
     '<strong class="dependence-score '+level+'">'+label+'</strong></div>'+
-    '<div class="dependence-zones '+level+'" aria-hidden="true"><span class="dependence-zone"></span><span class="dependence-zone"></span><span class="dependence-zone"></span>'+
-    (marker===null?'':'<span class="dependence-marker" style="--marker:'+marker+'%"></span>')+'</div>'+
-    '<div class="dependence-scale" aria-hidden="true"><span>Niska</span><span>Średnia</span><span>Wysoka</span></div>'+
-    '<details class="extra dependence-details"><summary>Co oznacza wynik?</summary><div><p class="quiet">'+esc(nb(text))+'</p>'+
-    (context?'<p class="quiet">'+esc(nb(context))+'</p>':'')+'</div></details></section>';
+    (marker===null
+      ? '<p class="quiet dependence-unknown">'+esc(nb(text))+'</p>'+(context?'<p class="quiet">'+esc(nb(context))+'</p>':'')+'</section>'
+      : '<div class="dependence-zones '+level+'" aria-hidden="true"><span class="dependence-zone"></span><span class="dependence-zone"></span><span class="dependence-zone"></span>'+
+        '<span class="dependence-marker" style="--marker:'+marker+'%"></span></div>'+
+        '<div class="dependence-scale" aria-hidden="true"><span>Niska</span><span>Średnia</span><span>Wysoka</span></div>'+
+        '<details class="method-note dependence-details"><summary>Co oznacza wynik?</summary><div><p class="quiet">'+esc(nb(text))+'</p>'+
+        (context?'<p class="quiet">'+esc(nb(context))+'</p>':'')+'</div></details></section>');
 }
 function hoursBreakdown(result) {
   if(!result.rest.some(item=>Number.isFinite(item.hours)))return '';
@@ -514,7 +515,7 @@ function annualEstimate(result) {
   const hours=hoursText(result.totalHours,screenHourRange);
   return '<div class="annual">'+(result.implausible?'<p class="annual-warning" role="note">'+esc(implausibleTimeNote)+'</p>':'')+'<span class="annual-label">'+esc(annualCostLabel)+'</span>'+
     '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)||result.implausible?' annual-value-neutral':'')+'"><span class="annual-amount'+(cost.length>16?' annual-amount-long':'')+'">'+esc(cost).replace(/ zł$/,'&nbsp;zł')+'</span> <small>rocznie</small></strong></div>'+
-    '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' rocznie</strong>'+
+    '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' <small>rocznie</small></strong>'+
     '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
     (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+
     (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>';
@@ -526,10 +527,10 @@ function reportScreen(result) {
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
     '<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
-    '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2>'+
-    (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
-    [...new Set(result.items.flatMap(item=>item.conditions).filter(sharedNote))].map(text=>'<p class="condition">'+esc(text)+'</p>').join('')+'</div>'+
+    '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2></div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,result.answers,result.rate)).join('')+'</div>'+
+    (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
+    [...new Set(result.items.flatMap(item=>item.conditions).filter(sharedNote))].map(text=>'<p class="condition">'+esc(text)+'</p>').join('')+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,result.answers,result.rate)).join('')+'</div></details>':'')+'</section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
     contactCard(result)+

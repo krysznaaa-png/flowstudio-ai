@@ -138,8 +138,7 @@ export function reportInsightText(report) {
   if (!biggest) return 'Zacznij od tego: ' + lowerFirst(top.title) + '.';
   const lead = 'Najwięcej czasu idzie na ' + (shortLabels[biggest.id] ?? lowerFirst(biggest.label)) + ' (' + hoursText(biggest.hours) + ' rocznie).';
   if (biggest.id === top.id) return lead + ' Od tego zacznij: ' + lowerFirst(top.title) + '.';
-  const why = priorityWhy(top, report.answers);
-  return lead + ' Zacznij jednak od tego: ' + lowerFirst(top.title) + (why ? ', bo ' + lowerFirst(why) : '.');
+  return lead + ' Zacznij jednak od tego: ' + lowerFirst(top.title) + '.';
 }
 
 export function reportContext(answers) {
