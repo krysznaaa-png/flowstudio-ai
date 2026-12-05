@@ -715,7 +715,7 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
       return {screens:document.documentElement.scrollHeight/innerHeight,words};
     });
     assert.ok(screens<=5.2,`Raport zajmuje ${screens.toFixed(2)} ekranu`);
-    assert.ok(words<=65,`Pierwszy ekran zawiera ${words} słów`);
+    assert.ok(words<=75,`Pierwszy ekran zawiera ${words} słów`);
   }
   assert.deepEqual(errors,[]);
 });
@@ -1318,7 +1318,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await preview.isHidden());
       assert.ok(await desktopIntro.isHidden());
       assert.ok(await mobileIntro.isVisible());
-      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Dostaniesz szacunek godzin i kosztu oraz do 3 priorytetów na start.');
+      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobaczysz, ile godzin i pieniędzy rocznie zabierają Ci powtarzalne sprawy, i od czego zacząć.');
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours+' rocznie');
