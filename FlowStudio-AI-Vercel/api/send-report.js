@@ -102,7 +102,7 @@ async function buildPdf(report, logic, example, requestTime, compact = false) {
     ...(isLowTimeCost(report) ? [{text:lowTimeCostNote,style:'muted'}] : []),
     ...(report.capped ? [{text:cappedTimeNote,style:'muted'}] : []),
     { text:reportSummary(report),style:'lead' },
-    { text:'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu. To propozycje, nie wdrożenia.',style:'muted' },
+    { text:'To szacunek na podstawie Twoich odpowiedzi, nie pomiar.',style:'muted' },
     { text:'Zależność firmy od właściciela: '+dependence.label,bold:true },
     { text:dependence.context ? dependence.text+' '+dependence.context : dependence.text,style:'muted' }
   ];
@@ -110,11 +110,11 @@ async function buildPdf(report, logic, example, requestTime, compact = false) {
     const value = moneyText(item.hours,report.rate);
     content.push({ text:(index+1)+'. '+item.title,style:'heading' },
       { text:hoursText(item.hours)+(value?' · '+value:''),style:'muted' },
-      { text:'Sposób wykonania w pierwszym tygodniu',bold:true,margin:[0,3,0,1] },
+      { text:'Pierwszy krok',bold:true,margin:[0,3,0,1] },
       { text:item.first },
       ...(item.tip ? [{ text:'Wskazówka: '+item.tip }] : []),
-      { text:'Przewidywany nakład: '+item.time },
-      { text:'Jak zmierzyć efekt: '+item.measure },
+      { text:'Ile to zajmie? '+item.time },
+      { text:'Jak sprawdzić efekt: '+item.measure },
       { text:'Uzasadnienie: '+item.reason },
       { text:'Dziś: '+item.today.join(' › ') },
       { text:'Po zmianie: '+item.after.join(' › ') });
@@ -154,7 +154,7 @@ function leadMessage(report, contact, preference, example, logic, priority) {
   const team = answerLabel('team',a.team);
   const hasEstimate = report.totalHours !== null;
   const workload = hasEstimate?'~'+Math.round(report.totalHours)+' godz./rok':'Brak oszacowania czasu';
-  const subjectDetails = [contact.company?'Firma '+contact.company:'',industry,team+' osób',workload].filter(Boolean).join(', ');
+  const subjectDetails = [contact.company?'Firma '+contact.company:'',industry,a.team==='solo'?'jednoosobowa':team+' osób',workload].filter(Boolean).join(', ');
   const subject = (example?'[PRZYKŁAD] ':'')+'['+leadRating(preference,report.totalHours)+'] '+subjectDetails+' · pkt '+(selectedIndex+1);
   const lines = [
     ...(example?['Przykład fikcyjny.','']:[]),
@@ -225,11 +225,16 @@ module.exports = async function handler(req,res) {
     const example = input.example === true;
     let pdf = await buildPdf(report,logic,example,input.requestTime);
     if (pageCount(pdf) > 1) pdf = await buildPdf(report,logic,example,input.requestTime,true);
+    const { BOOKING_URL } = await import('../lib/report-presentation.mjs');
     const message = action === 'advisor' ? leadMessage(report,contact,preference,example,logic,input.priority) : {
       subject:'Twój raport FlowStudio AI',text:[
-        'Twój raport jest w załączniku. Wynik nie jest pomiarem po wdrożeniu.',
-        ...(report.totalHours === null ? [] : [logic.rateAssumption]), 'Jak liczymy? '+logic.calculationExplanation,
-        '', appLink,
+        'Dzień dobry,', '',
+        'w załączniku jest Twój raport z diagnozy FlowStudio AI.', '',
+        'Jeśli chcesz omówić wyniki i ustalić, od czego zacząć w Twojej firmie, umów 30-minutową rozmowę o optymalizacji:',
+        BOOKING_URL, '',
+        'To szacunek na podstawie Twoich odpowiedzi, nie pomiar.'+(report.totalHours === null ? '' : ' '+logic.rateAssumption),
+        'Jak liczymy? '+logic.calculationExplanation,
+        '', 'Krystyna Kułakowska', appLink,
       ].join('\n')
     };
     const idempotency = 'flowstudio/'+crypto.createHash('sha256').update(action+'|'+recipient+'|'+input.requestId).digest('hex');

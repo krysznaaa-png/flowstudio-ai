@@ -628,7 +628,7 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   await page.goto(origin+'/?przyklad');
   const line=page.locator('.recovery-line');
   const half='Jeśli skrócisz tę pracę o połowę, odzyskasz ok. 80–133 godz. rocznie.';
-  assert.equal(await page.locator('#annual-value').textContent(),'15\u00a0900–26\u00a0500 zł rocznie');
+  assert.equal(await page.locator('#annual-value').textContent(),'15\u00a0900–26\u00a0500 zł rocznie');
   assert.equal(await page.locator('#annual-hours').textContent(),'159–265 godz. rocznie');
   assert.equal(await page.locator('.annual-range, .recovery-switch').count(),0);
   assert.equal(await line.innerText(),half);
@@ -642,9 +642,11 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
   const pdfPath=await (await pending).path();
   const text=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/gu,' ');
-  assert.ok(text.includes('Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.'));
-  assert.doesNotMatch(text,/o trzy czwarte/);
-  assert.match(text,/Punkt 1 · Dziś i po zmianie/);
+  assert.ok(text.includes('Jeśli skrócisz tę pracę o połowę, odzyskasz ok. 80–133 godz. rocznie.'));
+  assert.ok(text.includes('15 900–26 500 zł rocznie'));
+  assert.doesNotMatch(text,/o trzy czwarte|≈|Punkt 1|To propozycje/);
+  assert.match(text,/Priorytet 1 · Dziś i po zmianie/);
+  assert.match(text,/Umów rozmowę o optymalizacji \(30 min\)/);
   const logic=await import(pathToFileURL(path.join(app,'lib/diagnosis.mjs')).href);
   const example=logic.makeExample();
   async function resume(answers){
@@ -654,7 +656,7 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
     await page.getByRole('button',{name:'Wróć do raportu'}).click();
   }
   await resume({...example,problems:['inquiries'],scales:{inquiries:{frequency:'weekly',duration:'15',error:'none'}}});
-  assert.equal(await page.locator('#annual-hours').textContent(),'6,0–10 godz. rocznie');
+  assert.equal(await page.locator('#annual-hours').textContent(),'6–10 godz. rocznie');
   await resume({...example,problems:['owner'],scales:{owner:{frequency:'daily'}}});
   assert.equal(await line.count(),0);
   assert.deepEqual(errors,[]);
@@ -930,7 +932,7 @@ test('formularze po 429 pokazują godzinę i kontakt bez przycisku ponowienia', 
   await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
   await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
 
-  for(const [action,submit] of [['self','Wyślij mój raport'],['advisor','Wyślij diagnozę']]){
+  for(const [action,submit] of [['self','Wyślij raport'],['advisor','Wyślij diagnozę']]){
     if(action==='advisor'){
       await page.locator('#kontakt [data-action=advisor]').click();
       await page.getByLabel('Imię',{exact:true}).fill('Anna');
@@ -970,7 +972,7 @@ test('wysyłka do siebie zostaje w miejscu, błąd zostawia fokus w formularzu, 
   await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
   await page.getByLabel('Twój e-mail').fill('jan@example.test');
   await page.locator('#self-form input[name=mail-consent]').check();
-  const submit=page.getByRole('button',{name:'Wyślij mój raport'});
+  const submit=page.getByRole('button',{name:'Wyślij raport',exact:true});
   await submit.focus();await page.keyboard.press('Enter');
   const retry=page.locator('#self-status [data-action=retry-mail]');
   await retry.waitFor();
@@ -1035,7 +1037,7 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
   await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
   await page.getByLabel('Twój e-mail').fill('jan@example.test');
   await page.locator('#self-form input[name=mail-consent]').check();
-  await page.getByRole('button',{name:'Wyślij mój raport'}).click();
+  await page.getByRole('button',{name:'Wyślij raport',exact:true}).click();
   const retry=page.locator('#self-status [data-action=retry-mail]');
   await retry.waitFor();
   assert.ok(await retry.evaluate(el=>document.activeElement===el));
@@ -1225,7 +1227,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     await form.locator('input[name=mail-consent]').check();
     await form.getByRole('button',{name:'Wyślij diagnozę'}).click();
     await page.getByRole('heading',{name:'Diagnoza została wysłana',exact:true}).waitFor();
-    const confirmationLink=page.getByRole('link',{name:/^Umów termin rozmowy/});
+    const confirmationLink=page.getByRole('link',{name:/^Umów rozmowę o optymalizacji \(30\s+min\)/});
     if(bookingEnabled)await checkBooking(confirmationLink);
     else assert.equal(await confirmationLink.count(),0);
     assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
@@ -1315,7 +1317,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await preview.isHidden());
       assert.ok(await desktopIntro.isHidden());
       assert.ok(await mobileIntro.isVisible());
-      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Dostaniesz szacunek godzin i kosztu oraz 3 priorytety na start.');
+      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Dostaniesz szacunek godzin i kosztu oraz do 3 priorytetów na start.');
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours+' rocznie');
@@ -1411,7 +1413,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   for(const {rows} of chartByWidth.values()){
     assert.deepEqual(rows.map(({id,hours})=>({id,hours})),reportPriorities);
   }
-  assert.equal(await page.locator('#annual-value').textContent(),amount+' rocznie');
+  assert.equal(await page.locator('#annual-value').textContent(),amount.replace(/ zł$/,' zł')+' rocznie');
   await page.setViewportSize({width:1440,height:900});
   async function checkSummary(locator,fontSize){
     const metrics=await locator.first().evaluate(el=>{
@@ -1556,8 +1558,8 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   assert.equal(page.url(),origin+'/prywatnosc.html');
   const localPrivacy=page.locator('section').filter({has:page.getByRole('heading',{name:'Co zostaje w przeglądarce?'})});
   const instructions=await localPrivacy.locator('p').allTextContents();
-  const buttonIndex=instructions.findIndex(p=>p.includes('Na stronie startowej użyj przycisku »Usuń zapisaną diagnozę z tej przeglądarki«'));
-  assert.ok(buttonIndex>=0&&buttonIndex<instructions.findIndex(p=>p.includes('W ustawieniach przeglądarki')));
+  const buttonIndex=instructions.findIndex(p=>p.includes('użyj przycisku „Usuń zapisaną diagnozę z tej przeglądarki”'));
+  assert.ok(buttonIndex>=0&&buttonIndex<instructions.findIndex(p=>p.includes('w ustawieniach przeglądarki')));
   const bookingPrivacy=page.locator('section').filter({has:page.getByRole('heading',{name:'Rezerwacja rozmowy w Cal.com'})});
   assert.equal(await bookingPrivacy.getByRole('link',{name:'polityką prywatności'}).getAttribute('href'),'https://cal.com/privacy');
   await page.evaluate(()=>document.fonts.ready);

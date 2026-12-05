@@ -95,7 +95,7 @@ export const PROBLEMS = {
 };
 
 const independence = {
-  id: 'independence', label: 'Ryzyko zatrzymania firmy podczas nieobecności', title: 'Uniezależnienie firmy od Ciebie',
+  id: 'independence', label: 'Ryzyko zatrzymania firmy podczas nieobecności', title: 'Przygotuj zastępstwo w jednej sprawie',
   first: 'Wybierz sprawę, którą obsługujesz najczęściej. Wskaż osobę zastępującą, zapisz kolejność i przejdźcie razem jeden przypadek.',
   tip: 'Zacznij od sprawy, którą obsługujesz najczęściej – zwykle obsługa klienta albo płatności.',
   time: '60–90 min', measure: 'Sprawdź, czy druga osoba potrafi przeprowadzić tę sprawę samodzielnie.',
@@ -143,9 +143,9 @@ export const QUESTIONS = {
   problems: { label: 'Co dziś najbardziej utrudnia pracę w Twojej firmie? Wybierz od 1 do 3.', options: Object.entries(PROBLEMS).map(([id, info]) => choice(id, info.label)), multiple: true, max: 3 },
   channels: { label: 'Gdzie trafiają ważne informacje, np. zamówienia, ustalenia z klientami, terminy? Zaznacz wszystkie, które pasują.', options: options([['email','E-mail'],['chat','Komunikatory i SMS-y (np. WhatsApp, Messenger)'],['excel','Arkusze kalkulacyjne (Excel, Arkusze Google)'],['notebook','Papier (zeszyt, kartki, segregator)'],['calendar','Kalendarz (np. Google, Outlook)'],['tasks','Narzędzie do zadań (np. Trello, Asana)'],['system','Program firmowy (np. CRM, program do faktur, system sklepu)'],['memory','Nigdzie – zostają tylko w pamięci']]), multiple: true },
   absence: { label: 'Co by się stało z firmą, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?', options: options([['works','Działałaby normalnie'],['issues','Działałaby, ale z problemami'],['stops','Większość pracy by stanęła'],['unknown','Trudno powiedzieć – nie było takiej sytuacji']]) },
-  frequency: { options: options([['several-daily','Kilka razy dziennie'],['daily','Mniej więcej raz dziennie'],['weekly-several','Kilka razy w tygodniu'],['weekly','Mniej więcej raz w tygodniu'],['less-weekly','Rzadziej niż raz w tygodniu']]) },
+  frequency: { options: options([['less-weekly','Rzadziej niż raz w tygodniu'],['weekly','Mniej więcej raz w tygodniu'],['weekly-several','Kilka razy w tygodniu'],['daily','Mniej więcej raz dziennie'],['several-daily','Kilka razy dziennie']]) },
   duration: { options: options([['5','Do 5 minut'],['15','6–15 minut'],['30','16–30 minut'],['45','31–60 minut'],['90','1–2 godziny'],['150','Ponad 2 godziny']]) },
-  error: { options: options([['lost','Klient rezygnuje albo odchodzi'],['complaint','Klient się skarży albo składa reklamację'],['payment','Pieniądze wpływają później'],['none','Kończy się na straconym czasie']]) },
+  error: { options: options([['none','Kończy się na straconym czasie'],['payment','Pieniądze wpływają później'],['complaint','Klient się skarży albo składa reklamację'],['lost','Klient rezygnuje albo odchodzi']]) },
   tools: { label: 'Kto w firmie zajmuje się komputerami i programami (np. instalacją, kontami, arkuszami)?', options: options([['me','Ja'],['employee','Osoba z zespołu'],['company','Firma zewnętrzna lub informatyk na zlecenie'],['nobody','Nikt konkretny']]) },
   history: { label: 'Czy firma próbowała już uporządkować którąś z wybranych spraw, np. nowym programem albo nowymi zasadami?', options: options([['works','Tak, coś działa, ale to nie wystarcza'],['returned','Tak, ale po jakimś czasie wrócił stary sposób'],['no','Nie, jeszcze nie']]) },
   barrier: { label: 'Co najbardziej utrudnia Ci zajęcie się tymi sprawami?', options: options([['time','Brak czasu'],['budget','Ograniczony budżet'],['knowledge','Nie wiem, jakie rozwiązanie wybrać'],['start','Nie wiem, od czego zacząć'],['resistance','Zespół nie chce zmian']]) },
@@ -287,12 +287,15 @@ export function normalizeRate(value) {
 
 const range = amount => [amount * .75, amount * 1.25];
 const numberFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+const wholeHourFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
+// One display format everywhere: whole hours from 10 up, one decimal below 10 (no trailing ",0").
+export const displayHourFormat = { format: hours => (hours >= 10 ? wholeHourFormat : numberFormat).format(hours) };
 const moneyFormat = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 0 });
 function formattedRange(value,formatter) {
   const [low,high] = range(value).map(v => formatter.format(v));
   return low === high ? low : low+'–'+high;
 }
-export function hoursText(hours, formatter = numberFormat) {
+export function hoursText(hours, formatter = displayHourFormat) {
   return hours === null ? 'Bez osobnego pomiaru' : formattedRange(hours,formatter)+' godz.';
 }
 export function moneyText(hours, rate) {
@@ -303,7 +306,7 @@ export const noTimeEstimate = 'Twoje problemy dotyczą organizacji pracy – ich
 export const cappedTimeNote = 'Szacunek ograniczono do czasu, który według Twojej odpowiedzi zajmują sprawy administracyjne.';
 export const implausibleTimeNote = 'Szacunek przekracza pełny etat tygodniowo. Sprawdź, czy odpowiedzi o częstotliwości i czasie dotyczą całej firmy, a nie sumy wszystkich spraw.';
 export const buildOnHistoryNote = 'Zacznij od rozbudowy tego, co już działa.';
-export const annualCostLabel = 'Wartość czasu poświęcanego na zgłoszone problemy';
+export const annualCostLabel = 'Koszt czasu poświęcanego na zgłoszone problemy';
 export const lowTimeCostNote = 'To niewielki koszt czasu. Największy zysk dadzą zmiany porządkowe poniżej.';
 export const assumedHourlyRate = 100;
 export const rateAssumption = `Przy założeniu ${assumedHourlyRate} zł za godzinę pracy właściciela.`;
@@ -361,7 +364,7 @@ export function buildReport(input, inputRate = null) {
         first: 'Przenieś zlecenia z najbliższego tygodnia do jednego kalendarza lub listy. Ustal zasadę: każdą zmianę terminu od razu zapisujesz i potwierdzasz klientowi.',
         tip: 'Na start wystarczy jeden kalendarz z osobnym kolorem dla każdego rodzaju zlecenia – nie zaczynaj od nowego systemu.',
         measure: 'Policz w tygodniu terminy zmienione bez potwierdzenia klienta i zlecenia bez zapisanego terminu. Cel: zero.',
-        reason: 'Gdy wszystkie terminy są w jednym kalendarzu, nie umawiasz dwóch klientów na tę samą godzinę i nie zapominasz o przełożonej wizycie.',
+        reason: 'Gdy wszystkie terminy są w jednym kalendarzu, nie umawiasz dwóch klientów na tę samą godzinę i nie zapominasz o przełożonym zleceniu.',
         today: [recommendation.today[0], recommendation.today[1], 'Ustalasz termin i pamiętasz o zmianie'],
         after: [recommendation.after[0], 'Potwierdzasz zmianę terminu klientowi'],
       } : {}),
@@ -373,7 +376,7 @@ export function buildReport(input, inputRate = null) {
     };
     let first = item.first;
     if (requiresOwner && item.id !== 'source-order') {
-      first = first.replace('Załóż jeden arkusz lub tablicę (np. Arkusz Google albo Trello)', 'Użyj dotychczasowej listy')
+      first = first.replace('Załóż jeden arkusz lub tablicę (np. Arkusz Google albo Trello) z kolumnami', 'Użyj dotychczasowej listy i dodaj kolumny')
         .replace('Przepisz do niego wszystkie otwarte zapytania', 'Przepisz na nią wszystkie otwarte zapytania')
         .replace('Zbierz wszystkie nieopłacone faktury w jednym zestawieniu', 'Zbierz wszystkie nieopłacone faktury w dotychczasowym arkuszu lub rejestrze')
         .replace('Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół.', 'Wybierz istniejący grafik, który widzi cały zespół, i uzupełnij zlecenia z najbliższego tygodnia.')

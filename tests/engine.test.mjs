@@ -72,11 +72,12 @@ test('suma godzin uwzględnia wszystkie mierzalne pozycje, również poza top', 
   }
 });
 
-test('przedział godzin wynosi ±25% po zaokrągleniu do 0,1 godz.', () => {
+test('przedział godzin wynosi ±25%: całe godziny od 10 w górę, 0,1 godz. poniżej', () => {
   for (const { name, answers, rate } of fixtures) {
     const { totalHours } = buildReport(answers, rate);
     if (totalHours === null) continue;
-    const expected = [0.75, 1.25].map(multiplier => Math.round(totalHours * multiplier * 10) / 10);
+    const round = value => value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
+    const expected = [0.75, 1.25].map(multiplier => round(totalHours * multiplier));
     assert.deepEqual(readRange(hoursText(totalHours), ' godz.'), expected, name);
   }
 });
