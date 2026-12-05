@@ -1,5 +1,5 @@
 import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurveyStep, questionLabel, surveyLength, surveySection, unspecifiedPreference, questionValue, hasAnswer, answeredAll, normalizePreference, pointHoursText, hoursText, moneyText, noTimeEstimate, buildReport, answerRows, makeExample, aiInput } from './diagnosis.mjs';
-import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
+import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost, displayHourFormat } from './diagnosis.mjs';
 import { SURVEY_SECTIONS, surveyQuestion, costSectionHint,
   migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
 import { icon, ownerDependence, reportContext, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactPromise, publicAdvisorContact, advisorBookingUrl, downloadReport, downloadBlob } from './report-presentation.mjs';
@@ -117,9 +117,7 @@ function confirmationPanel(type,message,label) {
 }
 const landingStartButton = () => `<button type="button" class="btn p" data-action="start">Rozpocznij diagnozę${icon('move-right')}</button>`;
 
-const wholeHours = new Intl.NumberFormat('pl-PL', {maximumFractionDigits:0});
-const fractionalHours = new Intl.NumberFormat('pl-PL', {minimumFractionDigits:1,maximumFractionDigits:1});
-const screenHourRange = {format: hours => (hours>=10?wholeHours:fractionalHours).format(hours)};
+const screenHourRange = displayHourFormat;
 
 const landingIndustry = {
   services: 'firma usługowa',
@@ -160,7 +158,7 @@ function landingExampleChart(report, hours) {
       <div class="hero-example-summary">
         <p class="hero-example-label">Przykład · ${esc(company)}</p>
         <p class="hero-example-hours"><strong>${esc(hours)}</strong> <span>rocznie</span></p>
-        <p class="hero-example-cost">Koszt tego czasu: <strong>${esc(moneyText(report.totalHours,report.rate))}</strong> rocznie</p>
+        <p class="hero-example-cost">Koszt tego czasu: <strong>${esc(moneyText(report.totalHours,report.rate)).replace(/ zł$/,'&nbsp;zł')}</strong> rocznie</p>
       </div>
       <ul class="hero-example-rows">
         ${rows.map(row=>`<li data-priority-id="${esc(row.id)}">
@@ -222,7 +220,7 @@ function start() {
         <p class="eyebrow">Diagnoza procesów dla małych firm</p>
         <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
         <p class="intro intro-desktop">Zobacz, ile czasu pochłaniają powtarzalne problemy i&nbsp;co warto usprawnić jako pierwsze.</p>
-        <p class="intro intro-mobile">Dostaniesz szacunek godzin i&nbsp;kosztu oraz 3&nbsp;priorytety na start.</p>
+        <p class="intro intro-mobile">Dostaniesz szacunek godzin i&nbsp;kosztu oraz do 3&nbsp;priorytetów na start.</p>
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
         <ul class="facts"><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.7"/><path d="M10 6v4l2.8 1.8"/></svg>Ok. 5 minut</li><li><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m10 3 6 2.4V10c0 3-2.6 5.2-6 7-3.4-1.8-6-4-6-7V5.4L10 3Z"/><path d="m7.4 9.9 1.8 1.8 3.5-3.7"/></svg>Bez logowania</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 3.5h7L18 8v12.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.5V8H18M8.5 12h6m-6 4h6"/></svg><span><span>Raport</span> PDF</span></li></ul>
@@ -282,9 +280,9 @@ function start() {
 
   <section id="koniec" aria-labelledby="h-koniec">
     <div class="wrap">
-      <h2 class="close" id="h-koniec">Plan na pierwszy tydzień w&nbsp;5&nbsp;minut</h2>
+      <h2 class="close" id="h-koniec">Pierwszy krok w&nbsp;5&nbsp;minut</h2>
       <div class="close-row">
-        <p>Bez logowania. Na końcu dostajesz 3 priorytety i&nbsp;raport PDF do pobrania.</p>
+        <p>Bez logowania. Na końcu dostajesz do 3 priorytetów i&nbsp;raport PDF do pobrania.</p>
         ${landingStartButton()}
       </div>
     </div>
@@ -384,12 +382,24 @@ function processList(list) {
     (kind==='removed'?'<del>'+esc(text)+'</del><span class="sr-only"> (usunięty krok)</span>':esc(text))+
     (kind==='new'?'<span class="new-step">nowy</span>':kind==='changed'?'<span class="sr-only"> (zmieniony krok)</span>':'')+'</li>').join('')+'</ol>';
 }
-function recommendation(item,index,sharedConditions,rate) {
+const ruleNotes={
+  independence:answers=>['stops','unknown'].includes(answers.absence)
+    ?'Bez wyceny godzin – ten priorytet wynika z Twojej odpowiedzi o nieobecności.'
+    :'Bez wyceny godzin – ten priorytet wynika z tego, że ważne informacje zostają tylko w pamięci.',
+  'source-order':()=>'Bez wyceny godzin – ten priorytet wynika z tego, gdzie trafiają informacje w firmie.'
+};
+function noHoursNote(item,answers) {
+  return ruleNotes[item.id]?.(answers)??'Bez wyceny godzin – ten problem oceniamy po tym, jak często się powtarza.';
+}
+function sharedNote(text) {
+  return text.startsWith('Uwaga:');
+}
+function recommendation(item,index,answers,rate) {
   const steps=describeSteps(item);
   const cost=moneyText(item.hours,rate);
-  const condition=item.conditions.filter(text=>!sharedConditions.includes(text)).join(' ');
-  const details='<p><strong>Zgłoszony problem:</strong> '+esc(nb(item.label))+'</p>'+
-    (cost?'<p><strong>Roczny koszt czasu:</strong> '+esc(cost)+'</p>':'')+
+  const condition=item.conditions.filter(text=>!sharedNote(text)).join(' ');
+  const details='<p><strong>'+(ruleNotes[item.id]?'Skąd ten priorytet:':'Zgłoszony problem:')+'</strong> '+esc(nb(item.label))+'</p>'+
+    (cost?'<p><strong>Koszt czasu:</strong> '+esc(cost)+' rocznie</p>':'')+
     (item.tip?'<p class="small"><strong>Wskazówka:</strong> '+esc(nb(item.tip))+'</p>':'')+
     '<p><strong>Ile to zajmie?</strong> '+esc(item.time)+'</p>'+
     '<h4>Uzasadnienie</h4><p>'+esc(nb(item.reason))+'</p>'+
@@ -398,7 +408,7 @@ function recommendation(item,index,sharedConditions,rate) {
     (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
     (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
   return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
-    (item.hours===null?'<p class="rec-note">Bez wyceny godzin – ten problem oceniamy po tym, jak często się powtarza.</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
+    (item.hours===null?'<p class="rec-note">'+esc(noHoursNote(item,answers))+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
     '<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>'+
     '<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
     '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>'+
@@ -494,12 +504,11 @@ function annualEstimate(result) {
   if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>'+method;
   const cost=moneyText(result.totalHours,result.rate);
   const hours=hoursText(result.totalHours,screenHourRange);
-  return '<div class="annual"><span class="annual-label">'+esc(annualCostLabel)+'</span>'+
-    '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)?' annual-value-neutral':'')+'"><span class="annual-amount">'+esc(cost)+'</span> <small>rocznie</small></strong></div>'+
+  return '<div class="annual">'+(result.implausible?'<p class="annual-warning" role="note">'+esc(implausibleTimeNote)+'</p>':'')+'<span class="annual-label">'+esc(annualCostLabel)+'</span>'+
+    '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)||result.implausible?' annual-value-neutral':'')+'"><span class="annual-amount">'+esc(cost).replace(/ zł$/,'&nbsp;zł')+'</span> <small>rocznie</small></strong></div>'+
     '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' rocznie</strong>'+
     '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
     (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+
-    (result.implausible?'<p class="small">'+esc(implausibleTimeNote)+'</p>':'')+
     (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>'+
     hoursBreakdown(result);
 }
@@ -513,10 +522,11 @@ function reportScreen(result) {
     '<div id="pdf-status">'+downloadStatus()+'</div><p id="pdf-success" class="pdf-success" aria-live="polite">'+(pdfDownload?.success?'Raport pobrany':'')+'</p></div></section>'+
     dependencePanel(result.answers.absence,result.answers.team)+
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2>'+
-    (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+'</div>'+
-    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,[],result.rate)).join('')+'</div>'+
-    (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(hoursText(result.totalHours/2,screenHourRange))+' rocznie.</p>':'')+
-    (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,[],result.rate)).join('')+'</div></details>':'')+'</section>'+
+    (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+
+    [...new Set(result.items.flatMap(item=>item.conditions).filter(sharedNote))].map(text=>'<p class="condition">'+esc(text)+'</p>').join('')+'</div>'+
+    '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,result.answers,result.rate)).join('')+'</div>'+
+    (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(hoursText(result.totalHours/2))+' rocznie.</p>':'')+
+    (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,result.answers,result.rate)).join('')+'</div></details>':'')+'</section>'+
     contactCard(result)+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>';
 }
@@ -545,27 +555,27 @@ function privacyNotice(action) {
   return '<details class="extra small"><summary>Jak przetwarzam Twoje dane</summary><div>'+esc(controller+details+' Vercel Web Analytics zbiera anonimowe statystyki odwiedzin, bez ciasteczek i bez treści odpowiedzi.')+bookingNotice+' <a href="./prywatnosc.html" target="_blank" rel="noopener noreferrer">Prywatność<span class="sr-only"> (otwiera się w nowej karcie)</span></a></div></details>';
 }
 function selfForm() {
-  return '<form id="self-form" style="margin-top:18px"><h3>Wyślij raport na własny adres</h3>'+
+  return '<form id="self-form" style="margin-top:18px"><h3>Raport na Twój e-mail</h3>'+
     (sent.self?'<p class="status" role="status" id="self-sent" tabindex="-1">Raport został wysłany na podany adres.</p>':
     field('self-email','Twój e-mail','email','autocomplete="email" spellcheck="false" required maxlength="254"')+
     '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="self"></div></details>'+
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na wysłanie raportu z moimi odpowiedziami w PDF-ie na podany adres.</label>'+
     privacyNotice('self')+
-    '<div data-mail-availability aria-live="polite">'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailUnavailable('self')?'disabled':'')+'>Wyślij mój raport</button>'+errorLine('self-status'))+'</form>';
+    '<div data-mail-availability aria-live="polite">'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailUnavailable('self')?'disabled':'')+'>Wyślij raport</button>'+errorLine('self-status'))+'</form>';
 }
 function optionalPreferenceField(key) {
   const {label,options}=QUESTIONS[key];
   const choices=options.filter(option=>option.id!=='self');
   const selected=choices.some(option=>option.id===state.preference[key])?state.preference[key]:unspecifiedPreference;
   return '<div class="field"><label for="'+key+'">'+esc(label)+' (opcjonalnie)</label><select id="'+key+'" name="'+key+'">'+
-    [{id:unspecifiedPreference,label:answerLabel(key,unspecifiedPreference)},...choices].map(option=>
+    [{id:unspecifiedPreference,label:'Wybierz'},...choices].map(option=>
       '<option value="'+esc(option.id)+'"'+(option.id===selected?' selected':'')+'>'+esc(option.label)+'</option>'
     ).join('')+'</select></div>';
 }
 function advisorForm() {
   const report=currentReport(), index=priorityIndex(report), point=report.top[index];
   if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Temat rozmowy: '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
-    bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów termin rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
+    bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów rozmowę o optymalizacji (30&nbsp;min)','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
   return '<section class="card narrow"><h1 tabindex="-1">Zostaw kontakt</h1>'+
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+
@@ -602,8 +612,9 @@ function updatePreview(form,action) {
     ['Przykład fikcyjny',data.example?'Tak':'Nie']];
   const cost=moneyText(result.totalHours,result.rate);
   const estimate=result.totalHours===null?noTimeEstimate:hoursText(result.totalHours)+' rocznie'+(cost?' · '+cost:'');
-  target.innerHTML='<h4>Odpowiedzi i dane wysyłane</h4><dl>'+rows.map(([key,value])=>'<dt>'+esc(key)+'</dt><dd>'+esc(value||'Pole puste')+'</dd>').join('')+
-    '</dl><h4>Raport w załączniku</h4><p>'+esc(estimate)+'</p>'+
+  const h=action==='advisor'?'h2':'h4';
+  target.innerHTML='<'+h+' class="preview-heading">Odpowiedzi i dane wysyłane</'+h+'><dl>'+rows.map(([key,value])=>'<dt>'+esc(key)+'</dt><dd>'+esc(value||'Nie podano')+'</dd>').join('')+
+    '</dl><'+h+' class="preview-heading">Raport w załączniku</'+h+'><p>'+esc(estimate)+'</p>'+
     (cost?'<p>'+esc(rateAssumption)+'</p>':'')+
     (isLowTimeCost(result)?'<p>'+esc(lowTimeCostNote)+'</p>':'')+
     '<ol>'+result.top.map(item=>'<li><strong>'+esc(item.title)+'</strong><p>'+esc(item.first)+'</p>'+(item.tip?'<p>Wskazówka: '+esc(item.tip)+'</p>':'')+'<p>'+esc(item.time)+'</p><p>'+esc(item.measure)+'</p><p>'+esc(item.reason)+'</p>'+
@@ -858,15 +869,15 @@ async function requestPdf() {
 function aiDataPreview(input, extraRows=[]) {
   const rows=[...extraRows,['Rodzaj pracy',input.process],['Czynności',input.steps.map(step=>step.name).join(', ')],
     ['Gdzie są informacje',input.tools.join(', ')],['Zgłoszone problemy',input.problems],['Informacje o firmie',input.context]];
-  return '<div class="preview"><h3>Jakie dane wyślemy?</h3><dl>'+rows.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>'+
-    '<h4>Propozycje raportu (już widoczne)</h4><ul>'+input.existingPriorities.map(title=>'<li>'+esc(title)+'</li>').join('')+'</ul></div>';
+  return '<div class="preview"><h3>Jakie dane zostaną wysłane?</h3><dl>'+rows.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>'+
+    '<h4>Priorytety z raportu</h4><ul>'+input.existingPriorities.map(title=>'<li>'+esc(title)+'</li>').join('')+'</ul></div>';
 }
 function openStarterKit() {
   if(!aiEnabled || starter?.busy)return;
   const report=currentReport();
   const input={...aiInput(report),priorityTitle:report.top[0].title,industry:answerLabel('industry',report.answers.industry)};
   starterDialog.innerHTML='<form><h2 id="starter-consent-title">Narzędzia do pierwszego kroku</h2>'+
-    '<p>Po Twojej zgodzie nasz serwer przekaże do OpenAI dane pokazane poniżej. Dane kontaktowe i dodatkowa notatka pozostają w przeglądarce.</p>'+
+    '<p>Po Twojej zgodzie serwer aplikacji przekaże do OpenAI dane pokazane poniżej. Dane kontaktowe i dodatkowa notatka pozostają w przeglądarce.</p>'+
     aiDataPreview(input,[['Wybrany priorytet',input.priorityTitle],['Branża',input.industry]])+
     '<label class="consent"><input name="starter-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do OpenAI, by przygotować narzędzia.</label>'+
     '<div class="actions"><button type="button" class="btn" data-action="close-starter">Anuluj</button><button type="submit" class="btn primary">Przygotuj narzędzia</button></div></form>';

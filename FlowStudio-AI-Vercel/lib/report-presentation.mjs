@@ -59,9 +59,9 @@ export function icon(name, color = 'currentColor') {
 }
 
 const dependence = {
-  works: { level: 'low', label: 'Niska', marker: 100 / 6, text: 'Firma działa samodzielnie przez dwa tygodnie.' },
-  issues: { level: 'medium', label: 'Średnia', marker: 50, text: 'Firma działa, ale bez Twojej pomocy część spraw może się opóźniać.' },
-  stops: { level: 'high', label: 'Wysoka', marker: 500 / 6, text: 'Podczas Twojej nieobecności firma przestaje działać.' },
+  works: { level: 'low', label: 'Niska', marker: 100 / 6, text: 'Według Twojej odpowiedzi firma poradziłaby sobie bez Ciebie przez dwa tygodnie.' },
+  issues: { level: 'medium', label: 'Średnia', marker: 50, text: 'Bez Ciebie firma działałaby dalej, ale część spraw by się opóźniła.' },
+  stops: { level: 'high', label: 'Wysoka', marker: 500 / 6, text: 'Bez Ciebie przez dwa tygodnie większość pracy by stanęła.' },
   unknown: { level: 'unknown', label: 'Do sprawdzenia', marker: null, text: unknownAbsenceNote },
 };
 
@@ -112,14 +112,14 @@ const industryNames = {
 
 export function reportContext(answers) {
   const industry = industryNames[answers.industry];
-  const team = answers.team === 'solo' ? 'Jednoosobowa działalność' : answerLabel('team', answers.team) + ' osób';
+  const team = answers.team === 'solo' ? 'jednoosobowa działalność' : answerLabel('team', answers.team) + ' osób';
   return industry + ', ' + team;
 }
 
 export function annualHeadline(report, amountSpace = ' ') {
   if (report.totalHours === null) return noTimeEstimate;
   if (report.rate === null) return 'Brak oszacowania kosztu';
-  return ['≈', wholeNumberFormat.format(report.totalHours * report.rate), 'zł'].join(amountSpace) + ' rocznie';
+  return moneyText(report.totalHours, report.rate).replace(/ zł$/, amountSpace + 'zł') + ' rocznie';
 }
 
 export function isNeutralAnnualCost(report) {
@@ -143,7 +143,7 @@ export function recoveryHalfHoursText(report) {
 
 export function recoveryHeadline(report) {
   const hours = recoveryHalfHoursText(report);
-  return hours ? 'Szacunkowo, jeśli skrócisz tę pracę o połowę, odzyskasz ok. ' + hours + '.' : '';
+  return hours ? 'Jeśli skrócisz tę pracę o połowę, odzyskasz ok. ' + hoursText(report.totalHours / 2) + ' rocznie.' : '';
 }
 
 export function recoveryHeadlineFor(report, share) {
@@ -243,7 +243,7 @@ function pdfDiagram(item, priorityIndex) {
   }
   return {
     stack: [
-      { text: `Punkt ${priorityIndex + 1} · Dziś i po zmianie`, fontSize: 14, bold: true, margin: [0, 0, 0, 4] },
+      { text: `Priorytet ${priorityIndex + 1} · Dziś i po zmianie`, fontSize: 14, bold: true, margin: [0, 0, 0, 4] },
       { columns: [column('Dziś', today), { svg: icon('move-right', green), width: 15, height: 15 }, column('Po zmianie', after)], columnGap: 10 },
       { text: 'Przekreślone: znika.   Żółte tło: zmienia się.   [nowy]: dodany krok.', color: muted, fontSize: 9, margin: [0, 4, 0, 0] },
     ],
@@ -254,9 +254,8 @@ function pdfDiagram(item, priorityIndex) {
 
 export function reportPdf(report, example, now = new Date(), priorityIndex = 0) {
   const { green, dark, muted, loss, lossBg, line } = pdfPalette;
-  const mailto = advisorMailto('Diagnoza FlowStudio – punkt ' + (priorityIndex + 1));
-  const costRange = moneyText(report.totalHours, report.rate);
-  const range = hoursText(report.totalHours) + (costRange ? ', ' + costRange : '');
+  const mailto = advisorMailto('Diagnoza FlowStudio');
+  const booking = advisorBookingUrl();
   const lowCost = isLowTimeCost(report);
   const conditions = [...new Set(report.top.flatMap(item => item.conditions))];
   const date = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
@@ -272,10 +271,10 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         { columns: [
           { width: '*', stack: [
             { text: 'Krystyna Kułakowska', color: green, bold: true, fontSize: 13 },
-            { text: contactPromise, color: muted, fontSize: 10, margin: [0, 3, 0, 0] },
+            { text: 'Certyfikowana analityczka biznesowa', color: muted, fontSize: 10, margin: [0, 3, 0, 0] },
           ] },
           { width: 'auto', alignment: 'right', stack: [
-            { text: contactLabel(priorityIndex), link: mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
+            { text: 'Umów rozmowę o optymalizacji (30\u00a0min)', link: booking || mailto, decoration: 'underline', color: green, bold: true, fontSize: 11 },
             { text: publicAdvisorContact.email, link: mailto, color: muted, fontSize: 8, margin: [0, 3, 0, 0] },
           ], margin: [0, 2, 0, 0] },
         ], columnGap: 10 },
@@ -294,30 +293,29 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
       { text: 'Diagnoza Twojej firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 5] },
       report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
         { text: annualCostLabel, color: muted, fontSize: 10 },
-        { text: annualHeadline(report), color: loss, fontSize: 34, bold: true, margin: [0, 0, 0, 4] },
+        { text: annualHeadline(report), color: loss, fontSize: 30, bold: true, margin: [0, 0, 0, 4] },
         { text: recoveryHeadline(report), color: green, fontSize: 12, bold: true },
-        { text: 'Przedział szacunku: ' + range + '\n' + rateAssumption, fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
+        { text: hoursText(report.totalHours) + ' rocznie\n' + rateAssumption, fontSize: 10, color: muted, margin: [0, 5, 0, 0] },
         ...(report.implausible ? [{ text: implausibleTimeNote, fontSize: 9, color: muted, margin: [0, 3, 0, 0] }] : []),
-        { text: 'Szacunek na podstawie Twoich odpowiedzi. Wynik nie jest pomiarem po wdrożeniu.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
+        { text: 'To szacunek na podstawie Twoich odpowiedzi, nie pomiar.', fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
         ...(lowCost ? [{ text: lowTimeCostNote, color: dark, fontSize: 9, margin: [0, 3, 0, 0] }] : []),
       ], isNeutralAnnualCost(report) ? undefined : lossBg, 7),
       { text: adminTimeSummary(report), fontSize: 9, color: muted, margin: [0, 3, 0, 0] },
       ...(report.capped ? [{ text: cappedTimeNote, fontSize: 9, color: muted }] : []),
       pdfDependence(report.answers.absence, report.answers.team),
-      { text: 'Priorytety na pierwszy tydzień', fontSize: 17, bold: true, margin: [0, 0, 0, 3] },
-      { text: 'To propozycje, nie wdrożenia.', fontSize: 10, color: muted, margin: [0, 0, 0, 6] },
+      { text: 'Zacznij od tego', fontSize: 17, bold: true, margin: [0, 0, 0, 6] },
       ...(report.answers.history === 'works' ? [{ text: buildOnHistoryNote, fontSize: 9, color: muted }] : []),
       ...report.top.map((item, index) => ({
         unbreakable: true,
         margin: [0, 0, 0, 4],
         stack: [
-          { text: (index + 1) + '. ' + item.label, bold: true, fontSize: 12 },
-          { text: [{ text: item.title + '. ', bold: true }, item.first], fontSize: 10.5, margin: [0, 2, 0, 0] },
+          { text: (index + 1) + '. ' + item.title, bold: true, fontSize: 12 },
+          { text: [{ text: 'Pierwszy krok: ', bold: true }, item.first], fontSize: 10.5, margin: [0, 2, 0, 0] },
           ...(item.tip ? [{ text: [{ text: 'Wskazówka: ', bold: true }, item.tip], fontSize: 9.5, color: muted, margin: [0, 2, 0, 0] }] : []),
-          { text: [{ text: 'Czas na pierwszy krok  ' + item.time, color: muted },
-            ...(item.hours === null ? [] : [{ text: ',   ' + hoursText(item.hours) + ' rocznie', color: loss }])],
+          { text: [{ text: 'Ile to zajmie? ' + item.time, color: muted },
+            ...(item.hours === null ? [] : [{ text: '   ·   ' + hoursText(item.hours) + ' rocznie', color: loss }])],
           fontSize: 9, margin: [0, 2, 0, 0] },
-          ...(index === 0 || report.top.length < 3 ? [{ text: [{ text: 'Jak zmierzysz efekt? ', bold: true }, item.measure], fontSize: 10, color: muted, margin: [0, 3, 0, 0] }] : []),
+          ...(index === 0 || report.top.length < 3 ? [{ text: [{ text: 'Jak sprawdzić efekt: ', bold: true }, item.measure], fontSize: 10, color: muted, margin: [0, 3, 0, 0] }] : []),
           ...(report.top.length === 1 ? [{ text: item.reason, fontSize: 10, color: muted, margin: [0, 3, 0, 0] }] : []),
         ],
       })),
