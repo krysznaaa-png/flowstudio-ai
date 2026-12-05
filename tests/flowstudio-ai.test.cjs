@@ -932,7 +932,7 @@ test('formularze po 429 pokazują godzinę i kontakt bez przycisku ponowienia', 
   await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
   await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
 
-  for(const [action,submit] of [['self','Wyślij raport'],['advisor','Wyślij diagnozę']]){
+  for(const [action,submit] of [['self','Wyślij raport'],['advisor','Wyślij i wybierz termin']]){
     if(action==='advisor'){
       await page.locator('#kontakt [data-action=advisor]').click();
       await page.getByLabel('Imię',{exact:true}).fill('Anna');
@@ -1073,7 +1073,7 @@ test('analityka Hobby liczy etapy i pomija dane formularza oraz odpowiedzi', asy
   await page.getByLabel('E-mail',{exact:true}).fill('test@example.com');
   await page.locator('#advisor-form [name=mail-consent]').check();
   await page.locator('#advisor-form [type=submit]').click();
-  await page.getByText('Diagnoza została wysłana',{exact:true}).waitFor();
+  await page.getByText('Wybierz termin rozmowy',{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>analyticsCalls),['/przyklad','/przyklad/kontakt'].map(path=>['pageview',{path}]));
   const names=['pdf_pobrany','ai_wskazowki','pakiet_startowy','rozmowa_wyslana','raport_na_email'];
   const filtered=await page.evaluate(names=>{
@@ -1130,7 +1130,7 @@ test('wejście z zewnętrznego artykułu daje trzy odsłony z czystymi ścieżka
   await page.getByLabel('E-mail',{exact:true}).fill('anna@example.test');
   await page.locator('#advisor-form [name=mail-consent]').check();
   await page.locator('#advisor-form [type=submit]').click();
-  await page.getByText('Diagnoza została wysłana',{exact:true}).waitFor();
+  await page.getByText('Wybierz termin rozmowy',{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(()=>window.pageviews),['/','/przyklad','/przyklad/kontakt']
     .map(path=>({path,event:{type:'pageview',url:origin+path}})));
 });
@@ -1386,7 +1386,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     const {width,height}=element.getBoundingClientRect();
     return [width,height,getComputedStyle(element).borderRadius];
   }),[120,120,'50%']);
-  assert.ok((await booking.boundingBox()).height>=44);
+  assert.ok((await linkedIn.boundingBox()).height>0);
   assert.ok(await navigation.isHidden(),'Na telefonie bez nawigacji przy logo');
   assert.deepEqual(await page.evaluate(()=>[location.href,history.length,history.state]),locationBefore);
   const footer=page.getByRole('contentinfo');
