@@ -1321,7 +1321,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobaczysz, ile godzin i pieniędzy rocznie zabierają Ci powtarzalne sprawy, i od czego zacząć.');
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
-      assert.equal(await mobileEstimate.innerText(),hours+' rocznie');
+      assert.equal(await mobileEstimate.innerText(),hours);
       assert.equal(await mobileEstimate.locator('strong').innerText(),hours);
       assert.equal(await mobileEstimate.locator('strong').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
       assert.ok((await example.boundingBox()).height>=44);
@@ -1402,7 +1402,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await page.goto(origin+'/?przyklad');
   assert.equal(await page.locator('.landing,.landing-nav').count(),0);
   assert.equal(await page.locator('#annual-hours').textContent(),hours+' rocznie');
-  assert.equal(await page.locator('#annual-hours').textContent(),mobileHours);
+  assert.equal(await page.locator('#annual-hours').textContent(),mobileHours+' rocznie');
   const reportPriorities=await page.locator('.priority-flow .rec').evaluateAll(cards=>cards.map(card=>({
     id:card.id.replace(/^rec-/,''),
     hours:card.querySelector('.rec-value')?.textContent.replace(/ rocznie$/,'')??'Bez osobnego pomiaru'
