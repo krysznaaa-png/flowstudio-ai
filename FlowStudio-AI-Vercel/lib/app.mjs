@@ -260,9 +260,8 @@ function start() {
           <h2 id="h-autorka">Porozmawiajmy o&nbsp;Twojej firmie</h2>
           <p class="role">Krystyna Kułakowska, analityczka biznesowa</p>
         </div>
-        <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. Mam certyfikaty AgileBA, IQBBA i&nbsp;ECBA.</p>
-        <p class="talk">Rozmowę umówisz na końcu raportu. Zanim się spotkamy, dostanę Twój wynik, więc od razu przejdziemy do konkretów.</p>
-        ${savedResult?'<p class="landing-booking"><button type="button" class="btn p booking-cta" data-action="talk-result">Umów rozmowę o&nbsp;swoim wyniku</button></p>':'<p class="talk-alt">Wolisz od razu porozmawiać? Napisz do mnie na <a href="'+esc(publicAdvisorContact.linkedIn)+'" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (otwiera się w nowej karcie)</span></a>.</p>'}
+        <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. ${savedResult?'Masz już wynik, więc mogę się przygotować do rozmowy.':'Rozmowę umówisz po raporcie, więc przyjdę przygotowana.'}</p>
+        ${savedResult?'<p class="landing-booking"><button type="button" class="btn p booking-cta" data-action="talk-result">Umów rozmowę o&nbsp;swoim wyniku</button></p>':'<p class="talk-alt">Wolisz od razu porozmawiać? Napisz na <a href="'+esc(publicAdvisorContact.linkedIn)+'" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (otwiera się w nowej karcie)</span></a>.</p>'}
       </div>
     </div>
   </section>
