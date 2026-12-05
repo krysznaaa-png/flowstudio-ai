@@ -93,7 +93,7 @@ export function advisorBookingUrl(index, title, example = false) {
   let url;
   try { url = new URL(address); }
   catch { return ''; }
-  if (index !== undefined) url.searchParams.set('notes', `Punkt ${index + 1}: ${title}${example ? ' (przykład)' : ''}`);
+  if (index !== undefined) url.searchParams.set('notes', `Diagnoza FlowStudio – priorytet: ${title}${example ? ' (przykład)' : ''}`);
   return url.href;
 }
 

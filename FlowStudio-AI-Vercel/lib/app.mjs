@@ -2,8 +2,7 @@ import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurv
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost } from './diagnosis.mjs';
 import { SURVEY_SECTIONS, surveyQuestion, costSectionHint,
   migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
-import { icon, ownerDependence, reportContext, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactLabel, contactPromise, publicAdvisorContact, advisorBookingUrl, advisorMailto, downloadReport, downloadCalendarEvent, downloadBlob, downloadStarterCalendar } from './report-presentation.mjs';
-import { practiceProfile, BASED_ON_LABELS, LEGAL_NOTE } from './ai-practices.mjs';
+import { icon, ownerDependence, reportContext, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactPromise, publicAdvisorContact, advisorBookingUrl, downloadReport, downloadBlob } from './report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -15,7 +14,6 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const nb = value => String(value ?? '').replace(/(^|[\s(„])([aiouwzAIOUWZ])\s+/g,'$1$2\u00a0');
 const esc = value => String(value ?? '').replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const localNote = 'Odpowiedzi są zapisane tylko w tej przeglądarce na tym urządzeniu.';
-const noAiSuggestions = 'AI nie znalazło nic ponad raport.';
 const fresh = () => ({ answers:normalizeAnswers(), preference:normalizePreference(), priority:'', step:0, surveyRevision, stage:'start', example:false });
 let state = fresh();
 let saved = null;
@@ -26,7 +24,6 @@ let mailStatusRequest = null;
 let emailRequest = { advisor:null,self:null };
 let sent = { advisorPoints:new Set(),self:false };
 let aiEnabled = false;
-let ai = { busy:false, suggestions:[], error:'' };
 let starter = null;
 let showSelf = false;
 let pdfDownload = null;
@@ -266,7 +263,7 @@ function start() {
           <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
         </div>
         <p class="intro">Certyfikowana analityczka biznesowa. Od 4 lat modeluję procesy, zbieram wymagania i&nbsp;projektuję integracje – na tej pracy opierają się reguły diagnozy.</p>
-        <p class="talk">Po przeczytaniu raportu możesz poprosić o&nbsp;<b>rozmowę o&nbsp;wybranym punkcie</b>. Wysyłasz wybrany punkt, swoje odpowiedzi z&nbsp;ankiety i&nbsp;dane kontaktowe – po zgodzie i&nbsp;z&nbsp;podglądem tego, co do mnie trafi.</p>
+        <p class="talk">Po przeczytaniu raportu możesz umówić <b>30-minutową rozmowę o&nbsp;optymalizacji</b>. Jeśli wolisz, żebym to ja się odezwała, wysyłasz swoje odpowiedzi z&nbsp;ankiety i&nbsp;dane kontaktowe – po zgodzie i&nbsp;z&nbsp;podglądem tego, co do mnie trafi.</p>
         ${booking||landingStartButton()}
       </div>
     </div>
@@ -401,10 +398,12 @@ function recommendation(item,index,sharedConditions,rate) {
     (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
     (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
   return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
-    (item.hours===null?'':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
+    (item.hours===null?'<p class="rec-note">Bez wyceny godzin – ten problem oceniamy po tym, jak często się powtarza.</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
     '<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>'+
     '<p class="rec-measure"><strong>Jak sprawdzić efekt:</strong> '+esc(nb(item.measure))+'</p>'+
-    '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details></article>';
+    '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>'+
+    (index===0?'<details class="extra tools-details no-print" id="first-step-tools"'+(aiEnabled?'':' hidden')+'><summary>Gotowe narzędzia do pierwszego kroku</summary><div>'+
+      '<p class="small">Tabela do skopiowania i wzór wiadomości do tego priorytetu. Przygotowuje je AI po Twojej zgodzie.</p><div id="starter-panel-slot"></div></div></details>':'')+'</article>';
 }
 function statusPanel(kind,message,action='') {
   const images={loading:'loader-circle',error:'circle-alert',empty:'inbox'};
@@ -412,52 +411,22 @@ function statusPanel(kind,message,action='') {
     icon(images[kind])+'<div><p>'+esc(message)+'</p>'+
     (action?button('Spróbuj ponownie',action):'')+'</div></div>';
 }
-function aiPanel() {
-  const empty=ai.error===noAiSuggestions;
-  const withAi=ai.suggestions.some(finding=>finding.origin==='ai');
-  return (ai.busy?statusPanel('loading','Przygotowuję dodatkowe wskazówki. Możesz dalej czytać swój raport.'):
-      ai.error&&!empty?statusPanel('error',ai.error,'open-ai'):
-        button(aiEnabled?'Poproś AI o dodatkowe wskazówki':'Pokaż dodatkowe praktyki','open-ai'))+
-    (empty?statusPanel('empty',ai.error):'')+
-    (ai.suggestions.length?'<h4 class="ai-result-title">'+(withAi?'Dodatkowe propozycje AI':'Dodatkowe praktyki')+'</h4>'+
-      (withAi?'<p class="small">Propozycja AI. Sprawdź przed wdrożeniem.</p>':'')+
-      '<ul>'+ai.suggestions.map(aiSuggestion).join('')+'</ul>':'');
-}
-function aiSuggestion(finding) {
-  const basedOn=(finding.basedOn||[]).map(key=>BASED_ON_LABELS[key]).filter(Boolean);
-  return '<li><strong>'+esc(finding.recommendationTitle)+'</strong>'+
-    (finding.proposedStep?' — '+esc(finding.proposedStep):'')+
-    (finding.origin==='ai'?'<p class="small">'+esc(finding.businessReason)+'</p>'+
-      '<p class="small">Na podstawie: '+esc(basedOn.join(', '))+'</p>':
-      finding.origin==='catalog'?'<p class="small">Z katalogu praktyk FlowStudio</p>':'')+
-    (finding.successMetric?'<p class="small">Jak sprawdzić efekt: '+esc(finding.successMetric)+'</p>':'')+
-    (finding.source?'<p class="small">Źródło: '+esc(finding.source)+'</p>':'')+
-    (finding.legal?'<p class="small">'+esc(LEGAL_NOTE)+'</p>':'')+'</li>';
-}
-function syncAiPanel() {
-  const slot=document.getElementById('ai-panel-slot');
-  if(slot)slot.innerHTML=aiPanel();
-}
 function starterMaterials(kit) {
-  const examples=kit.exampleRows.map((row,index)=>'<strong class="small">Wiersz '+(index+1)+' · przykład fikcyjny</strong>'+
-    '<dl class="starter-example">'+row.map((cell,column)=>'<dt>'+esc(kit.columns[column])+'</dt><dd>'+esc(cell)+'</dd>').join('')+'</dl>').join('');
-  return '<div class="starter-results"><h3 id="starter-result" tabindex="-1">Twój pakiet startowy</h3>'+
+  return '<div class="starter-results"><h4 id="starter-result" tabindex="-1">Twoje narzędzia</h4>'+
     '<article class="starter-material"><h4>Tabela do skopiowania</h4><strong>'+esc(kit.tableTitle)+'</strong>'+
     '<ul class="starter-columns" aria-label="Kolumny tabeli">'+kit.columns.map(column=>'<li>'+esc(column)+'</li>').join('')+'</ul>'+
-    examples+button('Pobierz CSV','starter-csv')+'</article>'+
+    button('Pobierz CSV','starter-csv')+'</article>'+
     '<article class="starter-material"><h4>Wzór wiadomości</h4><p id="starter-message" class="starter-message">'+esc(kit.messageTemplate)+'</p>'+
-    button('Kopiuj','starter-copy')+errorLine('starter-copy-status')+'</article>'+
-    '<article class="starter-material"><h4>Plan na 5 dni</h4><ol>'+kit.weekPlan.map(day=>'<li>'+esc(day.task)+'</li>').join('')+'</ol>'+
-    '<p class="small">Wpisy całodniowe od kolejnego dnia roboczego, od poniedziałku do piątku.</p>'+
-    button('Pobierz do kalendarza (.ics)','starter-calendar')+'</article></div>';
+    button('Kopiuj','starter-copy')+errorLine('starter-copy-status')+'</article></div>';
 }
 function syncStarterPanel() {
   const slot=document.getElementById('starter-panel-slot');
+  const tools=document.getElementById('first-step-tools');
+  if(tools)tools.hidden=!aiEnabled;
   if(!slot || !aiEnabled)return;
-  const index=priorityIndex(currentReport());
-  slot.innerHTML=(starter?.busy?statusPanel('loading','AI przygotowuje pakiet startowy. Możesz dalej czytać swój raport.'):
+  slot.innerHTML=(starter?.busy?statusPanel('loading','AI przygotowuje narzędzia. Możesz dalej czytać swój raport.'):
       starter?.error?statusPanel('error',starter.error,'open-starter'):
-        button('Przygotuj pakiet dla punktu '+(index+1),'open-starter'))+
+        starter?.kit?'':button('Przygotuj tabelę i wzór wiadomości','open-starter'))+
     (starter?.kit?starterMaterials(starter.kit):'');
 }
 async function checkAiAvailability() {
@@ -466,7 +435,6 @@ async function checkAiAvailability() {
     if(!response.ok)return;
     const status=await response.json();
     aiEnabled=status?.enabled===true;
-    syncAiPanel();
     syncStarterPanel();
   }catch{}
 }
@@ -490,39 +458,15 @@ function downloadStatus() {
   return pdfDownload?.busy?statusPanel('loading','Przygotowuję plik PDF.'):
     pdfDownload?.error?statusPanel('error',pdfDownload.error,'download-pdf'):'';
 }
-function priorityIndex(report) {
-  return Math.max(0,report.top.findIndex(item=>item.id===state.priority));
-}
-function priorityPicker(report) {
-  const selectedIndex=priorityIndex(report);
-  return '<div class="priority-picker no-print"><p class="picker-label">O którym punkcie chcesz porozmawiać?</p>'+
-    '<div class="first-step-picker" role="group" aria-label="Wybór pierwszego kroku">'+report.top.map((item,index)=>{
-      const label='Punkt '+(index+1);
-      return '<button class="btn priority-option" type="button" data-action="pick-priority" data-priority="'+esc(item.id)+'" aria-pressed="'+(index===selectedIndex)+'" aria-label="'+esc(label+': '+item.title)+'">'+
-        label+'<span class="priority-option-title">: '+esc(item.title)+'</span></button>';
-    }).join('')+'</div></div>';
+function priorityIndex() {
+  return 0; // rozmowa i narzędzia dotyczą zawsze priorytetu nr 1 – bez wyboru punktu
 }
 function advisorLabel(report) {
   const index=priorityIndex(report);
-  return sent.advisorPoints.has(report.top[index]?.id)?'Prośba o punkt '+(index+1)+' wysłana':contactLabel(index);
-}
-function pickPriority(id) {
-  const report=currentReport();
-  const index=report.top.findIndex(item=>item.id===id);
-  if(index<0)return;
-  if(index!==priorityIndex(report))starter=null;
-  state.priority=id;
-  save();
-  root.querySelectorAll('[data-priority]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.priority===id)));
-  root.querySelectorAll('[data-action="advisor"]').forEach(control=>{control.textContent=advisorLabel(report);});
-  const bookingLink=root.querySelector('#kontakt .booking-link');
-  if(bookingLink)bookingLink.href=advisorBookingUrl(index,report.top[index].title,state.example);
-  syncStarterPanel();
+  return sent.advisorPoints.has(report.top[index]?.id)?'Prośba o kontakt wysłana':'Zostaw kontakt';
 }
 function directContact() {
-  const mailto=advisorMailto('Diagnoza FlowStudio');
-  return '<p class="contact-promise direct-contact">Możesz też napisać bezpośrednio na <a href="'+esc(mailto)+'">'+esc(publicAdvisorContact.email)+'</a> albo przez '+
-    '<a href="'+esc(publicAdvisorContact.linkedIn)+'">LinkedIn</a>.</p>';
+  return '<p class="small direct-contact">Możesz też napisać przez <a href="'+esc(publicAdvisorContact.linkedIn)+'">LinkedIn</a>.</p>';
 }
 function bookingLink(url, label, className) {
   if(!url)return '';
@@ -532,14 +476,17 @@ function bookingLink(url, label, className) {
 function contactCard(report) {
   const index=priorityIndex(report);
   const bookingUrl=advisorBookingUrl(index,report.top[index].title,state.example);
-  return '<section class="card help no-print" id="kontakt"><h2>Co dalej?</h2>'+
+  return '<section class="card help no-print" id="kontakt"><h2>Porozmawiajmy o optymalizacji Twojej firmy</h2>'+
     '<div class="contact-intro"><div class="contact-profile"><div class="profile-photo"><span aria-hidden="true">KK</span>'+
     '<img src="assets/krystyna.jpg" width="76" height="76" alt="Krystyna Kułakowska" hidden></div><div>'+
     '<p class="profile-name">Krystyna Kułakowska</p>'+
     '<p class="quiet profile-role">Certyfikowana analityczka biznesowa. Pomagam małym firmom uporządkować procesy.</p></div></div>'+
-    '<div>'+priorityPicker(report)+button(advisorLabel(report),'advisor',true)+'<p class="contact-promise">'+contactPromise+'</p>'+directContact()+
-    (bookingUrl?'<p class="contact-promise">'+bookingLink(bookingUrl,'albo od razu wybierz termin w kalendarzu','booking-link')+'</p>':'')+'</div></div>'+
-    '<div class="actions">'+button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div><div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+'</section>';
+    '<div class="contact-actions">'+
+    (bookingUrl?bookingLink(bookingUrl,'Umów rozmowę o optymalizacji (30&nbsp;min)','btn primary booking-cta'):button(advisorLabel(report),'advisor',true))+
+    button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div>'+
+    '<div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+
+    (bookingUrl?'<p class="small contact-alt">Wolisz, żebym to ja się odezwała? <button class="text-link" type="button" data-action="advisor">'+esc(advisorLabel(report))+'</button></p>':'')+
+    directContact()+'</div></div></section>';
 }
 function annualEstimate(result) {
   const method='<details class="method-note"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+
@@ -568,12 +515,9 @@ function reportScreen(result) {
     '<section class="recommendations card"><div class="rec-intro"><h2 id="report-priorities" tabindex="-1">Zacznij od tego</h2>'+
     (result.answers.history==='works'?'<p class="condition">'+esc(buildOnHistoryNote)+'</p>':'')+'</div>'+
     '<div class="priority-flow">'+result.top.map((item,i)=>recommendation(item,i,[],result.rate)).join('')+'</div>'+
-    (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(recovered)+'.</p>':'')+
+    (recovered?'<p class="recovery-line">Jeśli skrócisz tę pracę o połowę, odzyskasz ok. '+esc(hoursText(result.totalHours/2,screenHourRange))+' rocznie.</p>':'')+
     (result.rest.length?'<details class="extra"><summary>Pozostałe obszary ('+result.rest.length+')</summary><div>'+result.rest.map((item,i)=>recommendation(item,i+result.top.length,[],result.rate)).join('')+'</div></details>':'')+'</section>'+
     contactCard(result)+
-    '<section class="card ai-panel no-print" aria-labelledby="materials-title"><h2 id="materials-title">Dodatkowe materiały (AI)</h2>'+
-    '<p class="quiet">Opcjonalnie: praktyki dobrane do Twoich odpowiedzi i pakiet startowy do wybranego punktu.</p>'+
-    '<div class="materials-actions"><div id="ai-panel-slot"></div><div id="starter-panel-slot"></div></div></section>'+
     '<div class="report-tools no-print">'+button(icon('arrow-left')+'Wróć do odpowiedzi','edit')+'<p class="small">'+esc(localHint())+'</p></div>';
 }
 function mailUnavailable(action) {
@@ -620,9 +564,9 @@ function optionalPreferenceField(key) {
 }
 function advisorForm() {
   const report=currentReport(), index=priorityIndex(report), point=report.top[index];
-  if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Wysłano punkt '+(index+1)+': '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
+  if(sent.advisorPoints.has(point.id)) return '<section class="card narrow"><h1 tabindex="-1">Diagnoza została wysłana</h1><p>Temat rozmowy: '+esc(point.title)+'</p><p class="lead">'+contactPromise+'</p><div class="actions">'+
     bookingLink(advisorBookingUrl(index,point.title,state.example),'Umów termin rozmowy','btn primary')+button('Wróć do raportu','return-report')+'</div></section>';
-  return '<section class="card narrow"><h1 tabindex="-1">'+contactLabel(priorityIndex(currentReport()))+'</h1>'+
+  return '<section class="card narrow"><h1 tabindex="-1">Zostaw kontakt</h1>'+
     '<p>Po wysłaniu formularza otrzymam Twoje dane kontaktowe, odpowiedzi i raport. '+contactPromise+'</p>'+
     '<form id="advisor-form"><div class="contact-grid">'+
     field('name','Imię','text','autocomplete="given-name" required maxlength="90"')+
@@ -653,7 +597,7 @@ function updatePreview(form,action) {
   const selectedIndex=priorityIndex(result);
   const lines=action==='advisor'?[['Imię',data.contact.name],['E-mail',data.contact.email],['Firma',data.contact.company],
     ['Telefon',data.contact.phone],[QUESTIONS.expectations.label,answerLabel('expectations',data.preference.expectations)],[QUESTIONS.timing.label,answerLabel('timing',data.preference.timing)],
-    ['Punkt do rozmowy','Punkt '+(selectedIndex+1)+': '+result.top[selectedIndex].title]]:[['Adres odbiorcy',data.email]];
+    ['Temat rozmowy',result.top[selectedIndex].title]]:[['Adres odbiorcy',data.email]];
   const rows=[...lines,...answerRows(data.answers),...(data.answers.note?[['Dodatkowa uwaga',data.answers.note]]:[]),
     ['Przykład fikcyjny',data.example?'Tak':'Nie']];
   const cost=moneyText(result.totalHours,result.rate);
@@ -799,7 +743,6 @@ function render(focus=false,{report,html,animate=false}={}) {
   else if(state.stage==='report'){
     report??=currentReport();
     root.innerHTML=html??reportScreen(report);
-    syncAiPanel();
     syncStarterPanel();
     if(animate&&!reducedMotion.matches)root.querySelector('#annual-cost')?.classList.add('metric-revealed');
     if(showSelf)checkMail();
@@ -829,7 +772,7 @@ function go(stage,options) {
 }
 function resetResults() {
   sent={advisorPoints:new Set(),self:false};emailRequest={advisor:null,self:null};
-  ai={busy:false,suggestions:[],error:''};starter=null;pdfDownload=null;
+  starter=null;pdfDownload=null;
 }
 function resetTransient() {
   showSelf=false;
@@ -918,27 +861,15 @@ function aiDataPreview(input, extraRows=[]) {
   return '<div class="preview"><h3>Jakie dane wyślemy?</h3><dl>'+rows.map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>'+
     '<h4>Propozycje raportu (już widoczne)</h4><ul>'+input.existingPriorities.map(title=>'<li>'+esc(title)+'</li>').join('')+'</ul></div>';
 }
-function openAi() {
-  const input=aiInput(currentReport());
-  dialog.innerHTML='<form id="ai-form"><h2 id="ai-title">'+
-    (aiEnabled?'Pozwól AI przygotować dodatkowe wskazówki':'Dobierz dodatkowe praktyki z katalogu')+'</h2>'+
-    '<p>Po Twojej zgodzie serwer dobierze praktyki do poniższych odpowiedzi. Gdy analiza AI jest dostępna, serwer przekaże do OpenAI poniższe odpowiedzi i tytuły propozycji z raportu. Raport i jego obliczenia są gotowe.</p>'+
-    aiDataPreview(input)+
-    '<label class="consent"><input name="ai-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych w celu dobrania praktyk, także z użyciem AI, jeśli jest dostępne.</label>'+
-    '<div class="actions"><button type="button" class="btn" data-action="close-ai">Anuluj</button><button type="submit" class="btn primary">'+
-    (aiEnabled?'Wyślij do analizy AI':'Pokaż praktyki')+'</button></div></form>';
-  dialog.showModal();
-}
 function openStarterKit() {
   if(!aiEnabled || starter?.busy)return;
   const report=currentReport();
-  const index=priorityIndex(report);
-  const input={...aiInput(report),priorityTitle:report.top[index].title,industry:answerLabel('industry',report.answers.industry)};
-  starterDialog.innerHTML='<form><h2 id="starter-consent-title">Pakiet startowy dla punktu '+(index+1)+'</h2>'+
+  const input={...aiInput(report),priorityTitle:report.top[0].title,industry:answerLabel('industry',report.answers.industry)};
+  starterDialog.innerHTML='<form><h2 id="starter-consent-title">Narzędzia do pierwszego kroku</h2>'+
     '<p>Po Twojej zgodzie nasz serwer przekaże do OpenAI dane pokazane poniżej. Dane kontaktowe i dodatkowa notatka pozostają w przeglądarce.</p>'+
     aiDataPreview(input,[['Wybrany priorytet',input.priorityTitle],['Branża',input.industry]])+
-    '<label class="consent"><input name="starter-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do OpenAI, by przygotować pakiet.</label>'+
-    '<div class="actions"><button type="button" class="btn" data-action="close-starter">Anuluj</button><button type="submit" class="btn primary">Przygotuj pakiet</button></div></form>';
+    '<label class="consent"><input name="starter-consent" type="checkbox" required> Zgadzam się na wysłanie pokazanych danych do OpenAI, by przygotować narzędzia.</label>'+
+    '<div class="actions"><button type="button" class="btn" data-action="close-starter">Anuluj</button><button type="submit" class="btn primary">Przygotuj narzędzia</button></div></form>';
   starterDialog.querySelector('form').addEventListener('submit',event=>{
     event.preventDefault();
     if(event.currentTarget.elements.namedItem('starter-consent').checked)requestStarterKit(input);
@@ -951,7 +882,7 @@ async function requestStarterKit(input) {
   starter=flight;
   starterDialog.close();
   syncStarterPanel();
-  const error='Nie udało się przygotować pakietu startowego. Twój raport jest dostępny.';
+  const error='Nie udało się przygotować narzędzi. Twój raport jest dostępny.';
   try {
     const response=await fetch('/api/starter-kit',{
       method:'POST',headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
@@ -992,32 +923,6 @@ async function copyStarterMessage(message) {
     selection.removeAllRanges();selection.addRange(range);
     status.textContent='Tekst został zaznaczony. Użyj polecenia Kopiuj w przeglądarce.';
   }
-}
-async function requestAi(form) {
-  if(!form.elements.namedItem('ai-consent').checked || ai.busy)return;
-  const flight={busy:true,suggestions:[],error:''};
-  ai=flight;
-  const report=currentReport();
-  const input={...aiInput(report),profile:practiceProfile(report.answers)};
-  dialog.close();
-  syncAiPanel();
-  try {
-    const response=await fetch('/api/analyze',{
-      method:'POST', headers:{'Content-Type':'application/json','X-FlowStudio-Request':'1'},
-      body:JSON.stringify({consent:true,input}),signal:AbortSignal.timeout(42000)
-    });
-    if(!response.ok)throw new Error();
-    const result=await response.json();
-    if(!Array.isArray(result.plan?.findings))throw new Error();
-    const suggestions=result.plan.findings.filter(x=>['ai','catalog'].includes(x?.origin) &&
-      typeof x.recommendationTitle==='string' && x.recommendationTitle.trim())
-      .slice(0,3);
-    track('ai_wskazowki');
-    if(ai===flight)ai={busy:false,suggestions,error:suggestions.length?'':noAiSuggestions};
-  }catch{
-    if(ai===flight)ai={busy:false,suggestions:[],error:'Nie udało się przygotować dodatkowych wskazówek. Twój raport jest dostępny.'};
-  }
-  if(state.stage==='report')syncAiPanel();
 }
 function mailLimitMessage(retryAfter) {
   const nextMinute=new Date(Math.ceil((Date.now()+retryAfter*1000)/60000)*60000);
@@ -1130,8 +1035,6 @@ root.addEventListener('submit',event=>{
   if(!action)return;
   event.preventDefault();sendMail(event.target,action);
 });
-dialog.addEventListener('submit',event=>{event.preventDefault();requestAi(event.target);});
-dialog.addEventListener('click',event=>{if(event.target.closest('[data-action="close-ai"]'))dialog.close();});
 
 document.addEventListener('click',event=>{
   const action=event.target.closest('[data-action]')?.dataset.action;
@@ -1183,11 +1086,6 @@ document.addEventListener('click',event=>{
     else {state.step++;go('survey');}
   }
   if(action==='edit'){state.step=0;resetTransient();go('survey');}
-  if(action==='pick-priority')pickPriority(event.target.closest('[data-priority]').dataset.priority);
-  if(action==='calendar'){
-    const report=currentReport();
-    downloadCalendarEvent(report.top[priorityIndex(report)]);
-  }
   if(action==='check-mail')recheckMail(event.target.closest('form'));
   if(action==='advisor'){
     advisorTrigger=[...root.querySelectorAll('[data-action="advisor"]')].indexOf(event.target.closest('[data-action]'));
@@ -1196,11 +1094,9 @@ document.addEventListener('click',event=>{
   if(action==='contact-back'||action==='return-report')goBackTo({stage:'report'},()=>go('report'));
   if(action==='self'){showSelf=!showSelf;render();if(showSelf)document.getElementById('self-email')?.focus();}
   if(action==='download-pdf')requestPdf();
-  if(action==='open-ai')openAi();
   if(action==='open-starter')openStarterKit();
   if(action==='starter-csv'&&starter?.kit)starterCsv(starter.kit);
   if(action==='starter-copy'&&starter?.kit)copyStarterMessage(starter.kit.messageTemplate);
-  if(action==='starter-calendar'&&starter?.kit)downloadStarterCalendar(starter.kit.weekPlan,starter.priorityTitle);
   if(action==='retry-mail')event.target.closest('form')?.requestSubmit();
 });
 const fromContactLink=location.hash==='#kontakt';

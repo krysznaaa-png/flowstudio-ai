@@ -391,21 +391,9 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     delete process.env.OPENAI_API_KEY;
     const unavailable=await openReport();
     assert.deepEqual(unavailable.data,{enabled:false});
-    assert.equal(await unavailable.page.getByRole('button',{name:aiButton,exact:true}).count(),0);
-    const materials=unavailable.page.getByRole('region',{name:'Dodatkowe materiały (AI)'});
-    assert.equal(await materials.getByRole('button',{name:/^Przygotuj pakiet/}).count(),0);
-    await unavailable.page.route(origin+'/api/analyze',route=>route.continue({
-      headers:{...route.request().headers(),'x-vercel-forwarded-for':'192.0.2.112'}
-    }));
-    await unavailable.page.getByRole('button',{name:'Pokaż dodatkowe praktyki',exact:true}).click();
-    const catalogDialog=unavailable.page.getByRole('dialog',{name:'Dobierz dodatkowe praktyki z katalogu'});
-    await catalogDialog.getByRole('checkbox').check();
-    const fallbackResponse=unavailable.page.waitForResponse(origin+'/api/analyze');
-    const beforeFallback=openAiCalls;
-    await catalogDialog.getByRole('button',{name:'Pokaż praktyki',exact:true}).click();
-    assert.equal((await fallbackResponse).status(),200);
-    await unavailable.page.getByText('Z katalogu praktyk FlowStudio',{exact:true}).first().waitFor();
-    assert.equal(openAiCalls,beforeFallback);
+    assert.equal(await unavailable.page.getByRole('region',{name:'Dodatkowe materiały (AI)'}).count(),0);
+    assert.equal(await unavailable.page.locator('#first-step-tools').isVisible(),false);
+    assert.equal(await unavailable.page.getByRole('button',{name:/^Przygotuj tabelę/}).count(),0);
     await unavailable.page.close();
 
     process.env.OPENAI_API_KEY=testEnv.OPENAI_API_KEY;
@@ -413,99 +401,44 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const {page}=available;
     assert.deepEqual(available.data,{enabled:true});
     const button=name=>page.getByRole('button',{name,exact:true});
-    async function run(choice,code){
-      await button(choice).click();
-      const dialog=page.getByRole('dialog');
-      assert.match(await dialog.innerText(),/serwer przekaże do OpenAI poniższe odpowiedzi/);
-      assert.equal(await dialog.getByRole('heading',{name:'Propozycje raportu (już widoczne)'}).count(),1);
-      assert.deepEqual(await dialog.locator('.preview ul li').allTextContents(),report.top.map(item=>item.title));
-      const consent=dialog.getByRole('checkbox');
-      assert.equal(await consent.isChecked(),false);
-      const calls=openAiCalls;
-      await dialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
-      assert.equal(await dialog.isVisible(),true);
-      assert.equal(openAiCalls,calls);
-      await consent.check();
-      const response=page.waitForResponse(origin+'/api/analyze');
-      await dialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
-      const result=await response;
-      assert.equal(result.status(),code);
-      assert.deepEqual(result.request().postDataJSON().input.profile,input.profile);
-      return result.ok()?result.json():null;
-    }
-    await page.route(origin+'/api/analyze',route=>route.continue({
-      headers:{...route.request().headers(),'x-vercel-forwarded-for':'192.0.2.111'}
-    }),{times:1});
-    planSize=0;
-    await run(aiButton,200);
-    const catalogLabel=page.getByText('Z katalogu praktyk FlowStudio',{exact:true});
-    await catalogLabel.first().waitFor();
-    assert.equal(await catalogLabel.count(),input.steps.length);
-    planSize=1;
-    const mixed=(await run(aiButton,200)).plan.findings;
-    const selected=mixed[0];
-    const practice=catalog.practiceById(selected.practiceId);
-    const items=page.locator('#ai-panel-slot li');
-    await page.getByText('Propozycja AI. Sprawdź przed wdrożeniem.',{exact:true}).waitFor();
-    assert.equal(await items.first().locator('strong').innerText(),practice.title);
-    await items.first().getByText(practice.action,{exact:false}).waitFor();
-    await items.first().getByText(practiceReason,{exact:true}).waitFor();
-    await items.first().getByText('Na podstawie: wielkość firmy, jak często to się zdarza',{exact:true}).waitFor();
-    await items.first().getByText('Jak sprawdzić efekt: '+practice.check,{exact:true}).waitFor();
-    await items.first().getByText('Źródło: '+practice.source,{exact:true}).waitFor();
-    assert.deepEqual(mixed.map(item=>item.origin),['ai','catalog','catalog']);
-    assert.equal(await catalogLabel.count(),2);
-    planSize=3;
-    const all=(await run(aiButton,200)).plan.findings;
-    await items.nth(2).waitFor();
-    assert.deepEqual(await items.locator('strong').allTextContents(),all.map(item=>item.recommendationTitle));
-
-    for(const result of [429,502,504]){
-      upstream=result;
-      const fallback=(await run(aiButton,200)).plan.findings;
-      assert.ok(fallback.length&&fallback.every(item=>item.origin==='catalog'));
-      await catalogLabel.first().waitFor();
-    }
-    await run(aiButton,429);
-    await page.getByText(aiErrorMessage,{exact:true}).waitFor();
-    assert.equal(await page.getByRole('button',{name:/^Punkt 1:/,pressed:true}).count(),1);
-    assert.equal(await button('Przygotuj pakiet dla punktu 1').count(),1);
-    await page.getByRole('button',{name:/^Punkt 2:/}).click();
-    const panel=page.getByRole('region',{name:'Dodatkowe materiały (AI)'});
-    assert.equal(await panel.locator('#ai-panel-slot button').count(),1);
-    assert.equal(await panel.getByRole('button',{name:'Przygotuj pakiet dla punktu 2'}).count(),1);
+    assert.equal(await page.getByRole('region',{name:'Dodatkowe materiały (AI)'}).count(),0);
+    assert.equal(await page.locator('[data-action=pick-priority]').count(),0);
+    assert.equal(await page.getByRole('button',{name:/dodatkowe (wskazówki|praktyki)/}).count(),0);
+    const panel=page.locator('#rec-'+report.top[0].id+' #first-step-tools');
+    await panel.locator('summary').click();
+    assert.equal(await panel.locator('#starter-panel-slot button').count(),1);
     async function requestKit(choice,expected){
       await panel.locator('#starter-panel-slot').getByRole('button',{name:choice,exact:true}).click();
-      const consentDialog=page.getByRole('dialog',{name:'Pakiet startowy dla punktu 2'});
+      const consentDialog=page.getByRole('dialog',{name:'Narzędzia do pierwszego kroku'});
       const consent=consentDialog.getByRole('checkbox');
       assert.equal(await consent.isChecked(),false);
       assert.match(await consentDialog.innerText(),/przekaże do OpenAI/);
-      assert.ok((await consentDialog.locator('.preview dd').allTextContents()).includes(report.top[1].title));
+      assert.ok((await consentDialog.locator('.preview dd').allTextContents()).includes(report.top[0].title));
       const calls=starterInputs.length;
-      await consentDialog.getByRole('button',{name:'Przygotuj pakiet',exact:true}).click();
+      await consentDialog.getByRole('button',{name:'Przygotuj narzędzia',exact:true}).click();
       assert.equal(await consentDialog.isVisible(),true);
       assert.equal(starterInputs.length,calls);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
       await consent.check();
       const response=page.waitForResponse(origin+'/api/starter-kit');
-      await consentDialog.getByRole('button',{name:'Przygotuj pakiet',exact:true}).click();
+      await consentDialog.getByRole('button',{name:'Przygotuj narzędzia',exact:true}).click();
       assert.equal((await response).status(),expected);
     }
     starterUpstream=429;
-    await requestKit('Przygotuj pakiet dla punktu 2',429);
+    await requestKit('Przygotuj tabelę i wzór wiadomości',429);
     await panel.getByText('Osiągnięto limit prób.',{exact:false}).waitFor();
     starterUpstream=504;
     await requestKit('Spróbuj ponownie',504);
-    await panel.getByText('Nie udało się przygotować pakietu startowego. Twój raport jest dostępny.').waitFor();
+    await panel.getByText('Nie udało się przygotować narzędzi. Twój raport jest dostępny.').waitFor();
     starterUpstream=200;
     await requestKit('Spróbuj ponownie',200);
-    const kitHeading=panel.getByRole('heading',{name:'Twój pakiet startowy'});
+    const kitHeading=panel.getByRole('heading',{name:'Twoje narzędzia'});
     await kitHeading.waitFor();
     assert.equal(await kitHeading.evaluate(heading=>heading===document.activeElement),true);
-    assert.equal(starterInputs.at(-1).priorityTitle,report.top[1].title);
-    assert.deepEqual(await panel.locator('.starter-material h4').allTextContents(),
-      ['Tabela do skopiowania','Wzór wiadomości','Plan na 5 dni']);
-    assert.ok(await panel.getByText('Wiersz 1 · przykład fikcyjny').isVisible());
+    assert.equal(starterInputs.at(-1).priorityTitle,report.top[0].title);
+    assert.deepEqual(await panel.locator('.starter-material h4').allTextContents(),['Tabela do skopiowania','Wzór wiadomości']);
+    assert.equal(await panel.getByText(/przykład fikcyjny/).count(),0);
+    assert.equal(await panel.getByRole('button',{name:/\.ics/}).count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
 
     const csvDownload=page.waitForEvent('download');
@@ -519,17 +452,6 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await panel.getByText('Wzór wiadomości skopiowany.').waitFor();
     assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),starterKit.messageTemplate);
 
-    await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
-    const icsDownload=page.waitForEvent('download');
-    await panel.getByRole('button',{name:'Pobierz do kalendarza (.ics)'}).click();
-    const icsFile=await icsDownload, ics=await fs.readFile(await icsFile.path(),'utf8');
-    assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,5);
-    assert.equal((ics.match(/^UID:[^\r\n]+@flowstudio\.krystynakulakowska\.pl$/gm)||[]).length,5);
-    assert.deepEqual([...ics.matchAll(/DTSTART;VALUE=DATE:(\d{8})/g)].map(match=>match[1]),
-      ['20261207','20261208','20261209','20261210','20261211']);
-    for(const {task} of starterKit.weekPlan)assert.ok(ics.includes('DESCRIPTION:'+task));
-    await page.clock.setFixedTime(new Date());
-
     const pdfDownload=page.waitForEvent('download');
     await button('Pobierz raport (PDF)').click();
     const pdf=await fs.readFile(await (await pdfDownload).path());
@@ -537,13 +459,18 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
 
     const retentionNotice='Dane przechowuję tylko tak długo, jak potrzeba, by odpowiedzieć na Twoją prośbę, nie dłużej niż 12 miesięcy; usuwam je wcześniej na Twoje żądanie lub po wycofaniu zgody.';
     const replyPromise='Odezwę się zwykle w ciągu 2–3 dni roboczych, bez zobowiązań.';
-    await page.getByText(replyPromise,{exact:true}).waitFor();
+    const contact=page.locator('#kontakt');
+    assert.equal(await contact.getByRole('heading',{level:2}).innerText(),'Porozmawiajmy o optymalizacji Twojej firmy');
+    assert.equal(await contact.getByRole('link',{name:/^Umów rozmowę o optymalizacji/}).count(),1);
+    const contactText=await contact.innerText();
+    assert.ok(!contactText.includes('@'));
+    assert.ok(!contactText.includes(replyPromise));
+    assert.ok(!/punkt/i.test(contactText));
     await button('Wyślij raport na mój e-mail').click();
     const selfForm=page.locator('#self-form');
     await selfForm.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     assert.ok((await selfForm.innerText()).includes(retentionNotice));
-    await page.locator('[data-action=pick-priority]').nth(0).click();
-    await button('Poproś o rozmowę o punkcie 1').first().click();
+    await button('Zostaw kontakt').click();
     assert.ok((await page.locator('.card.narrow').innerText()).includes(replyPromise));
     await page.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     const notice=await page.locator('#advisor-form details').filter({hasText:'Jak przetwarzam Twoje dane'}).innerText();
@@ -562,29 +489,16 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(sentMail.length,1);
     assert.match(sentMail[0].subject,/^\[PRZYKŁAD\] \[Gorący\] /);
     assert.ok(sentMail[0].text.includes('Wybrany punkt do rozmowy: 1. '+report.top[0].title));
-    await page.getByText('Wysłano punkt 1: '+report.top[0].title,{exact:true}).waitFor();
+    await page.getByText('Temat rozmowy: '+report.top[0].title,{exact:true}).waitFor();
     assert.match(sentMail[0].subject,/ · pkt 1$/);
     await button('Wróć do raportu').click();
-    assert.equal(await button('Prośba o punkt 1 wysłana').count(),1);
-    await page.locator('[data-action=pick-priority]').nth(1).click();
-    await button('Poproś o rozmowę o punkcie 2').first().click();
-    assert.equal(await page.locator('input[name=mail-consent]').isChecked(),false);
-    assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'Test lokalny');
-    await page.getByLabel('Imię',{exact:true}).fill('Test lokalny');
-    await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');
-    await page.locator('input[name=mail-consent]').check();
-    await button('Wyślij diagnozę').click();
-    await page.getByText('Wysłano punkt 2: '+report.top[1].title,{exact:true}).waitFor();
-    assert.equal(sentMail.length,2);
-    assert.notEqual(deliveryKeys[0],deliveryKeys[1]);
-    assert.ok(sentMail[1].text.includes('Wybrany punkt do rozmowy: 2. '+report.top[1].title));
-    assert.match(sentMail[1].subject,/ · pkt 2$/);
+    assert.equal(await button('Prośba o kontakt wysłana').count(),1);
     assert.ok(sentMail[0].text.includes(logic.rateAssumption));
     assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
     const long=JSON.parse(await fs.readFile(path.join(__dirname,'golden/07-maksymalne-wartosci.json'),'utf8')).answers;
     const solo=JSON.parse(await fs.readFile(path.join(__dirname,'golden/02-solo-jakosciowe.json'),'utf8')).answers;
-    const documents=[sentMail[0],sentMail[1]];
+    const documents=[sentMail[0]];
     for(const [index,answers] of [long,solo].entries()){
       const req=analysisRequest(input,'192.0.2.'+(160+index));
       req.body={action:'self',email:'pdf'+index+'@example.com',consent:true,requestId:crypto.randomUUID(),requestTime:Date.now(),answers};
@@ -598,7 +512,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       assert.match(info,/^Pages:\s+1$/m);
       assert.match(info,/Page size:.*\(A4\)/);
       const text=execFileSync('pdftotext',['-','-'],{input:bytes,encoding:'utf8'}).replace(/\s+/gu,' ');
-      const source=[report,report,logic.buildReport(long,100),logic.buildReport(solo,100)][index];
+      const source=[report,logic.buildReport(long,100),logic.buildReport(solo,100)][index];
       for(const item of source.top)assert.ok(text.includes('Wskazówka: '+item.tip));
     }
     for(const action of ['advisor','self']){
@@ -626,29 +540,6 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       assert.equal(await address.inputValue(),'test@example.com');
       assert.equal(reads,2);
       await formPage.close();
-    }
-    for(const code of [200,502]){
-      const {page:aiPage}=await openReport();
-      let release;
-      const gate=new Promise(resolve=>{release=resolve;});
-      await aiPage.route('**/api/analyze',async route=>{
-        await gate;
-        await route.fulfill({status:code,json:{plan:{findings:[]}}});
-      });
-      await aiPage.getByRole('button',{name:aiButton}).click();
-      await aiPage.locator('#ai-form input').check();
-      await aiPage.locator('#ai-form [type=submit]').click();
-      await aiPage.locator('[data-action=self]').click();
-      const address=aiPage.locator('#self-email'), consent=aiPage.locator('#self-form input[type=checkbox]');
-      await address.fill('test@example.com');
-      await consent.check();
-      await address.focus();
-      release();
-      await aiPage.getByText(code===200?'AI nie znalazło nic ponad raport.':aiErrorMessage,{exact:true}).waitFor();
-      assert.equal(await address.inputValue(),'test@example.com');
-      assert.ok(await consent.isChecked());
-      assert.ok(await address.evaluate(el=>document.activeElement===el));
-      await aiPage.close();
     }
     await page.close();
     assert.deepEqual(errors,[]);
@@ -709,11 +600,12 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     const form=page.locator('#advisor-form');
     await form.getByLabel('Imię',{exact:true}).fill('Anna');
     await form.getByRole('button',{name:'Wstecz'}).click();
-    await page.getByRole('button',{name:aiButton,exact:true}).click();
-    const aiDialog=page.getByRole('dialog');
+    await page.locator('#first-step-tools summary').click();
+    await page.getByRole('button',{name:'Przygotuj tabelę i wzór wiadomości',exact:true}).click();
+    const aiDialog=page.getByRole('dialog',{name:'Narzędzia do pierwszego kroku'});
     await aiDialog.getByRole('checkbox').check();
-    await aiDialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
-    await page.locator('.ai-panel li').first().waitFor();
+    await aiDialog.getByRole('button',{name:'Przygotuj narzędzia'}).click();
+    await page.locator('#first-step-tools .starter-results').waitFor();
 
     const privacy=page.waitForResponse(origin+'/prywatnosc.html');
     await page.getByRole('contentinfo').getByRole('link',{name:'Prywatność'}).click();
@@ -735,7 +627,7 @@ test('przedziały roczne i odzysk połowy czasu na ekranie oraz dotychczasowy PD
   page.on('pageerror',error=>errors.push(error));
   await page.goto(origin+'/?przyklad');
   const line=page.locator('.recovery-line');
-  const half='Jeśli skrócisz tę pracę o połowę, odzyskasz ok. 106 godz. rocznie.';
+  const half='Jeśli skrócisz tę pracę o połowę, odzyskasz ok. 80–133 godz. rocznie.';
   assert.equal(await page.locator('#annual-value').textContent(),'15\u00a0900–26\u00a0500 zł rocznie');
   assert.equal(await page.locator('#annual-hours').textContent(),'159–265 godz. rocznie');
   assert.equal(await page.locator('.annual-range, .recovery-switch').count(),0);
@@ -776,10 +668,13 @@ test('krótki raport ma zwinięte priorytety, wspólne materiały i mieści się
   page.on('pageerror',error=>errors.push(error));
   await page.route('**/api/status',route=>route.fulfill({json:{enabled:true}}));
   await page.goto(origin+'/?przyklad');
-  const materials=page.getByRole('region',{name:'Dodatkowe materiały (AI)'});
-  await materials.getByRole('button',{name:aiButton,exact:true}).waitFor();
-  assert.equal(await materials.getByRole('heading').count(),1);
-  assert.equal(await materials.getByRole('button').count(),2);
+  const tools=page.locator('.priority-flow > .rec').first().locator('#first-step-tools');
+  await tools.waitFor();
+  assert.equal(await tools.evaluate(el=>el.open),false);
+  assert.equal(await page.locator('#first-step-tools').count(),1);
+  assert.equal(await page.getByRole('region',{name:'Dodatkowe materiały (AI)'}).count(),0);
+  assert.equal(await page.locator('.report-tools').count(),1);
+  assert.equal(await page.locator('main > :last-child.report-tools, #app > :last-child.report-tools, .report-tools:last-child').count(),1);
 
   const priorities=page.locator('.priority-flow > .rec');
   assert.equal(await priorities.count(),3);
@@ -1047,7 +942,7 @@ test('formularze po 429 pokazują godzinę i kontakt bez przycisku ponowienia', 
     const status=form.locator('#'+action+'-status');
     await status.getByText('Za dużo prób wysyłki. Spróbuj ponownie po godz. 13:10.',{exact:true}).waitFor();
     assert.equal(await status.getByRole('button',{name:'Spróbuj ponownie'}).count(),0);
-    assert.match(await status.getByRole('link',{name:'krysznaaa@gmail.com'}).getAttribute('href'),/^mailto:krysznaaa@gmail\.com\?/);
+    assert.equal(await status.locator('a[href^="mailto:"]').count(),0);
     assert.match(await status.getByRole('link',{name:'LinkedIn'}).getAttribute('href'),/^https:\/\/www\.linkedin\.com\/in\//);
   }
   assert.deepEqual(actions,['self','advisor']);
@@ -1288,28 +1183,27 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
     await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
     assert.equal(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible(),example);
-    const reportLink=page.locator('#kontakt').getByRole('link',{name:/^albo od razu wybierz termin w kalendarzu/});
-    const checkUrl=(address,index)=>{
+    const reportLink=page.locator('#kontakt').getByRole('link',{name:/^Umów rozmowę o optymalizacji \(30\s+min\)/});
+    const checkUrl=address=>{
       const url=new URL(address);
       assert.equal(url.origin+url.pathname,bookingAddress);
       assert.equal(url.hash,'');
       const suffix=example?' (przykład)':'';
-      assert.deepEqual([...url.searchParams],[['notes',`Punkt ${index+1}: ${top[index].title}${suffix}`]]);
+      assert.deepEqual([...url.searchParams],[['notes',`Diagnoza FlowStudio – priorytet: ${top[0].title}${suffix}`]]);
     };
     const checkBooking=async link=>{
       assert.equal(await link.isVisible(),true);
       assert.equal(await link.getAttribute('target'),'_blank');
       assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
-      checkUrl(await link.getAttribute('href'),1);
+      checkUrl(await link.getAttribute('href'));
       const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()]);
       await popup.waitForLoadState();
-      checkUrl(popup.url(),1);
+      checkUrl(popup.url());
       assert.equal(await popup.evaluate(()=>window.opener),null);
       assert.equal(await requests.at(-1).headerValue('referer'),null);
       await popup.close();
     };
-    if(bookingEnabled)checkUrl(await reportLink.getAttribute('href'),0);
-    await page.locator('[data-action=pick-priority]').nth(1).click();
+    assert.equal(await page.locator('[data-action=pick-priority]').count(),0);
     assert.equal(requests.length,requestCount);
     if(bookingEnabled)await checkBooking(reportLink);
     else assert.equal(await reportLink.count(),0);
@@ -1565,16 +1459,12 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
     localStorage.setItem('other-preference','zostaje');
   },{...logic.makeExample(),note:'Odpowiedź do usunięcia'});
   await page.goto(origin+'/?raport');
-  await button(aiButton).click();
-  const aiDialog=page.getByRole('dialog');
-  await aiDialog.getByRole('checkbox').check();
-  await aiDialog.getByRole('button',{name:'Wyślij do analizy AI'}).click();
-  await page.getByText('Wskazówka do usunięcia',{exact:true}).waitFor();
-  await button('Przygotuj pakiet dla punktu 1').click();
-  const kitDialog=page.getByRole('dialog',{name:'Pakiet startowy dla punktu 1'});
+  await page.locator('#first-step-tools summary').click();
+  await button('Przygotuj tabelę i wzór wiadomości').click();
+  const kitDialog=page.getByRole('dialog',{name:'Narzędzia do pierwszego kroku'});
   await kitDialog.getByRole('checkbox').check();
-  await kitDialog.getByRole('button',{name:'Przygotuj pakiet',exact:true}).click();
-  const kitResult=page.getByRole('heading',{name:'Twój pakiet startowy'});
+  await kitDialog.getByRole('button',{name:'Przygotuj narzędzia',exact:true}).click();
+  const kitResult=page.getByRole('heading',{name:'Twoje narzędzia'});
   await kitResult.waitFor();
   await button('Wyślij raport na mój e-mail').click();
   await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');

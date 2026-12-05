@@ -694,3 +694,16 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .landing .scroll-cue span{animation:landing-cue 1.6s ease-in-out 2}
   @keyframes landing-cue{50%{transform:translateY(4px)}}
 }
+/* Sekcja rozmowy i narzędzia pod priorytetem 1 */
+.rec-note{color:var(--muted);font-size:14px;margin:0 0 12px}
+.help .contact-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 4px}
+.help .contact-actions .btn{white-space:normal;text-align:center}
+.help .contact-alt{margin:12px 0 0}
+.help .contact-alt .text-link{font-size:15px;min-height:44px}
+.help .direct-contact{margin:4px 0 0}
+.tools-details{margin-top:10px}
+.tools-details .starter-results{margin-top:12px}
+@media (max-width:640px){
+  .help .contact-actions{flex-direction:column}
+  .help .contact-actions .btn{width:100%}
+}
