@@ -509,7 +509,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       assert.match(message.text,/^Otwórz FlowStudio AI: https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
       const bytes=Buffer.from(message.attachments[0].content,'base64');
       const info=execFileSync('pdfinfo',['-'],{input:bytes,encoding:'utf8'});
-      assert.match(info,/^Pages:\s+1$/m);
+      assert.match(info,new RegExp('^Pages:\\s+'+(index===0?2:1)+'$','m'));
       assert.match(info,/Page size:.*\(A4\)/);
       const text=execFileSync('pdftotext',['-','-'],{input:bytes,encoding:'utf8'}).replace(/\s+/gu,' ');
       const source=[report,logic.buildReport(long,100),logic.buildReport(solo,100)][index];
