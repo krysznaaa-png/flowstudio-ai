@@ -282,7 +282,7 @@ function start() {
       <h2 class="close" id="h-koniec">Sprawdź swoją firmę w&nbsp;5&nbsp;minut</h2>
       <div class="close-row">
         <p>${saved?.stage==='report'?'Twój raport jest zapisany w&nbsp;tej przeglądarce.':saved?'Twoje odpowiedzi są zapisane w&nbsp;tej przeglądarce.':'Bez logowania. Na końcu dostajesz do 3 priorytetów i&nbsp;raport PDF do pobrania.'}</p>
-        ${saved?'<button type="button" class="btn p" data-action="resume">'+(saved.stage==='report'?'Wróć do raportu':'Dokończ diagnozę')+icon('move-right')+'</button>':landingStartButton()}
+        ${saved?'<button type="button" class="btn p" data-action="resume">'+(saved.stage==='report'?'Otwórz swój raport':'Dokończ ankietę')+icon('move-right')+'</button>':landingStartButton()}
       </div>
     </div>
   </section>`;
