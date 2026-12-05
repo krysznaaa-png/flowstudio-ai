@@ -2,7 +2,7 @@ import { QUESTIONS, answerLabel, normalizeAnswers, questionSequence, migrateSurv
 import { annualCostLabel, lowTimeCostNote, calculationExplanation, assumedHourlyRate, rateAssumption, isLowTimeCost, displayHourFormat } from './diagnosis.mjs';
 import { SURVEY_SECTIONS, surveyQuestion, costSectionHint,
   migrateSurveyAnswers, adminTimeSummary, cappedTimeNote, implausibleTimeNote, buildOnHistoryNote } from './diagnosis.mjs';
-import { icon, ownerDependence, reportContext, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactPromise, publicAdvisorContact, advisorBookingUrl, downloadReport, downloadBlob } from './report-presentation.mjs';
+import { icon, ownerDependence, reportContext, reportInsightText, priorityWhy, recoveryHalfHoursText, isNeutralAnnualCost, timedItems, describeSteps, contactPromise, publicAdvisorContact, advisorBookingUrl, downloadReport, downloadBlob } from './report-presentation.mjs';
 
 document.querySelector('.brand-icon').innerHTML = icon('workflow');
 const root = document.querySelector('#app');
@@ -158,7 +158,7 @@ function landingExampleChart(report, hours) {
       <div class="hero-example-summary">
         <p class="hero-example-label">Przykład · ${esc(company)}</p>
         <p class="hero-example-cost"><strong>${esc(moneyText(report.totalHours,report.rate)).replace(/ zł$/,'&nbsp;zł')}</strong> <span>rocznie</span></p>
-        <p class="hero-example-hours"><strong>${esc(hours)}</strong> <span>rocznie</span></p>
+        <p class="hero-example-hours"><strong>${esc(hours)}</strong></p>
       </div>
       <p class="hero-example-start">Zacznij od tego</p>
       <ul class="hero-example-rows">
@@ -281,7 +281,7 @@ function start() {
 
   <section id="koniec" aria-labelledby="h-koniec">
     <div class="wrap">
-      <h2 class="close" id="h-koniec">Pierwszy krok w&nbsp;5&nbsp;minut</h2>
+      <h2 class="close" id="h-koniec">Sprawdź swoją firmę w&nbsp;5&nbsp;minut</h2>
       <div class="close-row">
         <p>Bez logowania. Na końcu dostajesz do 3 priorytetów i&nbsp;raport PDF do pobrania.</p>
         ${landingStartButton()}
@@ -396,11 +396,8 @@ function sharedNote(text) {
   return text.startsWith('Uwaga:');
 }
 function reportInsight(result) {
-  const top=result.top[0];
-  if(!top)return '';
-  const biggest=[...result.items].filter(item=>item.hours!==null).sort((a,b)=>b.hours-a.hours)[0];
-  const lead=biggest?'Najwięcej czasu zabiera Ci: '+(landingPriorityLabels[biggest.id]??biggest.label).toLowerCase()+' ('+hoursText(biggest.hours)+' rocznie). ':'';
-  return '<p class="report-insight">'+esc(lead)+'Zacznij od: '+esc(top.title.charAt(0).toLowerCase()+top.title.slice(1))+'.</p>';
+  const text=reportInsightText(result);
+  return text?'<p class="report-insight">'+esc(text)+'</p>':'';
 }
 function recommendation(item,index,answers,rate) {
   const steps=describeSteps(item);
@@ -418,7 +415,7 @@ function recommendation(item,index,answers,rate) {
     (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
     (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
   return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
-    (item.hours===null?'<p class="rec-tag'+(ruleNotes[item.id]?' rec-tag-risk':'')+'">'+(ruleNotes[item.id]?'Ryzyko dla firmy':'Porządek w pracy')+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
+    (item.hours===null?'<p class="rec-tag'+(ruleNotes[item.id]?' rec-tag-risk':'')+'">'+(ruleNotes[item.id]?'Ryzyko dla firmy':'Porządek w pracy')+'</p><p class="rec-why">'+esc(priorityWhy(item,answers))+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
     (index===0?'<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>':'')+
     '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>'+
     (index===0?'<details class="extra tools-details no-print" id="first-step-tools"'+(aiEnabled?'':' hidden')+'><summary>Gotowe narzędzia do pierwszego kroku</summary><div>'+
@@ -470,8 +467,8 @@ function dependencePanel(answer,team) {
 function hoursBreakdown(result) {
   if(!result.rest.some(item=>Number.isFinite(item.hours)))return '';
   return '<div class="breakdown"><h3>Skąd ta liczba?</h3><p class="quiet">Suma obejmuje też obszary z listy „Pozostałe obszary”.</p><ul>'+
-    timedItems(result).map(item=>'<li><span>'+esc(item.label)+'</span><strong>'+pointHoursText(item.hours)+' godz.</strong></li>').join('')+
-    '<li><span>Łącznie rocznie</span><strong>'+pointHoursText(result.totalHours)+' godz.</strong></li></ul></div>';
+    timedItems(result).map(item=>'<li><span>'+esc(item.label)+'</span><strong>'+esc(hoursText(item.hours))+'</strong></li>').join('')+
+    '<li><span>Łącznie rocznie</span><strong>'+esc(hoursText(result.totalHours))+'</strong></li></ul></div>';
 }
 function downloadStatus() {
   return pdfDownload?.busy?statusPanel('loading','Przygotowuję plik PDF.'):
@@ -509,7 +506,7 @@ function contactCard(report) {
 }
 function annualEstimate(result) {
   const method='<details class="method-note"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+
-    '<p class="small">'+esc(adminTimeSummary(result))+'</p></div></details>';
+    '<p class="small">'+esc(adminTimeSummary(result))+'</p>'+(result.totalHours===null?'':hoursBreakdown(result))+'</div></details>';
   if(result.totalHours===null)return '<p class="annual-note">'+esc(noTimeEstimate)+'</p>'+method;
   const cost=moneyText(result.totalHours,result.rate);
   const hours=hoursText(result.totalHours,screenHourRange);
@@ -518,8 +515,7 @@ function annualEstimate(result) {
     '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' rocznie</strong>'+
     '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
     (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+
-    (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>'+
-    hoursBreakdown(result);
+    (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>';
 }
 function reportScreen(result) {
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+

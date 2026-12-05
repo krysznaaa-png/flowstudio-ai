@@ -110,9 +110,41 @@ const industryNames = {
   other: 'Twoja firma',
 };
 
+const shortLabels = {
+  inquiries: 'zapytania od klientów', copying: 'przepisywanie danych', roles: 'podział obowiązków',
+  invoices: 'faktury i rozliczenia', schedule: 'grafik i terminy', visibility: 'brak aktualnych liczb',
+  status: 'pytania o status', owner: 'wiedza w jednej głowie'
+};
+
+// Jedno krótkie zdanie: dlaczego ten priorytet jest na liście.
+export function priorityWhy(item, answers) {
+  if (item.hours !== null) return '';
+  if (item.id === 'independence') {
+    if (answers.absence === 'stops') return 'Bez Ciebie większość pracy by stanęła.';
+    if (answers.absence === 'unknown') return 'Nie wiadomo, czy firma poradzi sobie bez Ciebie.';
+    return 'Ważne informacje zostają tylko w pamięci.';
+  }
+  if (item.id === 'source-order') return 'Te same informacje trafiają w kilka miejsc naraz.';
+  return item.label.replace(/\.$/, '') + '.';
+}
+
+const lowerFirst = text => text.charAt(0).toLowerCase() + text.slice(1);
+
+// Wniosek na górę raportu i PDF.
+export function reportInsightText(report) {
+  const top = report.top[0];
+  if (!top) return '';
+  const biggest = report.items.filter(item => item.hours !== null).sort((a, b) => b.hours - a.hours)[0];
+  if (!biggest) return 'Zacznij od tego: ' + lowerFirst(top.title) + '.';
+  const lead = 'Najwięcej czasu zabiera ' + (shortLabels[biggest.id] ?? lowerFirst(biggest.label)) + ' (' + hoursText(biggest.hours) + ' rocznie).';
+  if (biggest.id === top.id) return lead + ' Od tego zacznij: ' + lowerFirst(top.title) + '.';
+  const why = priorityWhy(top, report.answers);
+  return lead + ' Zacznij jednak od tego: ' + lowerFirst(top.title) + (why ? ', bo ' + lowerFirst(why) : '.');
+}
+
 export function reportContext(answers) {
   const industry = industryNames[answers.industry];
-  const team = answers.team === 'solo' ? 'jednoosobowa działalność' : answerLabel('team', answers.team) + ' osób';
+  const team = answers.team === 'solo' ? 'jednoosobowa działalność' : lowerFirst(answerLabel('team', answers.team)) + ' osób';
   return industry + ', ' + team;
 }
 
@@ -291,6 +323,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
       },
       ...(example ? [{ text: 'Przykład fikcyjny', color: green, bold: true, margin: [0, 0, 0, 3] }] : []),
       { text: 'Diagnoza Twojej firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 5] },
+      ...(reportInsightText(report) ? [{ text: reportInsightText(report), fontSize: 12, bold: true, margin: [0, 0, 0, 8] }] : []),
       report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
         { text: annualCostLabel, color: muted, fontSize: 10 },
         { text: annualHeadline(report), color: loss, fontSize: 30, bold: true, margin: [0, 0, 0, 4] },
