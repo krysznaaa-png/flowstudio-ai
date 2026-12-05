@@ -1377,7 +1377,8 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     assert.ok(rows.every(row=>row.hidden));
     assert.ok(maxHours>0);
   }
-  assert.ok(await profile.isHidden());
+  assert.ok(await profile.isVisible());
+  assert.ok((await profile.boundingBox()).y+(await profile.boundingBox()).height<=page.viewportSize().height,'Linijka o autorce mieści się na pierwszym ekranie');
   assert.ok(await page.locator('.hero-text .privacy').isHidden());
   assert.deepEqual(await page.locator('#autorka .who img').evaluate(element=>{
     const {width,height}=element.getBoundingClientRect();
