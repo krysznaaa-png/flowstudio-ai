@@ -209,10 +209,10 @@ function start() {
   const privacyOpen=confirmation==='delete'||root.querySelector('#local-data-faq')?.open;
   const bookingUrl=advisorBookingUrl();
   const booking=bookingUrl
-    ? '<p class="landing-booking">'+bookingLink(bookingUrl,'Umów rozmowę','btn p booking-cta')+'</p>'
+    ? '<p class="landing-booking">'+bookingLink(bookingUrl,'Umów rozmowę o&nbsp;optymalizacji (30&nbsp;min)','btn p booking-cta')+'</p>'
     : '';
   const contactHint=location.hash==='#kontakt'
-    ? '<p class="landing-contact-hint">Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.</p>'
+    ? '<p class="landing-contact-hint">Po przeczytaniu raportu możesz umówić rozmowę o optymalizacji.</p>'
     : '';
 
   return `
@@ -245,7 +245,7 @@ function start() {
   <section id="jak" aria-labelledby="h-jak">
     <div class="wrap">
       <h2 id="h-jak">Jak to działa</h2>
-      <p class="intro">Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły. AI dodaje wskazówki tylko wtedy, gdy o&nbsp;nie poprosisz.</p>
+      <p class="intro">Liczby i&nbsp;kolejność priorytetów wyznaczają stałe reguły.</p>
       <ol class="landing-steps">
         <li><span aria-hidden="true">1</span><div><h3>Opowiedz o&nbsp;firmie</h3><p>Wskaż, co się powtarza i&nbsp;ile czasu zajmuje.</p></div></li>
         <li><span aria-hidden="true">2</span><div><h3>Sprawdź wynik</h3><p>Zobacz szacunek godzin i&nbsp;kolejność zmian.</p></div></li>
@@ -259,11 +259,11 @@ function start() {
       <div class="who"><div class="frame"><img src="assets/krystyna.jpg" width="400" height="400" alt="Krystyna Kułakowska" loading="lazy"></div></div>
       <div class="bio">
         <div class="bio-heading">
-          <h2 id="h-autorka">Autorka diagnozy i&nbsp;rozmowa o&nbsp;raporcie</h2>
+          <h2 id="h-autorka">Porozmawiajmy o&nbsp;optymalizacji Twojej firmy</h2>
           <p class="role">Krystyna Kułakowska, Senior System Analyst</p>
         </div>
         <p class="intro">Certyfikowana analityczka biznesowa. Od 4 lat modeluję procesy, zbieram wymagania i&nbsp;projektuję integracje – na tej pracy opierają się reguły diagnozy.</p>
-        <p class="talk">Po przeczytaniu raportu możesz umówić <b>30-minutową rozmowę o&nbsp;optymalizacji</b>. Jeśli wolisz, żebym to ja się odezwała, wysyłasz swoje odpowiedzi z&nbsp;ankiety i&nbsp;dane kontaktowe – po zgodzie i&nbsp;z&nbsp;podglądem tego, co do mnie trafi.</p>
+        <p class="talk">Po przeczytaniu raportu możesz umówić 30&#8209;minutową rozmowę o&nbsp;optymalizacji. Omówimy wyniki i&nbsp;to, od czego zacząć w&nbsp;Twojej firmie.</p>
         ${booking||landingStartButton()}
       </div>
     </div>
@@ -274,7 +274,7 @@ function start() {
       <div class="faq-h"><h2 id="h-pytania">Pytania o&nbsp;diagnozę</h2></div>
       <div class="faq">
         <details><summary>Czy muszę zakładać konto?</summary><p>Nie. Raport widzisz od razu po ostatnim pytaniu i&nbsp;możesz go pobrać jako PDF.</p></details>
-        <details id="local-data-faq"${privacyOpen?' open':''}><summary>Gdzie trafiają moje odpowiedzi?</summary><p>Zostają w&nbsp;tej przeglądarce. Wysyłasz je tylko wtedy, gdy poprosisz o&nbsp;wskazówki AI, raport na e-mail albo rozmowę.</p>${deletion}</details>
+        <details id="local-data-faq"${privacyOpen?' open':''}><summary>Gdzie trafiają moje odpowiedzi?</summary><p>Zostają w&nbsp;tej przeglądarce. Wysyłasz je tylko wtedy, gdy poprosisz o&nbsp;narzędzia AI, raport na e-mail albo kontakt.</p>${deletion}</details>
         <details><summary>Skąd biorą się liczby w&nbsp;raporcie?</summary><p>Częstotliwość × czas jednego przypadku × 48 tygodni w&nbsp;roku. Nie wliczamy utraconych klientów ani opóźnionych płatności, więc to raczej dolna granica.</p></details>
       </div>
     </div>

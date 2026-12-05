@@ -1324,8 +1324,17 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok((await example.boundingBox()).height>=44);
       assert.ok(await page.locator('#start .eyebrow').isHidden());
       assert.equal(await page.locator('#wynik h2').innerText(),'Tak wygląda wynik');
-      const resultTop=await page.locator('#wynik').evaluate(el=>el.getBoundingClientRect().top+scrollY-innerHeight);
-      assert.ok(resultTop>=0,`Sekcja wyniku zaczyna się ${resultTop} px przed końcem pierwszego ekranu przy ${width} px`);
+      const spacing=await page.evaluate(()=>{
+        const box=selector=>document.querySelector(selector).getBoundingClientRect();
+        const start=document.querySelector('#start');
+        return {cue:Math.round(box('.scroll-cue').top-box('#start .facts').bottom),
+          startBottom:box('#start').bottom,resultTop:box('#wynik').top,
+          padding:getComputedStyle(start).paddingBottom,minHeight:getComputedStyle(start).minHeight};
+      });
+      assert.equal(spacing.cue,40,`Link „Tak wygląda wynik” stoi ${spacing.cue} px pod paskiem faktów przy ${width} px`);
+      assert.ok(spacing.resultTop>=spacing.startBottom);
+      assert.equal(spacing.padding,width>=768?'128px':'88px');
+      assert.equal(spacing.minHeight,'0px');
     }
     if(width===1440||width===390){
       const label=await chart.getAttribute('aria-label');
@@ -1419,7 +1428,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await checkSummary(page.locator('#advisor-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
   assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   await page.goto(origin+'/#kontakt');
-  assert.ok(await page.getByText('Po przeczytaniu raportu możesz poprosić o rozmowę o wybranym punkcie.',{exact:true}).isVisible());
+  assert.ok(await page.getByText('Po przeczytaniu raportu możesz umówić rozmowę o optymalizacji.',{exact:true}).isVisible());
   assert.deepEqual(consoleErrors,[]);
   assert.deepEqual(errors,[]);
 });

@@ -707,3 +707,49 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .help .contact-actions{flex-direction:column}
   .help .contact-actions .btn{width:100%}
 }
+
+/* ===== System odstępów (strona główna i strona wyników) ===== */
+:root{--space-section:88px;--space-heading:32px;--space-block:24px;--space-text:12px}
+@media (min-width:768px){:root{--space-section:128px}}
+
+/* każda sekcja strony głównej: ten sam padding pionowy */
+.landing #start,.landing #wynik,.landing #jak,.landing #autorka,.landing #pytania,.landing #koniec{padding-block:var(--space-section)}
+/* hero bez sztucznej wysokości */
+.landing #start{min-height:0}
+/* nagłówek sekcji → treść */
+.landing #wynik h2,.landing #pytania h2{margin:0 0 var(--space-heading)}
+.landing #jak h2{margin:0 0 var(--space-text)}
+.landing #jak .intro{margin:0}
+.landing .landing-steps{margin-top:var(--space-heading);gap:var(--space-block)}
+.landing .landing-steps p{margin-top:var(--space-text)}
+/* autorka */
+.landing .bio-heading h2{margin:0 0 var(--space-text)}
+.landing .bio .intro{margin:var(--space-block) 0 var(--space-heading)}
+.landing .talk{padding-top:var(--space-heading);margin:0 0 var(--space-heading)}
+.landing .landing-booking{margin:0}
+/* FAQ: wiersze min. 64 px, wyraźnie rozdzielone */
+.landing summary{min-height:64px;padding-block:var(--space-text)}
+.landing details > p{margin:0;padding-bottom:var(--space-block)}
+/* zamknięcie i stopka */
+.landing .close-row{margin-top:var(--space-heading)}
+.landing .foot{padding-block:var(--space-heading)}
+
+@media (min-width:861px){
+  /* linia między hero a „Jak to działa” leży na granicy sekcji */
+  .landing #jak{padding-top:0}
+  .landing #jak .wrap{padding-top:var(--space-section)}
+}
+@media (max-width:860px){
+  .landing #start{display:block}
+  .landing .scroll-cue{position:static;transform:none;display:flex;width:fit-content;margin:40px auto 0}
+  .landing #autorka .grid{gap:0 var(--space-block)}
+  .landing .grid{row-gap:0}
+}
+
+/* strona wyników: te same tokeny */
+.report-head{margin-bottom:var(--space-block)}
+.card+.card,.card+.recommendations,.recommendations+.card,.recommendations,.help{margin-top:var(--space-block)}
+.card h2{margin-bottom:var(--space-text)}
+.priority-flow{margin-top:var(--space-heading)}
+.rec{padding-bottom:var(--space-block)}
+.report-tools{margin-top:var(--space-heading)}
