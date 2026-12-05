@@ -877,3 +877,8 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
 .annual .method-note{margin-top:4px}
 .dependence .dependence-details{margin:4px 0 0}
 .dependence-unknown{margin:8px 0 0}
+
+/* Rozmowa: najpierw wynik, potem termin */
+.step-count{margin:0 0 4px;color:var(--muted);font-size:14px;font-weight:600}
+.landing .talk-alt{margin-top:var(--space-text);color:var(--band-light)}
+.landing .talk-alt a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
