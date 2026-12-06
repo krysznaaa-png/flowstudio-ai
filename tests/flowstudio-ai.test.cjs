@@ -382,7 +382,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await page.goto(origin);
       const data=await (await statusResponse).json();
       await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).click();
-      await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).waitFor();
       assert.equal(await page.locator('#hourly-rate').count(),0);
       assert.equal(await page.locator('.annual-assumption').innerText(),'Przy stawce 100 zł/godz.');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
@@ -591,7 +591,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'),'https://flowstudio.krystynakulakowska.pl/assets/og.png');
     assert.equal((await firstView).request().postDataJSON().o,origin+'/');
     await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).click();
-    await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).waitFor();
 
     const download=page.waitForEvent('download');
     await page.getByRole('button',{name:'Pobierz raport (PDF)'}).click();
@@ -856,7 +856,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   await page.evaluate(answers=>localStorage.setItem('flowstudio-company-diagnosis-v1',
     JSON.stringify({stage:'report',surveyRevision:3,answers})),logic.makeExample());
   await page.goto(origin+'/?raport');
-  assert.equal(await title(),'Diagnoza Twojej firmy');
+  assert.equal(await title(),'Gdzie Twoja firma traci czas');
   await page.locator('[data-action="advisor"]').first().click();
   assert.equal(query(),'?kontakt');
   await page.getByLabel('Imię').fill('Anna');
@@ -866,7 +866,7 @@ test('nawigacja przeglądarki, potwierdzenie restartu i zachowanie danych kontak
   assert.equal(query(),'?kontakt');
   assert.equal(await page.getByLabel('Imię').inputValue(),'Anna');
   await page.goBack();
-  assert.equal(await title(),'Diagnoza Twojej firmy');
+  assert.equal(await title(),'Gdzie Twoja firma traci czas');
 
   await page.goto(origin);
   assert.ok(await hero.getByRole('button',{name:'Wróć do raportu',exact:true}).isVisible());
@@ -1186,7 +1186,7 @@ test('Cal.com oznacza przykład, otwiera wybrany punkt i znika przy pustym lub b
     }
     const response=await page.goto(origin+(example?'/?przyklad':'/?raport'));
     assert.equal(response.headers()['content-security-policy'],cspPolicy);
-    await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).waitFor();
     assert.equal(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible(),example);
     const reportLink=page.locator('#kontakt').getByRole('link',{name:/Umów 30/});
     const checkUrl=address=>{
@@ -1321,7 +1321,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
       assert.ok(await preview.isHidden());
       assert.ok(await desktopIntro.isHidden());
       assert.ok(await mobileIntro.isVisible());
-      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Zobacz, ile czasu i pieniędzy zabierają powtarzalne problemy i co możesz usprawnić w tym tygodniu.');
+      assert.equal((await mobileIntro.innerText()).replace(/\u00a0/g,' '),'Sprawdź, ile czasu zajmują powtarzalne problemy i co możesz usprawnić w tym tygodniu.');
       assert.equal(await mobileExample.locator('.hero-example-label').innerText(),'Przykład · firma usługowa, 2–5 osób');
       assert.ok(await mobileEstimate.isVisible());
       assert.equal(await mobileEstimate.innerText(),hours);
@@ -1399,7 +1399,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
   await page.evaluate(()=>localStorage.setItem('landing-test-marker','zapis przed podglądem'));
   const before=await stored();
   await example.click();
-  await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).waitFor();
   assert.equal(new URL(page.url()).search,'?przyklad');
   assert.deepEqual(await stored(),before);
   await page.goto(origin+'/?przyklad');
@@ -1517,13 +1517,13 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   for(let i=0;i<2;i++){
     await page.goBack();
     await page.waitForURL(origin+'/');
-    assert.equal(await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).count(),0);
+    assert.equal(await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).count(),0);
     assert.equal(await page.locator('#advisor-form, input[name="answer"]').count(),0);
     assert.deepEqual(await storage(),{'other-preference':'zostaje'});
   }
 
   await button('Zobacz przykładowy raport').click();
-  await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).waitFor();
   assert.equal(await page.getByText('Wskazówka do usunięcia',{exact:true}).count(),0);
   assert.equal(await kitResult.count(),0);
   await button('Wyślij raport na swój e-mail').click();
@@ -1535,7 +1535,7 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   await page.goto(origin+'/?raport');
   await page.reload();
   assert.equal(page.url(),origin+'/');
-  assert.equal(await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).count(),0);
+  assert.equal(await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).count(),0);
   assert.deepEqual(await storage(),{'other-preference':'zostaje'});
   assert.deepEqual(consoleErrors,[]);
   assert.deepEqual(errors,[]);
@@ -1552,7 +1552,7 @@ test('link do raportu bez zapisanej diagnozy wyjaśnia sytuację i prowadzi do p
   assert.match((await notice.innerText()).replace(/ /g,' '),/W tej przeglądarce nie ma zapisanej diagnozy\./);
   assert.ok(await page.locator('#start .cta [data-action="start"]').isVisible());
   await notice.getByRole('button',{name:'zobacz przykładowy raport'}).click();
-  await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Gdzie Twoja firma traci czas',exact:true}).waitFor();
   assert.ok(await page.getByText('Przykład fikcyjny',{exact:true}).isVisible());
   assert.equal(await page.locator('.missing-report').count(),0);
   assert.deepEqual(errors,[]);

@@ -218,9 +218,9 @@ function start() {
     <div class="wrap hero-layout">
       <div class="hero-text" id="kontakt">
         <p class="eyebrow">Diagnoza procesów dla małych firm</p>
-        <h1 id="h-start" tabindex="-1">Sprawdź, co zabiera czas <span>w&nbsp;Twojej firmie</span></h1>
-        <p class="intro intro-desktop">Zobacz, ile czasu i&nbsp;pieniędzy zabierają powtarzalne problemy i&nbsp;co możesz usprawnić w&nbsp;tym tygodniu.</p>
-        <p class="intro intro-mobile">Zobacz, ile czasu i&nbsp;pieniędzy zabierają powtarzalne problemy i&nbsp;co możesz usprawnić w&nbsp;tym tygodniu.</p>
+        <h1 id="h-start" tabindex="-1">Co zabiera czas i&nbsp;pieniądze <span>w&nbsp;Twojej firmie?</span></h1>
+        <p class="intro intro-desktop">Sprawdź, ile czasu zajmują powtarzalne problemy i&nbsp;co możesz usprawnić w&nbsp;tym tygodniu.</p>
+        <p class="intro intro-mobile">Sprawdź, ile czasu zajmują powtarzalne problemy i&nbsp;co możesz usprawnić w&nbsp;tym tygodniu.</p>
         ${missingReportNotice?'<div class="notice missing-report" role="status"><p><strong>W&nbsp;tej przeglądarce nie ma zapisanej diagnozy.</strong> Raport zapisuje się tylko na urządzeniu, na którym wypełniono ankietę. Rozpocznij własną diagnozę albo <button type="button" class="text-link" data-action="open-example">zobacz przykładowy raport</button>.</p></div>':''}
         ${deletionNotice?'<p class="status deletion-notice" id="deletion-notice" role="status" tabindex="-1">'+esc(deletionNotice)+'</p>':''}
         <div class="cta">${primary}<button type="button" class="btn example-button" data-action="example">Zobacz przykładowy raport${icon('move-right')}</button></div>
@@ -519,7 +519,7 @@ function annualEstimate(result) {
 }
 function reportScreen(result) {
   return '<header class="report-head">'+(state.example?'<span class="tag">Przykład fikcyjny</span>':'')+
-    '<h1 tabindex="-1">Diagnoza Twojej firmy</h1>'+reportInsight(result)+'</header>'+
+    '<h1 tabindex="-1">Gdzie Twoja firma traci czas</h1>'+reportInsight(result)+'</header>'+
     '<section class="card"><h2 class="sr-only">Podsumowanie czasu i kosztu</h2><p class="report-context">'+esc(reportContext(result.answers))+'</p>'+
     annualEstimate(result)+
     '<div class="report-download">'+button(icon('download')+'Pobierz raport (PDF)','download-pdf',false,pdfDownload?.busy?'disabled':'')+
