@@ -4,7 +4,7 @@
 
 FlowStudio AI pomaga osobom prowadzącym małe firmy oszacować, ile czasu pochłaniają powtarzalne problemy, i ustalić, od którego usprawnienia zacząć.
 
-[Otwórz aplikację](https://flowstudio.krystynakulakowska.pl/) · [Przykładowy raport](https://flowstudio.krystynakulakowska.pl/?przyklad)
+[Otwórz aplikację](https://flowstudio.krystynakulakowska.pl/) · [Przykładowy raport](https://flowstudio.krystynakulakowska.pl/?przyklad) · [Film demo (48 s)](https://flowstudio.krystynakulakowska.pl/demo/flowstudio-ai-demo.mp4)
 
 ## Szybki start dla oceniających
 
@@ -12,6 +12,7 @@ FlowStudio AI pomaga osobom prowadzącym małe firmy oszacować, ile czasu poch�
 - Przykładowe dane: przycisk „Zobacz przykładowy raport” na stronie głównej albo link [?przyklad](https://flowstudio.krystynakulakowska.pl/?przyklad). Raport jest oznaczony jako przykład fikcyjny.
 - Własna diagnoza: „Rozpocznij diagnozę”, ok. 5 minut, 4 części ankiety. Wynik zapisuje się tylko w przeglądarce.
 - Funkcje AI: w raporcie „Gotowe narzędzia do pierwszego kroku”. Wymagają osobnej zgody.
+- Film demo z lektorem (48 s): [flowstudio.krystynakulakowska.pl/demo/flowstudio-ai-demo.mp4](https://flowstudio.krystynakulakowska.pl/demo/flowstudio-ai-demo.mp4).
 
 | Strona główna | Ankieta | Raport | Priorytety | Rozmowa |
 |---|---|---|---|---|
