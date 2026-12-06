@@ -4,21 +4,44 @@
 
 FlowStudio AI pomaga osobom prowadzącym małe firmy oszacować, ile czasu pochłaniają powtarzalne problemy, i ustalić, od którego usprawnienia zacząć.
 
-[Otwórz aplikację](https://flowstudio.krystynakulakowska.pl/)
+[Otwórz aplikację](https://flowstudio.krystynakulakowska.pl/) · [Przykładowy raport](https://flowstudio.krystynakulakowska.pl/?przyklad)
+
+## Szybki start dla oceniających
+
+- Aplikacja działa bez logowania i bez konta testowego.
+- Przykładowe dane: przycisk „Zobacz przykładowy raport” na stronie głównej albo link [?przyklad](https://flowstudio.krystynakulakowska.pl/?przyklad). Raport jest oznaczony jako przykład fikcyjny.
+- Własna diagnoza: „Rozpocznij diagnozę”, ok. 5 minut, 4 części ankiety. Wynik zapisuje się tylko w przeglądarce.
+- Funkcje AI: w raporcie „Gotowe narzędzia do pierwszego kroku”. Wymagają osobnej zgody.
+
+| Strona główna | Ankieta | Raport | Priorytety | Rozmowa |
+|---|---|---|---|---|
+| ![Strona główna](docs/screens/m-hero.png) | ![Ankieta](docs/screens/m-survey.png) | ![Raport](docs/screens/m-report.png) | ![Priorytety](docs/screens/m-priorities.png) | ![Umawianie rozmowy](docs/screens/m-step2.png) |
 
 ## Jak to działa
 
 Użytkownik odpowiada na pytania o firmę i organizację pracy. Raport porządkuje priorytety, proponuje pierwszy krok i szacuje roczny koszt czasu tam, gdzie da się go obliczyć. Aplikację można też wypróbować na oznaczonym przykładzie fikcyjnym.
 
-Termin rozmowy można umówić przez Cal.com z karty kontaktu w raporcie lub z ekranu potwierdzenia wysłania diagnozy.
+Rozmowę z autorką umawia się w dwóch krokach. Najpierw użytkownik wysyła swój wynik (raport PDF i odpowiedzi trafiają e-mailem do autorki), potem wybiera termin w Cal.com z wpisanym już imieniem i e-mailem. Dzięki temu rozmowa zaczyna się od konkretów.
 
 ```mermaid
 flowchart TD
     Survey["Ankieta o firmie i organizacji pracy"] --> Report["Raport z priorytetami i pierwszymi krokami"]
     Report --> PDF["Pobranie PDF"]
     Report --> Email["Wysłanie raportu na własny e-mail"]
-    Report --> Contact["Wybór priorytetu i prośba o rozmowę"]
+    Report --> AI["Narzędzia AI do pierwszego kroku"]
+    Report --> Contact["Krok 1: wynik do autorki"] --> Booking["Krok 2: termin w Cal.com"]
 ```
+
+## Technologie
+
+- **Front:** HTML, CSS i JavaScript (moduły ES), bez frameworka i bez kroku budowania. Raport PDF w przeglądarce: pdfmake.
+- **Backend:** funkcje serverless Vercel w Node.js (`api/`).
+- **AI:** OpenAI `gpt-4.1-mini` przez Responses API, z odpowiedzią według schematu JSON i kontrolą po stronie serwera.
+- **E-mail:** Resend (raport na własny adres i wynik dla autorki z PDF w załączniku).
+- **Kalendarz:** Cal.com. **Statystyki:** Vercel Web Analytics bez ciasteczek.
+- **Testy:** `node:test`, Playwright (Chromium), Poppler do sprawdzania PDF; CI w GitHub Actions.
+- **Vibe coding:** aplikacja powstała z pomocą Claude Code (Anthropic) na podstawie mojej analizy procesów i reguł diagnozy.
+
 
 ## Architektura
 
@@ -85,6 +108,6 @@ node --test tests/flowstudio-ai.test.cjs
 
 Testy integracyjne korzystają z lokalnego serwera HTTPS i atrap OpenAI oraz Resend. Szczegóły pakietu startowego i jego zabezpieczeń są w [dokumentacji technicznej](docs/TECHNICZNE.md).
 
-## Prezentacja aplikacji
+## Autorka
 
-[GIF]
+Krystyna Kułakowska, analityczka biznesowa (AgileBA, IQBBA, ECBA). Reguły diagnozy, pytania i rekomendacje opracowałam na podstawie pracy z procesami w firmach. Projekt powstał w ramach kursu AIDEAS Vibe Coding (jesień 2026).
