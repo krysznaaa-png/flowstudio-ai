@@ -495,7 +495,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await button('Wróć do raportu').click();
     assert.equal(await button('Wybierz termin rozmowy').count(),1);
     assert.ok(sentMail[0].text.includes(logic.rateAssumption));
-    assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
+    assert.ok(!sentMail[0].text.includes(logic.calculationExplanation),'Mail do mnie bez „Jak liczymy”');
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
     const long=JSON.parse(await fs.readFile(path.join(__dirname,'golden/07-maksymalne-wartosci.json'),'utf8')).answers;
     const solo=JSON.parse(await fs.readFile(path.join(__dirname,'golden/02-solo-jakosciowe.json'),'utf8')).answers;
@@ -507,7 +507,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       documents.push(sentMail.at(-1));
     }
     for(const [index,message] of documents.entries()){
-      assert.match(message.text,/^Otwórz FlowStudio AI: https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
+      assert.match(message.text,/^(Otwórz FlowStudio AI: )?https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
+      if(index>0)assert.match(message.text,/^--\nKrystyna Kułakowska\nAnalityczka biznesowa\n/m);
       const bytes=Buffer.from(message.attachments[0].content,'base64');
       const info=execFileSync('pdfinfo',['-'],{input:bytes,encoding:'utf8'});
       assert.match(info,new RegExp('^Pages:\\s+'+(index===0?2:1)+'$','m'));
