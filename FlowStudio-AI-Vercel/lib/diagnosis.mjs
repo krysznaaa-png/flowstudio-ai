@@ -4,8 +4,8 @@ const options = rows => rows.map(([id, label]) => choice(id, label));
 export const PROBLEMS = {
   inquiries: {
     label: 'Zapytania od klientów giną albo czekają za długo', title: 'Zbieraj zapytania w jednym miejscu',
-    frequencyText: 'Jak często zapytanie albo oferta ginie lub czeka za długo na odpowiedź?',
-    durationText: 'Ile czasu zajmuje potem odszukanie takiej sprawy i nadrobienie zaległości?',
+    frequencyText: 'Jak często zapytanie ginie albo czeka za długo?',
+    durationText: 'Ile czasu zajmuje potem nadrobienie takiej sprawy?',
     errorText: 'Co najczęściej dzieje się z takim klientem?',
     first: 'Załóż jeden arkusz lub tablicę (np. Arkusz Google albo Trello) z kolumnami: data, klient, czego dotyczy, następny krok, termin, kto odpowiada. Przepisz do niego wszystkie otwarte zapytania i od dziś wpisuj każde nowe w dniu, w którym przyszło.',
     tip: 'Jeśli zapytania przychodzą mailem, załóż jeden folder lub etykietę „Do odpowiedzi” – to Twoja lista na start.',
@@ -17,7 +17,7 @@ export const PROBLEMS = {
   copying: {
     label: 'Te same dane trzeba ręcznie przepisywać w kilku miejscach', title: 'Wpisuj te same dane tylko raz',
     frequencyText: 'Jak często trzeba ręcznie przepisywać dane?',
-    durationText: 'Ile czasu zajmuje jedno przepisywanie (np. jednego zamówienia albo dokumentu)?',
+    durationText: 'Ile czasu zajmuje jedno przepisanie, np. zamówienia?',
     errorText: 'Co się najczęściej dzieje, gdy przy przepisywaniu pojawi się błąd?',
     first: 'Wybierz sprawę, którą obsługujesz najczęściej. Wypisz wszystkie miejsca, w które wpisujesz te same dane (np. mail, Excel, program do faktur). Ustal jedno główne miejsce – pozostałe tylko z niego korzystają.',
     tip: 'Zanim pomyślisz o automatyzacji, sprawdź, czy któregoś miejsca nie da się po prostu usunąć.',
@@ -28,7 +28,7 @@ export const PROBLEMS = {
   },
   roles: {
     label: 'Nie jest jasne, kto za co odpowiada', title: 'Przypisz każdej sprawie jedną osobę',
-    frequencyText: 'Jak często zadanie przepada albo robią je dwie osoby, bo nie było jasne, kto za nie odpowiada?',
+    frequencyText: 'Jak często zadanie przepada albo robią je dwie osoby naraz?',
     first: 'Wypisz 5 rodzajów spraw, które najczęściej utykają. Przy każdej wpisz jedną osobę odpowiedzialną i jej zastępstwo. Udostępnij listę tam, gdzie zespół ją widzi (wspólny dysk, komunikator, tablica).',
     tip: 'Jedna sprawa – jedno imię. „Wszyscy” w praktyce znaczy „nikt”.',
     time: '30–45 min', measure: 'W piątek policz sytuacje, w których ktoś pytał „kto to robi?”. Cel: mniej niż w poprzednim tygodniu.',
@@ -40,7 +40,7 @@ export const PROBLEMS = {
     label: 'Faktury i rozliczenia zajmują za dużo czasu', title: 'Pilnuj płatności z jednej listy',
     frequencyText: 'Jak często trzeba zajmować się fakturami i rozliczeniami?',
     durationText: 'Ile czasu zajmuje to za jednym razem?',
-    errorText: 'Co się najczęściej dzieje, gdy w fakturze albo rozliczeniu jest błąd lub opóźnienie?',
+    errorText: 'Co się dzieje, gdy faktura ma błąd albo się spóźnia?',
     first: 'Zbierz wszystkie nieopłacone faktury w jednym zestawieniu: klient, kwota, termin płatności, data przypomnienia. Wybierz stały dzień tygodnia (np. wtorek) na 15 minut sprawdzania zaległości.',
     tip: 'Większość programów do faktur ma raport nieopłaconych faktur i automatyczne przypomnienia – sprawdź, czy już je masz.',
     time: '45–75 min', measure: 'Policz faktury po terminie i ich łączną kwotę. Porównaj wynik za dwa tygodnie.',
@@ -51,7 +51,7 @@ export const PROBLEMS = {
   schedule: {
     label: 'Grafik i terminy zleceń trzeba ciągle poprawiać', title: 'Zbierz terminy i zlecenia na jednej liście',
     frequencyText: 'Jak często trzeba poprawiać grafik albo przesuwać zlecenia?',
-    durationText: 'Ile czasu zajmuje jedna taka zmiana, razem z telefonami i uzgodnieniami?',
+    durationText: 'Ile czasu zajmuje jedna zmiana, razem z telefonami?',
     errorText: 'Co się najczęściej dzieje, gdy terminy się nie zgadzają?',
     first: 'Przenieś zlecenia z najbliższego tygodnia do jednego wspólnego kalendarza lub tablicy, którą widzi cały zespół. Ustal zasadę: zmianę terminu wpisuje osoba, która ją przyjęła, i od razu informuje wykonawcę.',
     tip: 'Na start wystarczy wspólny kalendarz z osobnym kolorem dla każdej osoby – nie zaczynaj od nowego systemu.',
@@ -62,7 +62,7 @@ export const PROBLEMS = {
   },
   visibility: {
     label: 'Nie widać na bieżąco, jak idą wyniki firmy', title: 'Sprawdzaj trzy liczby co tydzień',
-    frequencyText: 'Jak często trzeba podjąć decyzję (np. o cenach, zakupach, zatrudnieniu) bez aktualnych liczb?',
+    frequencyText: 'Jak często decydujesz bez aktualnych liczb, np. o cenach?',
     first: 'Wybierz 3 liczby, na podstawie których podejmujesz decyzje (np. przychód tygodnia, liczba nowych zapytań, kwota nieopłaconych faktur). Zapisz ich dzisiejszą wartość w prostej tabeli.',
     tip: 'Uzupełniaj tabelę zawsze tego samego dnia, np. w poniedziałek rano. Trzy liczby co tydzień dają więcej niż trzydzieści raz na kwartał.',
     time: '45–60 min', measure: 'Po 4 tygodniach sprawdź, czy masz 4 pełne wiersze i czy któraś liczba skłoniła Cię do decyzji.',
@@ -140,14 +140,14 @@ export const QUESTIONS = {
   team: { label: 'Ile osób pracuje w firmie, razem z Tobą?', hint: 'Licz też osoby, które stale współpracują z firmą, np. na umowie zlecenia lub B2B.', options: options([['solo','Tylko ja'],['2-5','2–5'],['6-15','6–15'],['16-50','16–50'],['over-50','Ponad 50']]) },
   industry: { label: 'Czym głównie zajmuje się firma?', hint: 'Wybierz to, co daje największą część przychodów.', options: options([['services','Usługi'],['trade','Handel w sklepie stacjonarnym lub hurt'],['ecommerce','Sprzedaż internetowa'],['production','Produkcja'],['other','Coś innego']]) },
   adminHours: { label: 'Ile godzin w tygodniu zajmują Ci sprawy administracyjne?', hint: 'Maile, telefony, dokumenty, faktury, grafik – w typowym tygodniu.', options: options([['5','Do 5 godzin'],['10','6–10 godzin'],['20','11–20 godzin'],['more','Ponad 20 godzin']]) },
-  problems: { label: 'Co dziś najbardziej utrudnia pracę w Twojej firmie? Wybierz od 1 do 3.', options: Object.entries(PROBLEMS).map(([id, info]) => choice(id, info.label)), multiple: true, max: 3 },
-  channels: { label: 'Gdzie trafiają ważne informacje, np. zamówienia, ustalenia z klientami, terminy? Zaznacz wszystkie, które pasują.', options: options([['email','E-mail'],['chat','Komunikatory i SMS-y (np. WhatsApp, Messenger)'],['excel','Arkusze kalkulacyjne (Excel, Arkusze Google)'],['notebook','Papier (zeszyt, kartki, segregator)'],['calendar','Kalendarz (np. Google, Outlook)'],['tasks','Narzędzie do zadań (np. Trello, Asana)'],['system','Program firmowy (np. CRM, program do faktur, system sklepu)'],['memory','Nigdzie – zostają tylko w pamięci']]), multiple: true },
-  absence: { label: 'Co by się stało z firmą, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?', options: options([['works','Działałaby normalnie'],['issues','Działałaby, ale z problemami'],['stops','Większość pracy by stanęła'],['unknown','Trudno powiedzieć – nie było takiej sytuacji']]) },
+  problems: { label: 'Co najbardziej utrudnia pracę w firmie?', hint: 'Wybierz od 1 do 3.', options: Object.entries(PROBLEMS).map(([id, info]) => choice(id, info.label)), multiple: true, max: 3 },
+  channels: { label: 'Gdzie trafiają ważne informacje?', hint: 'Np. zamówienia, ustalenia z klientami, terminy. Zaznacz wszystkie, które pasują.', options: options([['email','E-mail'],['chat','Komunikatory i SMS-y (np. WhatsApp, Messenger)'],['excel','Arkusze kalkulacyjne (Excel, Arkusze Google)'],['notebook','Papier (zeszyt, kartki, segregator)'],['calendar','Kalendarz (np. Google, Outlook)'],['tasks','Narzędzie do zadań (np. Trello, Asana)'],['system','Program firmowy (np. CRM, program do faktur, system sklepu)'],['memory','Nigdzie – zostają tylko w pamięci']]), multiple: true },
+  absence: { label: 'Co by się stało, gdyby Cię nie było przez 2 tygodnie?', hint: 'Bez telefonu i internetu.', options: options([['works','Działałaby normalnie'],['issues','Działałaby, ale z problemami'],['stops','Większość pracy by stanęła'],['unknown','Trudno powiedzieć – nie było takiej sytuacji']]) },
   frequency: { options: options([['less-weekly','Rzadziej niż raz w tygodniu'],['weekly','Mniej więcej raz w tygodniu'],['weekly-several','Kilka razy w tygodniu'],['daily','Mniej więcej raz dziennie'],['several-daily','Kilka razy dziennie']]) },
   duration: { options: options([['5','Do 5 minut'],['15','6–15 minut'],['30','16–30 minut'],['45','31–60 minut'],['90','1–2 godziny'],['150','Ponad 2 godziny']]) },
   error: { options: options([['none','Kończy się na straconym czasie'],['payment','Pieniądze wpływają później'],['complaint','Klient się skarży albo składa reklamację'],['lost','Klient rezygnuje albo odchodzi']]) },
-  tools: { label: 'Kto w firmie zajmuje się komputerami i programami (np. instalacją, kontami, arkuszami)?', options: options([['me','Ja'],['employee','Osoba z zespołu'],['company','Firma zewnętrzna lub informatyk na zlecenie'],['nobody','Nikt konkretny']]) },
-  history: { label: 'Czy firma próbowała już uporządkować którąś z wybranych spraw, np. nowym programem albo nowymi zasadami?', options: options([['works','Tak, coś działa, ale to nie wystarcza'],['returned','Tak, ale po jakimś czasie wrócił stary sposób'],['no','Nie, jeszcze nie']]) },
+  tools: { label: 'Kto zajmuje się komputerami i programami?', hint: 'Np. instalacją, kontami, arkuszami.', options: options([['me','Ja'],['employee','Osoba z zespołu'],['company','Firma zewnętrzna lub informatyk na zlecenie'],['nobody','Nikt konkretny']]) },
+  history: { label: 'Czy firma próbowała już uporządkować te sprawy?', hint: 'Np. nowym programem albo nowymi zasadami.', options: options([['works','Tak, coś działa, ale to nie wystarcza'],['returned','Tak, ale po jakimś czasie wrócił stary sposób'],['no','Nie, jeszcze nie']]) },
   barrier: { label: 'Co najbardziej utrudnia Ci zajęcie się tymi sprawami?', options: options([['time','Brak czasu'],['budget','Ograniczony budżet'],['knowledge','Nie wiem, jakie rozwiązanie wybrać'],['start','Nie wiem, od czego zacząć'],['resistance','Zespół nie chce zmian']]) },
   expectations: { label: 'Jakiej pomocy szukasz?', options: options([['advice','Wskazówek, co zrobić samodzielnie'],['help','Wsparcia we wdrożeniu'],['self','Wdrożę samodzielnie']]) },
   timing: { label: 'Kiedy chcesz zacząć?', options: options([['month','W ciągu miesiąca'],['quarter','W ciągu 1–3 miesięcy'],['looking','Na razie się rozglądam']]) }
@@ -159,7 +159,7 @@ export const teamFrequencyHint = 'Policz sytuacje w całej firmie, nie tylko wł
 
 const soloQuestions = {
   absence: {
-    label: 'Co by się stało, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?',
+    label: 'Co by się stało, gdyby Cię nie było przez 2 tygodnie?', hint: 'Bez telefonu i internetu.',
     options: options([['works','Klienci i sprawy poczekaliby bez większych strat'],['issues','Część spraw by przepadła albo się opóźniła'],['stops','Firma by stanęła'],['unknown','Trudno powiedzieć – nie było takiej sytuacji']]),
   },
   tools: {

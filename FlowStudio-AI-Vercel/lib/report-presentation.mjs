@@ -322,7 +322,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         margin: [0, 0, 0, 6],
       },
       ...(example ? [{ text: 'Przykład fikcyjny', color: green, bold: true, margin: [0, 0, 0, 3] }] : []),
-      { text: 'Diagnoza Twojej firmy', fontSize: 24, bold: true, margin: [0, 10, 0, 5] },
+      { text: 'Gdzie Twoja firma traci czas', fontSize: 24, bold: true, margin: [0, 10, 0, 5] },
       ...(reportInsightText(report) ? [{ text: reportInsightText(report), fontSize: 12, bold: true, margin: [0, 0, 0, 8] }] : []),
       report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
         { text: annualCostLabel, color: muted, fontSize: 10 },
