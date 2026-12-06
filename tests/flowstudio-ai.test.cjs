@@ -1661,7 +1661,7 @@ test('ankieta v3 migruje zapis, wznawia pierwszą lukę i pokazuje reguły dla s
   assert.equal(await page.locator('input[value=roles],input[value=owner]').count(),0);
   assert.equal(await page.locator('input[name=answer]').count(),6);
   await page.goto(origin+'/?krok=6');
-  assert.equal((await heading.innerText()).replace(/\s/gu,' '),'Co by się stało, gdyby Cię nie było przez dwa tygodnie, bez telefonu i internetu?');
+  assert.equal((await heading.innerText()).replace(/\s/gu,' '),'Co by się stało, gdyby Cię nie było przez 2 tygodnie?');
   assert.equal(await page.getByText('Klienci i sprawy poczekaliby bez większych strat',{exact:true}).isVisible(),true);
   await page.goto(origin+'/?krok=17');
   assert.equal(new URL(page.url()).search,'?krok=8');
