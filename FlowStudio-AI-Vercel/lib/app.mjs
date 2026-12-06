@@ -260,7 +260,7 @@ function start() {
           <h2 id="h-autorka">Porozmawiajmy o&nbsp;Twojej firmie</h2>
           <p class="role"><strong>Krystyna Kułakowska</strong><span>analityczka biznesowa</span></p>
         </div>
-        <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. ${savedResult?'Masz już wynik, więc mogę się przygotować do rozmowy.':'Rozmowę umówisz po raporcie, więc przyjdę przygotowana.'}</p>
+        <p class="intro">Od 4&nbsp;lat porządkuję procesy w&nbsp;firmach. ${savedResult?'Masz już wynik, więc mogę się przygotować do rozmowy.':'Przed rozmową dostanę Twój raport, więc przyjdę przygotowana.'}</p>
         ${savedResult?'<p class="landing-booking"><button type="button" class="btn p booking-cta" data-action="talk-result">Umów rozmowę o&nbsp;swoim wyniku</button></p>':''}
       </div>
     </div>
@@ -409,11 +409,11 @@ function recommendation(item,index,answers,rate) {
     '<p><strong>Ile to zajmie?</strong> '+esc(item.time)+'</p>'+
     '<h4>Uzasadnienie</h4><p>'+esc(nb(item.reason))+'</p>'+
     (condition?'<p class="condition">'+esc(condition)+'</p>':'')+
-    '<div class="comparison"><div><h4>Dziś</h4>'+processList(steps.today)+'</div><span class="diagram-arrow">'+icon('move-right')+'</span><div><h4>Po zmianie</h4>'+processList(steps.after)+'</div></div>'+
+    (index===0?'<div class="comparison"><div><h4>Dziś</h4>'+processList(steps.today)+'</div><span class="diagram-arrow">'+icon('move-right')+'</span><div><h4>Po zmianie</h4>'+processList(steps.after)+'</div></div>':'')+
     (index===0?'<div class="diagram-legend" aria-label="Legenda diagramu"><span><del>przekreślone</del>: znika</span><span><span class="legend-change">zakreślone</span>: zmienia się</span><span><span class="new-step">nowy</span>: dodany krok</span></div>':'')+
-    (steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
+    (index===0&&steps.after.some(step=>step.kind==='new')?'<p class="compare-note">Po zmianie pojawiają się nowe, krótkie kroki – oznaczone jako „nowy”.</p>':'');
   return '<article class="rec" id="rec-'+esc(item.id)+'"><span class="rec-node" aria-hidden="true">'+(index+1)+'</span><h3><span class="sr-only">Priorytet '+(index+1)+': </span><span class="rec-title">'+esc(nb(item.title))+'</span></h3>'+
-    (item.hours===null?'<p class="rec-tag'+(ruleNotes[item.id]?' rec-tag-risk':'')+'">'+(ruleNotes[item.id]?'Ryzyko dla firmy':'Porządek w pracy')+'</p><p class="rec-why">'+esc(priorityWhy(item,answers))+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p>')+
+    (item.hours===null?'<p class="rec-tag'+(ruleNotes[item.id]?' rec-tag-risk':'')+'">'+(ruleNotes[item.id]?'Ryzyko dla firmy':'Porządek w pracy')+'</p><p class="rec-why">'+esc(priorityWhy(item,answers))+'</p>':'<p class="rec-value">'+esc(hoursText(item.hours))+' rocznie</p><p class="rec-why">'+esc(nb(item.label))+'.</p>')+
     (index===0?'<p class="rec-action"><strong>Pierwszy krok:</strong> '+esc(nb(item.first))+'</p>':'')+
     '<details class="extra rec-details"><summary>Pokaż szczegóły</summary><div>'+details+'</div></details>'+
     (index===0?'<details class="extra tools-details no-print" id="first-step-tools"'+(aiEnabled?'':' hidden')+'><summary>Gotowe narzędzia do pierwszego kroku</summary><div>'+
@@ -499,10 +499,10 @@ function contactCard(report) {
     '<p class="quiet profile-role">Certyfikowana analityczka biznesowa. Pomagam małym firmom uporządkować procesy.</p></div></div>'+
     '<div class="contact-actions">'+
     (bookingUrl?button(sent.advisorPoints.has(report.top[index]?.id)?'Wybierz termin rozmowy':'Umów 30&nbsp;minut rozmowy','advisor',true):button(advisorLabel(report),'advisor',true))+
-    button('Wyślij raport na mój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div>'+
+    button('Wyślij raport na swój e-mail','self',false,'aria-expanded="'+showSelf+'" aria-controls="self-form-slot"')+'</div>'+
     '<div id="self-form-slot">'+(showSelf?selfForm():'')+'</div>'+
     (bookingUrl&&!sent.advisorPoints.has(report.top[index]?.id)?'<p class="small contact-alt">Przed rozmową wyślesz mi swój wynik, żebym mogła się przygotować. Potem wybierzesz termin.</p>':'')+
-    directContact()+'</div></div></section>';
+    '</div></div></section>';
 }
 function annualEstimate(result) {
   const method='<details class="method-note"><summary>Jak liczymy?</summary><div>'+esc(calculationExplanation)+
@@ -513,7 +513,7 @@ function annualEstimate(result) {
   return '<div class="annual">'+(result.implausible?'<p class="annual-warning" role="note">'+esc(implausibleTimeNote)+'</p>':'')+'<span class="annual-label">'+esc(annualCostLabel)+'</span>'+
     '<div id="annual-cost"><strong id="annual-value" class="annual-value'+(isNeutralAnnualCost(result)||result.implausible?' annual-value-neutral':'')+'"><span class="annual-amount'+(cost.length>16?' annual-amount-long':'')+'">'+esc(cost).replace(/ zł$/,'&nbsp;zł')+'</span> <small>rocznie</small></strong></div>'+
     '<strong id="annual-hours" class="annual-hours">'+esc(hours)+' <small>rocznie</small></strong>'+
-    '<p class="annual-assumption">'+esc(rateAssumption)+'</p>'+
+    '<p class="annual-assumption">Przy stawce '+result.rate+' zł/godz.</p>'+
     (result.capped?'<p class="small">'+esc(cappedTimeNote)+'</p>':'')+
     (isLowTimeCost(result)?'<p id="annual-low-note" class="annual-low-note">'+esc(lowTimeCostNote)+'</p>':'')+method+'</div>';
 }
@@ -561,7 +561,6 @@ function selfForm() {
   return '<form id="self-form" style="margin-top:18px"><h3>Raport na Twój e-mail</h3>'+
     (sent.self?'<p class="status" role="status" id="self-sent" tabindex="-1">Raport został wysłany na podany adres.</p>':
     field('self-email','Twój e-mail','email','autocomplete="email" spellcheck="false" required maxlength="254"')+
-    '<details class="extra"><summary>Sprawdź wysyłane dane</summary><div class="preview" data-preview="self"></div></details>'+
     '<label class="consent"><input name="mail-consent" type="checkbox" required> Zgadzam się na wysłanie raportu z moimi odpowiedziami w PDF-ie na podany adres.</label>'+
     privacyNotice('self')+
     '<div data-mail-availability aria-live="polite">'+availability('self')+'</div><button type="submit" class="btn primary" '+(mailUnavailable('self')?'disabled':'')+'>Wyślij raport</button>'+errorLine('self-status'))+'</form>';
@@ -752,6 +751,7 @@ function render(focus=false,{report,html,animate=false}={}) {
   cleanupLanding?.();
   cleanupLanding=undefined;
   if(state.stage!=='start'){deletionNotice='';missingReportNotice=false;}
+  document.body.classList.toggle('stage-preparing',state.stage==='preparing');
   if(state.stage==='start'){
     root.innerHTML=start();
     cleanupLanding=mountLanding();

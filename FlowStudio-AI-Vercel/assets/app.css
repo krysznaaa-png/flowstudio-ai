@@ -895,3 +895,22 @@ footer{padding:16px 20px max(20px,env(safe-area-inset-bottom,0px));text-align:ce
   .landing #autorka{padding-bottom:var(--space-block)}
   .landing #autorka .bio .intro:last-child{margin-bottom:var(--space-block)}
 }
+
+/* Stopka: przyklejona do dołu, bez stopki na krótkim ekranie przygotowania */
+body:not(.landing){display:flex;flex-direction:column;min-height:100svh}
+body:not(.landing)>main{flex:1 0 auto}
+body.stage-preparing>footer{display:none}
+.landing .foot{align-items:center}
+.landing .foot a{min-height:0}
+
+/* Raport: oddech pod paskiem z logo */
+.report-head{padding-top:var(--space-block)}
+
+/* Priorytety: jeden układ, bez ramek i kolorowych etykiet */
+.rec-value,main:has(.annual-value-neutral) .rec-value{display:block;padding:0;background:none;border-radius:0;margin:2px 0 4px;font-size:15px;font-weight:600;color:var(--muted)}
+.rec-tag,.rec-tag-risk{display:block;padding:0;background:none;border-radius:0;margin:2px 0 4px;font-size:15px;font-weight:600;color:var(--muted)}
+.rec-tag-risk{color:#8a3b2c}
+.rec-tag+.rec-why,.rec-value+.rec-why{margin-top:0}
+.recommendations details.extra,.rec details.tools-details{border:0;background:none;padding:0;margin:6px 0 0}
+.recommendations details.extra>summary,.rec details.tools-details>summary{min-height:46px;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-weight:700}
+.recommendations > details.extra{margin-top:12px}

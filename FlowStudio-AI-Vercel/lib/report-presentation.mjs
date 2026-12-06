@@ -112,7 +112,7 @@ const industryNames = {
   other: 'Twoja firma',
 };
 
-const shortLabels = {
+export const shortLabels = {
   inquiries: 'zapytania od klientów', copying: 'przepisywanie danych', roles: 'podział obowiązków',
   invoices: 'faktury i rozliczenia', schedule: 'grafik i terminy', visibility: 'brak aktualnych liczb',
   status: 'pytania o status', owner: 'wiedza w jednej głowie'
@@ -137,10 +137,9 @@ export function reportInsightText(report) {
   const top = report.top[0];
   if (!top) return '';
   const biggest = report.items.filter(item => item.hours !== null).sort((a, b) => b.hours - a.hours)[0];
-  if (!biggest) return 'Zacznij od tego: ' + lowerFirst(top.title) + '.';
-  const lead = 'Najwięcej czasu poświęcasz na ' + (shortLabels[biggest.id] ?? lowerFirst(biggest.label)) + ' (' + hoursText(biggest.hours) + ' rocznie).';
-  if (biggest.id === top.id) return lead + ' Od tego zacznij: ' + lowerFirst(top.title) + '.';
-  return lead + ' Zacznij jednak od tego: ' + lowerFirst(top.title) + '.';
+  // Zdanie tylko wtedy, gdy mówi coś nowego: priorytet 1 to inny obszar niż ten, który zabiera najwięcej czasu.
+  if (!biggest || biggest.id === top.id) return '';
+  return 'Najwięcej czasu poświęcasz na ' + (shortLabels[biggest.id] ?? lowerFirst(biggest.label)) + ', ale zacznij od tego: ' + lowerFirst(top.title) + '.';
 }
 
 export function reportContext(answers) {
@@ -323,7 +322,7 @@ export function reportPdf(report, example, now = new Date(), priorityIndex = 0) 
         margin: [0, 0, 0, 6],
       },
       ...(example ? [{ text: 'Przykład fikcyjny', color: green, bold: true, margin: [0, 0, 0, 3] }] : []),
-      { text: 'Diagnoza Twojej firmy', fontSize: 24, bold: true, margin: [0, 0, 0, 5] },
+      { text: 'Diagnoza Twojej firmy', fontSize: 24, bold: true, margin: [0, 10, 0, 5] },
       ...(reportInsightText(report) ? [{ text: reportInsightText(report), fontSize: 12, bold: true, margin: [0, 0, 0, 8] }] : []),
       report.totalHours === null ? { text: noTimeEstimate, color: dark, fontSize: 15 } : pdfBox([
         { text: annualCostLabel, color: muted, fontSize: 10 },

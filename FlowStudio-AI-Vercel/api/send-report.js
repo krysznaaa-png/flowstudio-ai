@@ -90,12 +90,28 @@ async function buildPdf(report, logic, example, requestTime, withAnswers = false
   doc.defaultStyle = { font:'Roboto', ...doc.defaultStyle };
   doc.info = { ...doc.info, creationDate:new Date(requestTime) };
   if (withAnswers) {
-    const responses = logic.answerRows(report.answers).map(([question,value]) => ({ text:[{ text:question+' ',bold:true },value],margin:[0,0,0,3] }));
-    const half = Math.ceil(responses.length/2);
+    const { shortLabels } = await import('../lib/report-presentation.mjs');
+    const labels = { team:'Wielkość firmy', industry:'Branża', adminHours:'Administracja w tygodniu', tools:'Komputery i programy',
+      problems:'Wybrane problemy', channels:'Gdzie trafiają informacje', absence:'Dwa tygodnie bez Ciebie',
+      history:'Wcześniejsze próby zmian', barrier:'Największa przeszkoda', frequency:'jak często', duration:'ile trwa jeden raz', error:'skutek błędu' };
+    const groups = [['Firma',['team','industry','adminHours','tools']],['Problemy',['problems','channels']],['Zmiany i ryzyko',['absence','history','barrier']]];
+    const steps = logic.questionSequence(report.answers);
+    const rows = logic.answerRows(report.answers).map(([,value],i) => ({ step:steps[i], value:steps[i].key === 'team' && report.answers.team !== 'solo' ? value+' osób' : value }));
+    const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+    const label = step => step.problem ? capital(shortLabels[step.problem] || step.problem)+': '+labels[step.key] : labels[step.key] || step.key;
+    const table = items => ({ table:{ widths:[170,'*'], body:items.map(({ step,value }) => [
+        { text:label(step),color:'#5b6b62',fontSize:9.5 }, { text:value,bold:true,fontSize:10 }]) },
+      layout:{ hLineWidth:(i,node) => i === 0 || i === node.table.body.length ? 0 : 0.5, vLineWidth:() => 0,
+        hLineColor:() => '#dfe6e1', paddingLeft:() => 0, paddingRight:() => 8, paddingTop:() => 4, paddingBottom:() => 4 } });
+    const sections = groups.flatMap(([title,keys]) => {
+      const items = rows.filter(row => keys.includes(row.step.key) && !row.step.problem);
+      if (title === 'Problemy') items.push(...rows.filter(row => row.step.problem));
+      return items.length ? [{ text:title,fontSize:12,bold:true,color:'#24533f',margin:[0,10,0,2] }, table(items)] : [];
+    });
     doc.content.push(
-      { text:'Odpowiedzi z ankiety',fontSize:17,bold:true,pageBreak:'before',margin:[0,0,0,8] },
-      { columns:[{ stack:responses.slice(0,half) },{ stack:responses.slice(half) }],columnGap:16,fontSize:9.5 },
-      ...(report.answers.note ? [{ text:[{ text:'Uwagi: ',bold:true },report.answers.note],fontSize:9.5,margin:[0,6,0,0] }] : []));
+      { text:'Odpowiedzi z ankiety',fontSize:17,bold:true,pageBreak:'before',margin:[0,0,0,2] },
+      ...sections,
+      ...(report.answers.note ? [{ text:'Uwagi',fontSize:12,bold:true,color:'#24533f',margin:[0,10,0,2] },{ text:report.answers.note,fontSize:10 }] : []));
   }
   const pdf = printer.createPdfKitDocument(doc);
   return new Promise((resolve,reject) => {
@@ -117,20 +133,19 @@ function leadMessage(report, contact, preference, example, logic, priority) {
   const subject = (example?'[PRZYKŁAD] ':'')+'['+leadRating(preference,report.totalHours)+'] '+subjectDetails+' · pkt '+(selectedIndex+1);
   const lines = [
     ...(example?['Przykład fikcyjny.','']:[]),
-    'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+team,
+    'Firma: '+(contact.company||'Nie podano'), 'Branża: '+industry, 'Wielkość: '+(a.team==='solo'?team:team+' osób'),
     'Czas na administrację: '+answerLabel('adminHours',a.adminHours),
     ...(hasEstimate ? [
       'Nakład: ~'+pointHoursText(report.totalHours)+' godz./rok ('+hoursText(report.totalHours)+')',
       'Koszt rocznie: '+moneyText(report.totalHours,report.rate), rateAssumption,
     ] : [noTimeEstimate]),
     '', 'Zacznij od tego:',
-    ...report.top.map((item,i) => (i+1)+'. '+item.title+' — '+hoursText(item.hours)),
+    ...report.top.map((item,i) => (i+1)+'. '+item.title+' — '+(item.hours===null?'bez wyliczenia godzin':hoursText(item.hours))),
     'Wybrany punkt do rozmowy: '+(selectedIndex+1)+'. '+report.top[selectedIndex].title,
     '', 'Dwa tygodnie nieobecności: '+answerLabel('absence',a.absence,a.team),
     ...(a.absence==='unknown'?[unknownAbsenceNote]:[]),
     'Dotychczasowe próby: '+answerLabel('history',a.history), 'Przeszkoda: '+answerLabel('barrier',a.barrier),
     'Oczekiwania: '+answerLabel('expectations',preference.expectations), 'Termin: '+answerLabel('timing',preference.timing),
-    '', 'Jak liczymy? '+calculationExplanation,
     '', 'Kontakt: '+contact.name+' · '+contact.email+(contact.phone?' · '+contact.phone:''), 'Pełny raport jest w załączniku.', '', appLink
   ];
   return { subject,text:lines.join('\n'),reply_to:contact.email };
@@ -190,9 +205,8 @@ module.exports = async function handler(req,res) {
         'w załączniku jest Twój raport z diagnozy FlowStudio AI.', '',
         'Jeśli chcesz omówić wyniki i ustalić, od czego zacząć w Twojej firmie, umów 30 minut rozmowy:',
         BOOKING_URL, '',
-        'To przybliżenie na podstawie Twoich odpowiedzi, nie pomiar.'+(report.totalHours === null ? '' : ' '+logic.rateAssumption),
-        'Jak liczymy? '+logic.calculationExplanation,
-        '', 'Krystyna Kułakowska', appLink,
+        report.totalHours === null ? 'Szczegóły są w raporcie.' : 'Kwoty to przybliżenie przy stawce '+report.rate+' zł za godzinę. Szczegóły są w raporcie.',
+        '', '--', 'Krystyna Kułakowska', 'Analityczka biznesowa', 'https://flowstudio.krystynakulakowska.pl/',
       ].join('\n')
     };
     const idempotency = 'flowstudio/'+crypto.createHash('sha256').update(action+'|'+recipient+'|'+input.requestId).digest('hex');

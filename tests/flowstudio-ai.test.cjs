@@ -384,7 +384,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       await page.getByRole('button',{name:'Zobacz przykładowy raport',exact:true}).click();
       await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
       assert.equal(await page.locator('#hourly-rate').count(),0);
-      assert.equal(await page.locator('.annual-assumption').innerText(),logic.rateAssumption);
+      assert.equal(await page.locator('.annual-assumption').innerText(),'Przy stawce 100 zł/godz.');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
       return {page,data};
     };
@@ -466,7 +466,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     assert.ok(!contactText.includes('@'));
     assert.ok(!contactText.includes(replyPromise));
     assert.ok(!/punkt/i.test(contactText));
-    await button('Wyślij raport na mój e-mail').click();
+    await button('Wyślij raport na swój e-mail').click();
     const selfForm=page.locator('#self-form');
     await selfForm.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     assert.ok((await selfForm.innerText()).includes(retentionNotice));
@@ -495,7 +495,7 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
     await button('Wróć do raportu').click();
     assert.equal(await button('Wybierz termin rozmowy').count(),1);
     assert.ok(sentMail[0].text.includes(logic.rateAssumption));
-    assert.ok(sentMail[0].text.includes(logic.calculationExplanation));
+    assert.ok(!sentMail[0].text.includes(logic.calculationExplanation),'Mail do mnie bez „Jak liczymy”');
     assert.equal(Buffer.from(sentMail[0].attachments[0].content,'base64').subarray(0,5).toString(),'%PDF-');
     const long=JSON.parse(await fs.readFile(path.join(__dirname,'golden/07-maksymalne-wartosci.json'),'utf8')).answers;
     const solo=JSON.parse(await fs.readFile(path.join(__dirname,'golden/02-solo-jakosciowe.json'),'utf8')).answers;
@@ -507,7 +507,8 @@ test('FlowStudio AI z atrapami OpenAI i Resend',{timeout:90000},async t=>{
       documents.push(sentMail.at(-1));
     }
     for(const [index,message] of documents.entries()){
-      assert.match(message.text,/^Otwórz FlowStudio AI: https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
+      assert.match(message.text,/^(Otwórz FlowStudio AI: )?https:\/\/flowstudio\.krystynakulakowska\.pl\/$/m);
+      if(index>0)assert.match(message.text,/^--\nKrystyna Kułakowska\nAnalityczka biznesowa\n/m);
       const bytes=Buffer.from(message.attachments[0].content,'base64');
       const info=execFileSync('pdfinfo',['-'],{input:bytes,encoding:'utf8'});
       assert.match(info,new RegExp('^Pages:\\s+'+(index===0?2:1)+'$','m'));
@@ -929,7 +930,7 @@ test('formularze po 429 pokazują godzinę i kontakt bez przycisku ponowienia', 
     return route.fulfill({status:429,json:{error:'Za dużo prób wysyłki.',retryAfter:600}});
   });
   await page.goto(origin+'/?przyklad');
-  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na swój e-mail'}).click();
   await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
 
   for(const [action,submit] of [['self','Wyślij raport'],['advisor','Wyślij i wybierz termin']]){
@@ -969,7 +970,7 @@ test('wysyłka do siebie zostaje w miejscu, błąd zostawia fokus w formularzu, 
   page.on('pageerror',error=>errors.push(error));
   await page.goto(origin);
   await page.getByRole('button',{name:'Zobacz przykładowy raport'}).click();
-  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na swój e-mail'}).click();
   await page.getByLabel('Twój e-mail').fill('jan@example.test');
   await page.locator('#self-form input[name=mail-consent]').check();
   const submit=page.getByRole('button',{name:'Wyślij raport',exact:true});
@@ -1036,7 +1037,7 @@ test('szkic po wznowieniu, przykład w adresie formularza, fokus po powrocie i b
 
   await page.setViewportSize({width:320,height:568});
   await page.goto(origin+'/?raport');
-  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na swój e-mail'}).click();
   await page.getByLabel('Twój e-mail').fill('jan@example.test');
   await page.locator('#self-form input[name=mail-consent]').check();
   await page.getByRole('button',{name:'Wyślij raport',exact:true}).click();
@@ -1426,7 +1427,7 @@ test('landing pokazuje zgodny wynik przykładu i izoluje nawigację oraz style n
     return [el.getBoundingClientRect().height>=44,style.display,style.fontSize];
   }),[true,'inline-flex','14px'],'„Jak liczymy?” jako mały link');
   await checkSummary(page.locator('.rec-details summary'),'16px');
-  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na swój e-mail'}).click();
   await checkSummary(page.locator('#self-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
   await page.locator('#kontakt [data-action=advisor]').click();
   await checkSummary(page.locator('#advisor-form summary').filter({hasText:'Jak przetwarzam Twoje dane'}),'14px');
@@ -1479,7 +1480,7 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   await kitDialog.getByRole('button',{name:'Przygotuj narzędzia',exact:true}).click();
   const kitResult=page.getByRole('heading',{name:'Twoje narzędzia'});
   await kitResult.waitFor();
-  await button('Wyślij raport na mój e-mail').click();
+  await button('Wyślij raport na swój e-mail').click();
   await page.getByLabel('Twój e-mail',{exact:true}).fill('raport@example.test');
   await page.locator('#kontakt [data-action=advisor]').click();
   await page.getByLabel('Imię',{exact:true}).fill('Imię do usunięcia');
@@ -1525,7 +1526,7 @@ test('usunięcie lokalnych danych czyści zapis i szkice oraz unieważnia histor
   await page.getByRole('heading',{name:'Diagnoza Twojej firmy',exact:true}).waitFor();
   assert.equal(await page.getByText('Wskazówka do usunięcia',{exact:true}).count(),0);
   assert.equal(await kitResult.count(),0);
-  await button('Wyślij raport na mój e-mail').click();
+  await button('Wyślij raport na swój e-mail').click();
   assert.equal(await page.getByLabel('Twój e-mail',{exact:true}).inputValue(),'');
   await page.locator('#kontakt [data-action=advisor]').click();
   assert.equal(await page.getByLabel('Imię',{exact:true}).inputValue(),'');
@@ -1583,7 +1584,7 @@ test('prywatność ze stopki i obu formularzy oraz opis diagnozy na ekranie 320 
   assert.ok(await fits());
   await page.getByRole('link',{name:'Wróć do FlowStudio AI'}).click();
   await page.getByRole('button',{name:'Zobacz przykładowy raport'}).click();
-  await page.getByRole('button',{name:'Wyślij raport na mój e-mail'}).click();
+  await page.getByRole('button',{name:'Wyślij raport na swój e-mail'}).click();
   async function checkNotice(form){
     await form.getByText('Jak przetwarzam Twoje dane',{exact:true}).click();
     const link=form.getByRole('link',{name:/Prywatność/});
